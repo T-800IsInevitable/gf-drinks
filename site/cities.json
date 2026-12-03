@@ -1464,7 +1464,7 @@
     "group": "uk",
     "language": "en",
     "timeZone": "Europe/London",
-    "checked": "2026-10-28",
+    "checked": "2026-12-03",
     "recheckDays": 90,
     "bounds": {
       "lat": [
@@ -1487,6 +1487,7 @@
       "Before you go: small places change their hours, and some open only a few days a week. Check the website or social media first."
     ],
     "sections": [
+      "Restaurants and bars",
       "Shops"
     ],
     "footNotes": [
@@ -1494,6 +1495,40 @@
       "Unofficial guide. Not affiliated with any of these places or the guides named here."
     ],
     "places": [
+      {
+        "name": "Dos Dedos",
+        "section": "Restaurants and bars",
+        "claim": "list-all",
+        "type": "Mexican cantina and bar: tacos, nachos and quesadillas",
+        "locations": [
+          {
+            "area": "Bartlett Street",
+            "address": "Edgar Mews, Bartlett Street, Bath BA1 2QZ",
+            "lat": 51.38547,
+            "lon": -2.36184,
+            "hours": [
+              "17:00–23:30",
+              "17:00–23:30",
+              "17:00–23:30",
+              "17:00–23:30",
+              "17:00–24:00",
+              "13:00–24:00",
+              null
+            ],
+            "hoursNote": "Its website gives later closing times on Friday and Saturday (01:00), and the app shows midnight. Its Sunday times aren't clear on its website (it lists 13:00 to 15:00, then a separate 18:00 to 22:00 line), so none are shown"
+          }
+        ],
+        "url": "https://dosdedos.co.uk/",
+        "listed": "100% gluten free Mexican cantina tucked away on the cobbled streets of Bath. Dos Dedos serves a carefully curated menu of tacos on soft corn tortillas, loaded nachos and quesadillas, all naturally gluten free. The chef is coeliac so there is an excellent understanding of cross contamination and coeliac requirements.",
+        "listedBy": "Coeliac Sanctuary",
+        "caution": "It is a bar with over 100 mezcals and tequilas and cocktails, and its own website says nothing about gluten, so ask about drinks and cross-contact before you order.",
+        "flag": "Bar: ask about drinks",
+        "listPage": "https://www.coeliacsanctuary.co.uk/wheretoeat/somerset/bath/dos-dedos",
+        "notes": [
+          "Its own website doesn't mention gluten, so this rests on Coeliac Sanctuary's listing alone."
+        ],
+        "status": "confirmed"
+      },
       {
         "name": "Flapjackery",
         "section": "Shops",
