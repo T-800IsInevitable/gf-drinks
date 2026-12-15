@@ -27,6 +27,7 @@ import gh  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "site" / "data"
+CITIES = ROOT / "site" / "cities.json"
 WARN_DAYS = 21
 CITY_EVERY = 30  # days between a city's re-checks
 CITIES_A_DAY = 1  # new city issues a morning: each starts a routine run, and several at once would trip over each other
@@ -41,7 +42,7 @@ def due(today, index_path=None):
             out.append((r, end, (date.fromisoformat(end) - today).days))
     # city lists (site/cities.json): the scan routine re-checks a city a month after its last check (the issue starts
     # it), well before the app calls the list possibly out of date at recheckDays; the longest unchecked first
-    cities = json.loads((ROOT / "site" / "cities.json").read_text(encoding="utf-8"))
+    cities = json.loads(CITIES.read_text(encoding="utf-8"))
     for cid, c in sorted(cities.items(), key=lambda kv: kv[1]["checked"]):
         end = (date.fromisoformat(c["checked"]) + timedelta(days=c.get("recheckDays", 90))).isoformat()
         left = (date.fromisoformat(end) - today).days
