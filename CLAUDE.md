@@ -49,7 +49,7 @@ Detail that only one task needs is in the README's "Developer reference" section
 
 ## Releases and the service worker
 
-- Any change to the app's code (`site/app.js`, `compare.js`, `order.js`, `can.js`, `theme.js`, `styles.css`, `index.html`, `sw.js`, the manifest, icons or a chain's `logo.png`) must raise `CACHE` in `site/sw.js` and `APP_VERSION` in `site/app.js` together, to the same new number.
+- Any change to the app's code (`site/app.js`, `compare.js`, `order.js`, `can.js`, `diary.js`, `trips.js`, `theme.js`, `styles.css`, `index.html`, `sw.js`, the manifest, icons or a chain's `logo.png`) must raise `CACHE` in `site/sw.js` and `APP_VERSION` in `site/app.js` together, to the same new number.
 - `check.py` holds them equal. `tools/check_release.py` (in the pull request check) fails if code changed without a raise. Why: "The app's files".
 - `site/vendor` counts as app code. `CODE` in `tools/check_release.py` is the list of record.
 - Two comparisons, one answer: `site/compare.js` is a line-for-line port of `compare()` in `tools/changes.py`. Change both together.
@@ -65,6 +65,7 @@ Detail that only one task needs is in the README's "Developer reference" section
 - The jobs and the scan routine install Python packages by hash from `tools/*-lock.txt`. `tests/test_requirements.py` holds the locks to the `requirements*.txt` pins, so rerun it after changing one.
 - Actions are pinned by commit id. `tests/test_vendor.py` holds the Leaflet copy to its official fingerprint.
 - The app must show nothing when framed by another page.
+- The visit diary is health information: phone only, never in the favourites link, the error details, a report or an upload, and it never changes a tag. Its only way out is a backup file the owner makes. `tests/test_diary_privacy.py` holds it to its own block in `app.js`.
 - Uploads go to the `uploads` branch, never `main`. The scan routine's safeguards, `guard.yml` and the rest: "Security measures" and "Uploads and the scan routine".
 
 ## UI conventions

@@ -2,7 +2,7 @@
   "use strict";
   // The release. tools/check.py holds it equal to the service worker's cache number (site/sw.js), and the pull request
   // check makes sure it goes up whenever the app's code changes, so phones notice the new code.
-  const APP_VERSION = 53;
+  const APP_VERSION = 54;
   document.documentElement.dataset.version = APP_VERSION;
   // Inside another site's page (there's no server, so no header can refuse that), the app shows nothing but a line
   // saying to open it directly: nothing here should be tapped through someone else's page.
@@ -97,7 +97,8 @@
   let nearSort = false;          // city places sorted by distance from here
   let here = null;               // { lat, lon } from the phone, once asked
   let crave = "";                // What can I have?: the craving on its page (#can/hot), "" before one is chosen
-  const city = () => cities[region];
+  const kept = bare({}); // kept cities the live list no longer has (trip packs): they open from their pack and are in no list, map or Near me
+  const city = () => cities[region] || kept[region];
   let offlineNow = false;        // showing the copy saved on the phone because there's no signal
   // When the app last reached the menus, shown in Settings beside "Check for new menus" and, offline, on the header line
   const CHECKED_KEY = "gf-last-checked";
@@ -164,6 +165,7 @@
   const byId = (id) => data && data.restaurants.find((r) => r.id === id);
   const { norm, itemKey: favKey, canOrder, optName, choices, keepItem, checkItems } = self.gfOrder; // site/order.js
   const { CRAVINGS, OTHER, groups: canGroups, unmapped: canUnmapped } = self.gfCan; // site/can.js
+  const { CARE, BACK } = self.gfDiary; // site/diary.js: the visit diary's pure part
   // the phone's own date, not UTC's: in summer the UK is an hour ahead
   const today = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const isStale = (r) => !!(r.guide && r.guide.validUntil && r.guide.validUntil < today());
@@ -1187,6 +1189,8 @@
         : '<p class="pick-note"><b>' + esc(k.split("|").pop()) + "</b> (no longer in the app): " + esc(notes[k]) + "</p>"; // kept, so it's never lost unseen
     }).join("");
     $("savedNotesPart").hidden = !$("savedNotes").innerHTML;
+    renderDiary();
+    renderTripPacks();
   }
 
   // The phone's time zone says where it is without asking for its location. Offered once per trip, and UK again on the way home.
@@ -1205,7 +1209,7 @@
     if (sectionOf(region) !== INTL && there && asked !== zone) {
       el.innerHTML = "<p><b>You're on " + esc(cities[there].name) + " time.</b> Show " + esc(cities[there].name) + " places?</p>" + btns("Show " + esc(cities[there].name));
       el.dataset.to = there;
-    } else if (city() && sectionOf(region) === INTL && !there && asked === zoneOf(cities[region])) {
+    } else if (city() && sectionOf(region) === INTL && !there && asked === zoneOf(city())) {
       el.innerHTML = "<p><b>You're back on UK time.</b> Show the UK menus?</p>" + btns("Show UK menus");
       el.dataset.to = "places";
     } else {
@@ -1317,7 +1321,7 @@
   function settle() {
     if (!waiting) return;
     const h = hashText(), id = h.split("/")[0];
-    if ((data && byId(id)) || cities[id]) show(h, (history.state || {}).view);
+    if ((data && byId(id)) || cities[id] || kept[id]) show(h, (history.state || {}).view);
     else if (data && importReady.data && importReady.cities) goTo("", { replace: true });
   }
   // Back, Forward, or a new address typed or sent by a notification
@@ -1357,7 +1361,7 @@
   // ---------- the sections: Chains, UK cities, Abroad. A city is a hand-checked list of places (cities.json), not menus ----------
   const LAST_CITY_KEY = "gf-last-city", LAST_UK_CITY_KEY = "gf-last-uk-city";
   const isUKCity = (c) => !!c && c.group === "uk";
-  const sectionOf = (id) => (id === UK ? UK : isUKCity(cities[id]) ? UKC : INTL);
+  const sectionOf = (id) => (id === UK ? UK : isUKCity(cities[id] || kept[id]) ? UKC : INTL);
   const citiesIn = (s) => Object.keys(cities).filter((id) => sectionOf(id) === s);
   const lastKeyOf = (s) => (s === UKC ? LAST_UK_CITY_KEY : LAST_CITY_KEY);
   const SECTIONS = [[UK, "Chains"], [UKC, "UK cities"], [INTL, "Abroad"]]; // short, so each fits one line with Larger Text
@@ -1427,8 +1431,9 @@
       // who keeps a list is a name ("My Gluten Free Guide"), not the app's words, so it's marked as quoted
       listOr([c.list, ...(c.also || [])].map((a) => "<span data-quote>" + esc(a.by) + "</span>"), "and") +
       ", checked against each place's own website" + (uk ? " where it has one" : "") + " on " + esc(fmtDate(c.checked)) + ". Nobody from this app has seen " + (solo ? "its kitchen" : "their kitchens") + ", so tell staff you have coeliac disease.";
-    $("cityStale").hidden = !cityStale(c);
-    $("cityStale").innerHTML = cityStale(c) ? "<p><b>This list may be out of date.</b> It was checked on " + esc(fmtDate(c.checked)) +
+    $("cityStale").hidden = !(cityStale(c) || kept[region]);
+    $("cityStale").innerHTML = kept[region] ? "<p><b>This is your trip pack, kept " + esc(fmtDate((trips[region] || {}).saved)) + ".</b> The city is no longer on the app's list, so its places may have closed or changed. Check each place's own website before you go.</p>"
+      : cityStale(c) ? "<p><b>This list may be out of date.</b> It was checked on " + esc(fmtDate(c.checked)) +
       ". Places open, close and change, so check before you go.</p>" : "";
     $("cityTipsLabel").textContent = "Before you go (" + c.tips.length + ")";
     $("cityTips").innerHTML = tipsHtml(c.tips);
@@ -1440,9 +1445,10 @@
     const source = (a) => (safeUrl(a.url) ? '<a href="' + esc(safeUrl(a.url)) + '" target="_blank" rel="noopener" data-quote>' + esc(a.name) + "</a>" : "<span data-quote>" + esc(a.name) + "</span>") + ", kept by <span data-quote>" + esc(a.by) + "</span>";
     $("cityFoot").innerHTML = "<p><b>Sources:</b> " + [c.list, ...(c.also || [])].map(source).join("; ") +
       (noPlaces ? ". Checked " : "; and each place's own website. Checked ") + esc(fmtDate(c.checked)) + ".</p>" +
-      (c.footNotes || []).map((n) => "<p>" + esc(n) + "</p>").join("") + '<p><button type="button" class="link-btn" data-sharepage>Share this page</button></p>';
+      (c.footNotes || []).map((n) => "<p>" + esc(n) + "</p>").join("") + '<p><button type="button" class="link-btn" data-sharepage>Share this page</button> <button type="button" class="link-btn" data-trip="' + esc(region) + '">' + esc(tripLabel(region)) + "</button></p>";
     renderCityList();
   }
+  const tripLabel = (id) => (trips[id] ? "Remove the " + (cities[id] || kept[id]).name + " trip pack" : "Keep " + cities[id].name + " for the trip");
   // Who says it's gluten free: the place itself, only the coeliac society's list, or the place for part of its range
   const CLAIM_TAGS = { "place-all": "Says all gluten free", "list-all": "Listed as all gluten free", separate: "Separate kitchen" };
   // Opening hours come from each place's website: hours[0..6] = Monday..Sunday, "" = closed, no hours = not known.
@@ -1632,7 +1638,7 @@
     const map = L.map(el, { scrollWheelZoom: false });
     leafletMap = map;
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(map);
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).on("tileerror", streetsMissing).addTo(map);
     const pts = [];
     for (const p of places) {
       for (const l of p.locations) {
@@ -1900,7 +1906,7 @@
     L.control.zoom({ position: "bottomleft" }).addTo(map);
     live.map = map;
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(map);
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).on("tileerror", streetsMissing).addTo(map);
     live.places = L.layerGroup().addTo(map);
     live.branches = L.layerGroup().addTo(map);
     drawPlacePins();
@@ -2123,12 +2129,26 @@
 
   // ---------- coeliac card (phrases for staff) ----------
   let phrases = savedList(PHRASES_KEY);
+  // Trip packs (site/trips.js): a city kept for a trip stays on the phone as it was kept, and follows the live list while that has it
+  const TRIPS_KEY = "gf-trips";
+  const trips = bare(self.gfTrips.clean(savedList(TRIPS_KEY)));
+  const saveTrips = () => store.set(TRIPS_KEY, JSON.stringify(trips)) || (toast("Couldn't save that: this phone has no room left for the app"), false);
+  function followTrips(save) { // not saving at startup: a notice can't be shown before the app has finished loading
+    const all = Object.assign(bare({}), cities);
+    const left = self.gfTrips.fill(trips, all, phrases);
+    Object.keys(kept).forEach((k) => delete kept[k]);
+    left.forEach((id) => { kept[id] = all[id]; });
+    const was = JSON.stringify(trips);
+    self.gfTrips.refresh(trips, cities, phrases);
+    if (save && JSON.stringify(trips) !== was) saveTrips();
+  }
+  followTrips(false);
   async function loadPhrases() {
     let fresh = false;
     try {
       const res = await fetch("phrases.json", { cache: "no-cache" });
       const text = res.ok ? await res.text() : null;
-      if (text !== null && text !== store.get(PHRASES_KEY)) { phrases = bare(JSON.parse(text)); store.set(PHRASES_KEY, text); fresh = true; }
+      if (text !== null && text !== store.get(PHRASES_KEY)) { phrases = bare(JSON.parse(text)); store.set(PHRASES_KEY, text); followTrips(true); fresh = true; }
     } catch (e) { /* offline: the phrases kept on the phone, or no card */ }
     $("cardLangs").textContent = Object.values(phrases).map((p) => p.language).join(", ") || "none yet";
     if (!fresh) return; // what's on screen was drawn from these same phrases
@@ -2140,7 +2160,7 @@
     try {
       const res = await fetch("cities.json", { cache: "no-cache" });
       const text = res.ok ? await res.text() : null;
-      if (text !== null && text !== store.get(CITIES_KEY)) { cities = bare(JSON.parse(text)); store.set(CITIES_KEY, text); fresh = true; }
+      if (text !== null && text !== store.get(CITIES_KEY)) { cities = bare(JSON.parse(text)); store.set(CITIES_KEY, text); followTrips(true); fresh = true; }
     } catch (e) { /* offline: the list kept on the phone, or the chains only */ }
     importReady.cities = true;
     settle();
@@ -3054,6 +3074,147 @@
   }
   $("updateBar").addEventListener("click", reloadNow);
 
+  // ---------- visit diary and trip packs (site/diary.js, site/trips.js) ----------
+  // The diary is health information: it stays on this phone and is left out of the favourites link, the error details, every
+  // report and every upload. It never changes a tag. A backup file, made and kept by its owner, is the only way out.
+  const DIARY_KEY = "gf-diary", DIARY_BACKUP_KEY = "gf-diary-backup";
+  let diary = self.gfDiary.load(store.get(DIARY_KEY));
+  const saveDiary = () => store.set(DIARY_KEY, JSON.stringify(diary)) || (toast("Couldn't save that: this phone has no room left for the app"), false);
+  const labelOf = (list, k) => (list.find(([x]) => x === k) || [])[1];
+  function renderDiary() {
+    const last = store.get(DIARY_BACKUP_KEY), rest = self.gfDiary.sorted(diary);
+    $("diaryList").innerHTML = rest.length ? rest.map((e) => {
+      const r = data && data.restaurants.find((x) => x.name === e.place);
+      const facts = [fmtDate(e.date), labelOf(CARE, e.care), e.back && "Go back? " + labelOf(BACK, e.back)].filter(Boolean).join(" · ");
+      return '<button type="button" class="pick-opt" data-diary="' + esc(e.id) + '">' + (r ? logoHtml(r.name, r.logo) : "") + '<span class="po-main"><b>' + esc(e.place) + "</b><span>" + esc(facts) + "</span>" +
+        (e.note ? '<span class="d-note">' + esc(e.note) + "</span>" : "") + "</span></button>";
+    }).join("") : '<p class="pick-note">No visits yet. After a meal, note how careful the staff were and whether you would go back.</p>';
+    $("diaryBacked").textContent = !rest.length ? "" : last && /^\d{4}-\d{2}-\d{2}$/.test(last) ? "Last backed up " + fmtDate(last) + "." : "Not backed up yet. An iPhone can clear a web app's storage, so save a backup file now and then.";
+  }
+  let draft = null; // the visit the sheet is showing
+  const chipsHtml = (list, now, attr) => list.map(([k, label]) => '<button type="button" aria-pressed="' + (now === k) + '" data-' + attr + '="' + k + '">' + esc(label) + "</button>").join("");
+  function drawDiaryChips() {
+    $("diaryCare").innerHTML = chipsHtml(CARE, draft.care, "care");
+    $("diaryBack").innerHTML = chipsHtml(BACK, draft.back, "back");
+  }
+  function openDiary(e) {
+    draft = e ? { ...e } : { id: "", date: today(), place: "", care: "", back: "", note: "" };
+    $("diaryTitle").textContent = e ? "Edit this visit" : "Add a visit";
+    $("diaryDate").max = today();
+    $("diaryDate").value = draft.date;
+    $("diaryPlace").value = draft.place;
+    $("diaryNote").value = draft.note;
+    $("diaryPlaces").innerHTML = [...(data ? data.restaurants.map((r) => r.name) : []), ...Object.values(cities).map((c) => c.name)].map((n) => '<option value="' + esc(n) + '">').join("");
+    drawDiaryChips();
+    $("diaryDelete").hidden = !e;
+    $("diaryDelete").textContent = "Delete";
+    openDialog($("diary"));
+  }
+  $("diary").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-care],[data-back]");
+    if (!b) return;
+    const [field, v] = b.dataset.care ? ["care", b.dataset.care] : ["back", b.dataset.back];
+    draft[field] = draft[field] === v ? "" : v; // a second tap takes it back
+    drawDiaryChips();
+    $("diary").querySelector("[data-" + field + '="' + v + '"]').focus();
+  });
+  $("diarySave").addEventListener("click", () => {
+    const v = { ...draft, id: draft.id || self.gfDiary.newId(), date: $("diaryDate").value, place: $("diaryPlace").value, note: $("diaryNote").value };
+    const e = self.gfDiary.clean(v);
+    if (!e) { toast("Pick the date and say where it was"); return; }
+    if (e.date > today()) { toast("That date hasn't come yet"); return; }
+    const n = diary.findIndex((x) => x.id === e.id);
+    if (n < 0 && diary.length >= self.gfDiary.MAX) { toast("The diary is full. Delete an old visit first."); return; }
+    if (n < 0) diary.push(e); else diary[n] = e;
+    if (!saveDiary()) return;
+    $("diary").close();
+    renderSaved();
+    (document.querySelector('[data-diary="' + e.id + '"]') || $("diaryAdd")).focus({ preventScroll: true }); // the list was redrawn under the focus
+    toast("Saved to your diary");
+  });
+  $("diaryDelete").addEventListener("click", (e) => {
+    if (e.target.textContent === "Delete") { e.target.textContent = "Delete it?"; return; } // it sits beside Save, so it takes a second tap
+    const before = diary;
+    diary = diary.filter((x) => x.id !== draft.id);
+    if (!saveDiary()) { diary = before; return; }
+    $("diary").close();
+    renderSaved();
+    $("diaryAdd").focus({ preventScroll: true }); // the row it came from has gone
+    toast("Deleted that visit");
+  });
+  $("diaryAdd").addEventListener("click", () => openDiary(null));
+  // The backup is a file the owner keeps: the share sheet where the phone offers it, else a download
+  async function backupDiary() {
+    if (!diary.length) { toast("Nothing to back up yet"); return; }
+    const now = new Date().toISOString(), name = self.gfDiary.fileName(today());
+    const file = new File([self.gfDiary.backupText(self.gfDiary.sorted(diary), now)], name, { type: "application/json" });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: "Treat Temple diary" });
+      else {
+        const a = document.createElement("a"), url = URL.createObjectURL(file);
+        a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      }
+    } catch (e) { if (!e || e.name !== "AbortError") toast("Couldn't make the backup file"); return; }
+    store.set(DIARY_BACKUP_KEY, today());
+    renderDiary();
+    toast("Backup made. Keep the file somewhere safe: it holds your diary.");
+  }
+  $("diaryBackup").addEventListener("click", backupDiary);
+  $("diaryRestore").addEventListener("click", () => $("diaryFile").click());
+  $("diaryFile").addEventListener("change", async () => {
+    const f = $("diaryFile").files[0];
+    $("diaryFile").value = "";
+    if (!f) return;
+    if (f.size > 1e6) { toast("That file is too big to be a diary backup"); return; }
+    let text = "";
+    try { text = await f.text(); } catch (e) { toast("Couldn't read that file"); return; }
+    const r = self.gfDiary.readBackup(text, diary); // the file is data: only entries that pass the diary's own checks are added
+    if (r.error) { toast(r.error); return; }
+    const before = diary;
+    diary = r.entries;
+    if (!saveDiary()) { diary = before; return; }
+    renderDiary();
+    toast("Added " + r.added + (r.added === 1 ? " visit" : " visits") + (r.same ? ", " + r.same + " already here" : "") + (r.invalid ? ", " + r.invalid + " skipped" : "") + ".");
+  });
+
+  function renderTripPacks() {
+    const ids = Object.keys(trips);
+    $("savedTrips").innerHTML = ids.map((id) => {
+      const t = trips[id], c = cities[id] || kept[id] || t.city, lang = (phrases[c.language] || (t.card || {})).language;
+      const line = [placeCount(c), c.checked && "checked " + fmtDate(c.checked), lang && lang + " card", c.tips.length + (c.tips.length === 1 ? " tip" : " tips"), "kept " + fmtDate(t.saved), kept[id] && "no longer on the live list"].filter(Boolean).join(" · ");
+      return optHtml('a class="pick-opt" href="#' + esc(id) + '"', flagHtml(c), c.name, line, "") + "</a>" +
+        '<button type="button" class="link-btn" data-trip="' + esc(id) + '">Remove the ' + esc(c.name) + " trip pack</button>";
+    }).join("");
+    $("savedTripsPart").hidden = !ids.length;
+  }
+  function toggleTrip(id, b) {
+    const c = cities[id] || kept[id];
+    if (!c) return;
+    if (trips[id]) {
+      const was = trips[id], gone = !!kept[id];
+      delete trips[id];
+      if (!saveTrips()) { trips[id] = was; return; }
+      delete kept[id];
+      toast("Removed the " + c.name + " trip pack");
+      if (page === "saved") { renderSaved(); focusTitle(); return; }
+      if (gone) { goTo("", { replace: true }); return; } // it only opened from its pack
+    } else {
+      trips[id] = self.gfTrips.pack(c, phrases[c.language], today());
+      if (!saveTrips()) { delete trips[id]; return; }
+      toast(c.name + " is kept for the trip. Saved on this phone: its places, hours and tips" + (trips[id].card ? " and the coeliac card" : "") + ".");
+    }
+    if (b && b.isConnected) b.textContent = tripLabel(id);
+  }
+  // Offline, the map's pins still show but OpenStreetMap's pictures of the streets don't (its rules don't allow saving them in bulk)
+  let streetsTold = false;
+  function streetsMissing() {
+    if (streetsTold) return;
+    streetsTold = true;
+    toast("Some of the map's streets couldn't load, so it may show pins without them.");
+  }
+
+
   // ---------- toast ----------
   let toastTimer;
   function toast(msg) {
@@ -3256,6 +3417,8 @@
     showall: () => { showEverything(); $("filterBtn").focus({ preventScroll: true }); }, // the line it was on has gone
     unfav: (k) => { favs.delete(k); saveFavs(); render(); focusTitle(); },
     sharepage: () => sharePage(),
+    trip: (id, b) => toggleTrip(id, b),
+    diary: (id) => openDiary(diary.find((e) => e.id === id)),
     askcity: () => openAskCity(),
     elsewhere: (to) => goElsewhere(to),
     sharefavs: () => shareFavs(),

@@ -1,5 +1,15 @@
 [
   {
+    "version": 54,
+    "date": "2026-12-15",
+    "title": "A visit diary and trip packs",
+    "items": [
+      "Saved has a visit diary: the date, the place, how careful the staff were, whether you would go back, and a few words. It's your own record, stays on this phone and never changes a tag.",
+      "Because an iPhone can clear a web app's storage, you can save the diary as a backup file and restore it from that file. The diary is never in a shared link, a report or an upload.",
+      "On a city's page, Keep for the trip saves its places, opening hours, coeliac card and tips together, with the date they were checked. With no signal the map shows the pins without the streets."
+    ]
+  },
+  {
     "version": 53,
     "date": "2026-12-15",
     "title": "What can I have?",
