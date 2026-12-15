@@ -1460,10 +1460,6 @@ def accessibility_audit(env):
     floating = page.evaluate("getComputedStyle(document.querySelector('.top')).position")
     if pinned != "fixed" or (share > 0.5 and floating == "fixed"):
         problems.append(f"header: {pinned} at normal size; at 40px text it takes {share:.0%} of the screen and is {floating}")
-    torn = page.evaluate("""() => [...document.querySelectorAll('.top button:not([hidden])')].filter((b) => b.offsetParent && b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent.trim())
-        .concat([...document.querySelectorAll('.top .seg, .top .tools')].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map((e) => e.id))""")
-    if torn:
-        problems.append(f"header at 40px text: these don't fit their own edges: {torn}")
     for sheet, opener in (("warnings", "#openWarnings:visible, #openStrip:visible"), ("filters", "#filterBtn")):
         page.evaluate("window.scrollTo(0, 0)")
         page.wait_for_timeout(400)
@@ -1480,6 +1476,28 @@ def accessibility_audit(env):
         if wide > 1:
             problems.append(f"{page_title(page).inner_text()} at 40px text scrolls sideways by {wide}px")
     ctx.close()
+
+    # Larger Text: the switches and the Filter sheet's buttons go onto a second row sooner than spill out of their own
+    # edges, in this machine's font and a wide one (the test machine's and the phone's differ), on a small phone too
+    for width in (IPHONE["viewport"]["width"], 320):
+        ctx = browser.new_context(**dict(IPHONE, viewport=dict(IPHONE["viewport"], width=width)))
+        page = ctx.new_page()
+        for url, sheet in ((f"#{rid}", "filters"), ("#places", None)):
+            page.goto("about:blank")
+            page.goto(base + url)
+            page.wait_for_selector(".top .seg button")
+            if sheet:
+                page.evaluate("(id) => document.getElementById(id).showModal()", sheet)
+            for px in (22, 30, 40):
+                for font in ("", WIDE_FONT):
+                    style = add_css(page, font + f"html {{ font-size: {px}px !important; }}")
+                    page.wait_for_timeout(100)
+                    torn = page.evaluate("""() => [...document.querySelectorAll('.top button, .top .seg, .top .tools, #filters, #filters button, #filters .status, #filters .chips')]
+                        .filter((e) => e.offsetParent || e.open).filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.id || e.textContent.trim())""")
+                    if torn:
+                        problems.append(f"{url} at {px}px text{' in a wide font' if font else ''}, {width}px wide: these don't fit their own edges: {torn[:6]}")
+                    style.remove()
+        ctx.close()
 
     # 2.5.8 and the app's own 44pt rule: a place's addresses are full-height taps (TAPS_JS covers them on the city page)
     ctx = browser.new_context(color_scheme="light", **IPHONE)

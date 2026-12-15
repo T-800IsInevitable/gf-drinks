@@ -93,10 +93,10 @@ body[data-page="home"] .pick-name { font-size: clamp(1.375rem, 6.6vw, 2rem); }
 }
 .icon-btn.back { background: none; margin: 0 -8px 0 -12px; }
 /* one row of controls: an even-columned switch, and a button beside it */
-/* at the largest text sizes Filter goes under the words, which never break in the middle */
+/* at the largest text sizes Filter goes under the words, and then a word onto a second row, rather than out of its button */
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.seg { flex: 1; min-width: min-content; max-width: 100%; display: flex; background: var(--chip); border-radius: 12px; }
-.seg button { position: relative; isolation: isolate; flex: 1; min-width: 44px; min-height: 44px; border: 0; background: none; border-radius: 9px; padding: 4px; font-size: 0.9375rem; font-weight: 600; line-height: 1.15; color: var(--muted); cursor: pointer; overflow-wrap: normal; }
+.seg { flex: 1 1 max-content; max-width: 100%; display: flex; flex-wrap: wrap; background: var(--chip); border-radius: 12px; }
+.seg button { position: relative; isolation: isolate; flex: 1; min-width: min-content; min-height: 44px; border: 0; background: none; border-radius: 9px; padding: 4px; font-size: 0.9375rem; font-weight: 600; line-height: 1.15; color: var(--muted); cursor: pointer; overflow-wrap: normal; }
 .seg button[aria-pressed="true"] { color: var(--fg); }
 .seg button[aria-pressed="true"]::before { content: ""; position: absolute; inset: 3px; z-index: -1; border-radius: 9px; background: var(--surface); box-shadow: 0 0 0 1px var(--field); }
 .pill { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; min-height: 44px; min-width: 44px; border: 0; border-radius: 999px; padding: 4px 16px;
@@ -124,16 +124,17 @@ body[data-page="home"] .pick-name { font-size: clamp(1.375rem, 6.6vw, 2rem); }
   padding: 6px 14px; font-size: 0.875rem; font-weight: 600; cursor: pointer; white-space: nowrap;
 }
 .chips.wrap { flex-wrap: wrap; overflow: visible; margin: 10px 0 0; padding: 0; }
-.chips.wrap button { max-width: 100%; white-space: normal; border-radius: 22px; padding-block: 4px; }
+.chips.wrap button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; border-radius: 22px; padding-block: 4px; }
 .chips button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-/* the status buttons: the first label is the longest, so it gets the widest column and the three stay one even row */
-.status { display: grid; grid-template-columns: 1.5fr 1.15fr 0.8fr; gap: 6px; }
-/* a count of 0 isn't shown (app.js renderStatus), so two buttons share the row */
-.status.two { grid-template-columns: 1.5fr 0.8fr; }
-.status::-webkit-scrollbar { display: none; }
+/* the status buttons: the first label is the longest, so it gets the widest share and the three stay one even row. Only
+   at the largest text sizes, where a word wouldn't fit its button, does one go onto a second row */
+.status { display: flex; flex-wrap: wrap; gap: 6px; }
+.status button { flex: 1.6; min-width: min-content; }
+.status button[data-k="straight"] { flex-grow: 3; }
+.status button[data-k="change"] { flex-grow: 2.3; }
 .status button {
   display: flex; flex-direction: column; justify-content: flex-start; align-items: center; gap: 1px; border: 1px solid var(--line); background: var(--surface);
-  border-radius: 12px; padding: 4px 3px; min-width: 44px; min-height: 44px; font-size: 0.8125rem; line-height: 1.2; cursor: pointer; color: var(--muted);
+  border-radius: 12px; padding: 4px 3px; min-height: 44px; font-size: 0.8125rem; line-height: 1.2; cursor: pointer; color: var(--muted);
 }
 /* the dot sits right beside its number, the two centred together over the label, the same in every button (the first
    label may take two lines in the Filter sheet, so they line up from the top) */

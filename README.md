@@ -246,6 +246,7 @@ Detail that only one kind of task needs. `CLAUDE.md` holds the rules and points 
 - A test style goes in through the CSSOM (`add_css`), which the policy doesn't govern.
 - `--shots DIR` saves screenshots.
 - It measures that item tags don't wrap and the status buttons stay one even row, in the phone's font and a wide one.
+- In Larger Text, in both fonts and down to a 320px wide phone, it checks that the switches and the Filter sheet's buttons never spill out of their own edges. They go onto a second row instead.
 - It enforces the accessibility rules in `CLAUDE.md`.
 - `check_e_review` and the look-around part of `check_f8_near_me` hold the look-around. `check_f16_live_map` holds the map page, including that nothing but map tiles leaves the phone.
 

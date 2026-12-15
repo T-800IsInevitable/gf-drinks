@@ -996,7 +996,6 @@
     const b = (k, cls, label) => (shown(k) ? '<button type="button" data-k="' + k + '" aria-pressed="' + pick[k] + '"><span class="num"><span class="dot ' + cls + '"></span>' +
       '<span class="cnt">' + n[k] + '</span></span> <span class="lbl">' + label + "</span></button>" : "");
     $("status").classList.toggle("picking", picking());
-    $("status").classList.toggle("two", !shown("change"));
     redraw($("status"), b("straight", "d-ok", PICKS.straight) + b("change", "d-swap", PICKS.change) + b("gluten", "d-bad", PICKS.gluten));
   }
 
