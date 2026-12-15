@@ -252,7 +252,7 @@ Detail that only one kind of task needs. `CLAUDE.md` holds the rules and points 
 
 - `index.html`, `app.js`, `styles.css`, `sw.js`, `manifest.webmanifest`, `phrases.json` (coeliac card), `cities.json`.
 - `sw.js` serves the app's own files cache-first from the release's cache, precached past the browser's and server's caches. `.json` is network-first with a 4 second fallback to the saved copy, revalidated with `cache: "no-cache"`. Bump `CACHE` when shell files change.
-- Why a release raises `CACHE` and `APP_VERSION`: the change of service worker is what makes phones reload into the new code. Phones serve the app's own files from the release's saved copy, so code changed without a raise would never reach them. `check.py` holds the two equal and `tools/check_release.py` (in the pull request check) fails if code changed without a raise. It counts `site/vendor` as app code.
+- Why a release raises `CACHE` and `APP_VERSION`: the change of service worker is what makes phones reload into the new code. Phones serve the app's own files from the release's saved copy, so code changed without a raise would never reach them. `check.py` holds the two equal and `tools/check_release.py` (in the pull request check) fails if code changed without a raise. It counts `site/vendor` and `site/fonts` as app code.
 - Colour: amber (`--swap`) means "this item needs a change": the Swap and Ask tags, and a Berlin place with a caution. Banners and notes are neutral (surface colour, a small ⓘ). Item tags sit under the name.
 - First-screen height: anything new above the menu on a restaurant page costs it. Put page actions in the chip row under the search box, where they cost none.
 
@@ -388,6 +388,7 @@ Detail that only one kind of task needs. `CLAUDE.md` holds the rules and points 
 - `tools/push.py`: the notifications after a publish with a new guide or an announced release (`--plan` in the build job, `--send` after the deploy), and a test notification by hand (`--test`, from `test-notification.yml`)
 - `site/whatsnew.json`: each announced release's notes, for What's new and the release notification
 - `tools/requirements.txt`, `requirements-dev.txt`, `requirements-notify.txt`, `requirements-buildtools.txt`: the Python packages, as people install them; `tools/*-lock.txt`: the same with every package's hash, as the jobs install them; `.github/dependabot.yml`: keeps the pinned actions current and flags a vulnerable package
+- `site/fonts/`: Poppins 500 and 600, Latin only, for the titles (SIL Open Font Licence, `OFL.txt` beside them). Copies, because the security policy blocks Google Fonts and the app works offline; the service worker keeps them
 - `site/vendor/leaflet/`: the map library (Leaflet 1.9.4, BSD licence), a copy because the app's security policy allows scripts from its own files only; the map's tiles come from OpenStreetMap while the map is open and are never kept
 - `site/guides/` (generated): each restaurant's current guide, published so "Guide page 7" can open it
 - `tools/adapters/`: readers for each kind of allergen guide

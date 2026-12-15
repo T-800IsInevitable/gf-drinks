@@ -2,7 +2,7 @@
   "use strict";
   // The release. tools/check.py holds it equal to the service worker's cache number (site/sw.js), and the pull request
   // check makes sure it goes up whenever the app's code changes, so phones notice the new code.
-  const APP_VERSION = 49;
+  const APP_VERSION = 50;
   document.documentElement.dataset.version = APP_VERSION;
   // Inside another site's page (there's no server, so no header can refuse that), the app shows nothing but a line
   // saying to open it directly: nothing here should be tapped through someone else's page.
@@ -213,7 +213,7 @@
       case "asis": return ["t-asis", "No gluten ingredients"];
       case "any": return ["t-any", "Any " + label];
       case "swap": return ["t-swap", "Swap " + label];
-      case "modify": return ["t-swap", "Ask"];
+      case "modify": return ["t-swap t-ask", "Ask"];
       case "except": return ["t-any", "Any " + label + " except " + (i.not || []).join(", ")];
       default: return ["t-bad", "Check in store"];
     }
@@ -937,7 +937,7 @@
     if (t === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", t);
     const bg = getComputedStyle(root).getPropertyValue("--bg").trim();
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
-      if (t === "auto") m.setAttribute("content", m.media.includes("dark") ? "#171412" : "#f6f5f2"); else m.setAttribute("content", bg);
+      if (t === "auto") m.setAttribute("content", m.media.includes("dark") ? "#141413" : "#f0eee6"); else m.setAttribute("content", bg);
     });
   }
   function renderThemes() {
