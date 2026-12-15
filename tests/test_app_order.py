@@ -29,11 +29,13 @@ def source(name):
 class UnknownOrder(unittest.TestCase):
     def run_js(self, items):
         code = "\n".join(source(n) for n in ("ORDERS", "listOr", "kindOf", "tagFor", "orderLine")) + """
+const { optName } = require(process.env.GF_ORDER);
 const r = { optionLabel: "milk" };
 const items = JSON.parse(process.argv[1]);
-process.stdout.write(JSON.stringify(items.map((i) => [kindOf(i), tagFor(r, i), orderLine(r, i)])));
+process.stdout.write(JSON.stringify(items.map((i) => [kindOf(i), tagFor(r, i), orderLine(r, i, i.chosen)])));
 """
-        out = subprocess.run([NODE, "-e", code, json.dumps(items)], capture_output=True, text=True, encoding="utf-8", check=True)
+        out = subprocess.run([NODE, "-e", code, json.dumps(items)], capture_output=True, text=True, encoding="utf-8", check=True,
+                             env={**os.environ, "GF_ORDER": str(ROOT / "site" / "order.js")})
         return json.loads(out.stdout)
 
     def test_an_unknown_order_is_something_to_check(self):
@@ -44,7 +46,7 @@ process.stdout.write(JSON.stringify(items.map((i) => [kindOf(i), tagFor(r, i), o
             self.assertEqual(line, "Please check this with staff.", item)
 
     def test_safe_menu_moves_an_unknown_order_to_the_avoid_list(self):
-        # every screen (list, order builder, staff cards, Your usuals, counts) reads items and avoid, so the move is made
+        # every screen (list, order builder, staff cards, usual orders, counts) reads items and avoid, so the move is made
         # once, as the menu comes in
         code = source("ORDERS") + "\n" + source("safeMenu") + """
 const menus = JSON.parse(process.argv[1]);
@@ -159,6 +161,16 @@ process.stdout.write(JSON.stringify([hasOnly(rs, "food"), hasOnly(rs, "drink")])
         self.assertEqual([o[0] for o in out], ["straight", "straight", "change"])
         self.assertEqual(out[1][1], ["t-any", "Any milk except oat"])
         self.assertEqual(out[2][2], "No croutons.")
+
+    def test_the_milk_chosen_for_an_order_is_asked_for_by_name(self):
+        # with none chosen and only two listed, the card names those two: "any" would let in one the guide leaves out
+        self.assertEqual(self.run_js([{"order": "any", "ok": ["skimmed", "whole"]}])[0][2], "With skimmed milk or whole milk, please.")
+        out = self.run_js([{"order": "any", "ok": ["soya"], "chosen": "soya"},
+                           {"order": "except", "ok": ["soya"], "not": ["oat", "almond milk"], "chosen": "soya"},
+                           {"order": "swap", "standard": "oat", "ok": ["soya"], "not": ["oat"], "chosen": "soya"},
+                           {"order": "swap", "standard": "oat", "ok": ["soya"], "not": ["oat", "coconut"], "chosen": "soya"}])
+        self.assertEqual([o[2] for o in out], ["With soya milk, please.", "With soya milk, please. Never oat milk or almond milk.",
+                                               "With soya milk instead of oat milk, please.", "With soya milk instead of oat milk, please. Never coconut milk."])
 
 
 if __name__ == "__main__":

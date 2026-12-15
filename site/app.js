@@ -2,7 +2,7 @@
   "use strict";
   // The release. tools/check.py holds it equal to the service worker's cache number (site/sw.js), and the pull request
   // check makes sure it goes up whenever the app's code changes, so phones notice the new code.
-  const APP_VERSION = 51;
+  const APP_VERSION = 52;
   document.documentElement.dataset.version = APP_VERSION;
   // Inside another site's page (there's no server, so no header can refuse that), the app shows nothing but a line
   // saying to open it directly: nothing here should be tapped through someone else's page.
@@ -126,7 +126,7 @@
   const ORDERS = ["asis", "any", "except", "swap", "modify"];
   const kindOf = (i) => (!i.order || !ORDERS.includes(i.order) ? "gluten" : i.role === "ingredient" ? "info" : (i.order === "swap" || i.order === "modify") ? "change" : "straight");
   // a listed item whose order this app doesn't know goes to the Avoid list as "Check in store", once, as a menu comes in,
-  // so the list, the order builder, staff cards, Your usuals and the counts all agree. Shaped like a hand-kept doubt row.
+  // so the list, the order builder, staff cards, usual orders and the counts all agree. Shaped like a hand-kept doubt row.
   function safeMenu(r) {
     const odd = (r.items || []).filter((i) => !ORDERS.includes(i.order));
     if (!odd.length) return r;
@@ -161,7 +161,7 @@
 
   // ---------- helpers ----------
   const byId = (id) => data && data.restaurants.find((r) => r.id === id);
-  const favKey = (r, i) => r.id + "|" + i.section + "|" + i.name;
+  const { norm, itemKey: favKey, canOrder, optName, choices, keepItem, checkItems } = self.gfOrder; // site/order.js
   // the phone's own date, not UTC's: in summer the UK is an hour ahead
   const today = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const isStale = (r) => !!(r.guide && r.guide.validUntil && r.guide.validUntil < today());
@@ -386,14 +386,13 @@
     const subs = [];
     const c = changeOf(r, i);
     if (c) subs.push('<span class="chg">' + CHG_LABEL[c.kind] + "</span>");
-    if (i.role === "part") subs.push("Part of a dish");
     if (i.order === "modify") subs.push(esc(i.note));
     if (i.original) subs.push('<span lang="' + esc(r.language || "") + '">' + esc(i.original) + "</span>");
     if (showRestaurant) subs.push(esc(r.name));
     const sub = subs.length ? "<small>" + subs.join(" · ") + "</small>" : "";
+    const tag = '<span class="tag ' + cls + '">' + esc(label) + "</span>";
     // the tag sits under the name, so even "Any milk except oat, almond, coconut" has the full width
-    return '<details class="row" data-slug="' + esc(itemSlug(r, i)) + '"><summary><span class="nm">' + star + noteMark(favKey(r, i)) + esc(i.name) + sub + '<span class="tag ' + cls + '">' +
-      esc(label) + "</span></span>" + chev + '</summary><div class="detail">' + detailFor(r, i) + "</div></details>";
+    return '<details class="row" data-slug="' + esc(itemSlug(r, i)) + '"><summary><span class="nm">' + star + noteMark(favKey(r, i)) + esc(i.name) + sub + (i.role === "part" ? '<span class="tag-line">' + tag + "<small>Part of a dish</small></span>" : tag) + "</span>" + chev + '</summary><div class="detail">' + detailFor(r, i) + "</div></details>";
   }
 
   // Search: every word must match (in English or the original language). Words like "gluten free" / "gf" are
@@ -401,7 +400,6 @@
   // plurals match singulars ("toasties" -> "toastie").
   const STOP = new Set(["gluten", "free", "gf", "glutenfree", "gluten-free", "no", "without", "and", "with", "a", "an", "the"]);
   const stem = (w) => w.replace(/ies$/, "ie").replace(/(ches|shes|xes)$/, (m) => m.slice(0, -2)).replace(/([^s])s$/, "$1");
-  const norm = (t) => t.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
   function terms(q) { return norm(q).split(/[^a-z0-9ßäöü]+/).filter((w) => w && !STOP.has(w)).map(stem); }
   // everyday words for the same thing as a menu word, so "chips" finds "fries" (one-way: not the reverse)
   const ALIAS = { chip: ["frie"] };
@@ -505,7 +503,7 @@
     const notYet = loadFailed ? "Couldn't load menus" : "Loading…";
     $("guideLine").textContent = page === "home" ? new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + offlineTag()
       : page === "places" ? (data ? [plural(data.restaurants.length, "chain"), Object.keys(cities).length ? plural(Object.keys(cities).length, "city", "cities") : ""].filter(Boolean).join(" · ") + offlineTag() : notYet)
-      : page === "saved" ? plural(favs.size, "favourite") + " · " + plural(Object.keys(notes).length, "note") + offlineTag()
+      : page === "saved" ? (usuals.length ? plural(usuals.length, "usual order") + " · " : "") + plural(favs.size, "favourite") + " · " + plural(Object.keys(notes).length, "note") + offlineTag()
       : r ? (guideLine(r) || r.covers) + offlineTag()
       : page === "menu" ? (data ? plural(data.restaurants.length, "restaurant") + offlineTag() : notYet)
       : c ? cityLine(c) : page === "city" ? notYet : "";
@@ -671,8 +669,9 @@
     const all = favProblems();
     const here = all.filter((p) => ids.has(p.r.id));
     const elsewhere = all.filter((p) => !ids.has(p.r.id));
-    $("favAlert").hidden = !all.length;
-    let html = here.map((p) => "<div class=\"fa-row\"><p>★ <b>" + esc(p.name) + "</b> (" + esc(shortSection(p.section)) + ") at " + esc(p.r.name) + (p.avoid
+    const held = usualAlerts();
+    $("favAlert").hidden = !all.length && !held.length;
+    let html = held.join("") + here.map((p) => "<div class=\"fa-row\"><p>★ <b>" + esc(p.name) + "</b> (" + esc(shortSection(p.section)) + ") at " + esc(p.r.name) + (p.avoid
       ? " is now on the Avoid list: " + esc((p.avoid.reason || ((p.avoid.gluten || []).length ? "contains " + p.avoid.gluten.join(" and ").toLowerCase() : "the guide lists gluten")).replace(/\.$/, "")) + "."
       : " isn't in the latest guide. Check in store before ordering it.") +
       '</p><button type="button" class="link-btn" data-unfav="' + esc(p.k) + '">Remove from favourites</button></div>').join("");
@@ -715,7 +714,7 @@
     const changed = inList("changed"), bad = mine.filter((m) => !r.items.some((i) => i.section + "|" + i.name === m)).length;
     if (!changed && !bad) return " Your " + (mine.length === 1 ? "favourite here is" : mine.length + " favourites here are") + " unchanged.";
     const parts = [];
-    if (changed) parts.push(changed + " of your favourites " + (changed === 1 ? "is" : "are") + " ordered differently: see Your usuals");
+    if (changed) parts.push(changed + " of your favourites " + (changed === 1 ? "is" : "are") + " ordered differently: see them above the menu");
     if (bad) parts.push(bad + " of your favourites " + (bad === 1 ? "is" : "are") + " now on the Avoid list or gone: see the warning above");
     return " " + parts.join("; ") + ".";
   }
@@ -901,17 +900,17 @@
     $("searchNote").innerHTML = note;
     let html = "";
     let shown = 0;
-    // "Your usuals": saved favourites first, grouped by restaurant on All. Not while searching or on another chip,
+    // "Your favourites": the saved ones first, grouped by restaurant on All. Not while searching or on another chip,
     // and they stay in their own sections too, so nothing moves.
-    let usuals = "", usualsN = 0;
+    let mine = "", mineN = 0;
     if (narrowing() && filter.kind === "all") {
       for (const r of rs) {
         const fav = r.items.filter((i) => favs.has(favKey(r, i)) && visible(kindOf(i)) && inCourse(i));
         if (!fav.length) continue;
-        usualsN += fav.length;
-        usuals += (multi ? '<div class="sub-h">' + esc(r.name) + "</div>" : "") + '<div class="card">' + fav.map((i) => rowHtml(r, i, false)).join("") + "</div>";
+        mineN += fav.length;
+        mine += (multi ? '<div class="sub-h">' + esc(r.name) + "</div>" : "") + '<div class="card">' + fav.map((i) => rowHtml(r, i, false)).join("") + "</div>";
       }
-      if (usuals) usuals = '<h2 class="group-h">Your usuals<small>' + usualsN + "</small></h2>" + usuals;
+      if (mine) mine = '<h2 class="group-h">Your favourites<small>' + mineN + "</small></h2>" + mine;
     }
     for (const r of rs) {
       const items = found.get(r).filter((i) => visible(kindOf(i)));
@@ -939,7 +938,7 @@
         (glutenHits ? " " + plural(glutenHits, "match is", "matches are") + " on the Avoid list below." : "")
       : filter.kind === "fav" ? (page === "menu" && favs.size ? "No saved favourites here yet" : [...favs].some((k) => !k.startsWith("city:")) ? "None of your favourites is on a menu now." : "No dishes or drinks saved yet. Open an item and tap ☆ Save.")
       : pick.gluten && !pick.straight && !pick.change ? "" : "Nothing here with no gluten ingredients" + (courseNote() ? courseNote() + ": tap All for everything." : ".");
-    $("list").innerHTML = (filter.kind === "fav" && !searching() ? favShareBar() : "") + (html ? usuals + html : empty ? '<p class="empty">' + empty + "</p>" : "");
+    $("list").innerHTML = (filter.kind === "fav" && !searching() ? favShareBar() : "") + (html ? mine + html : empty ? '<p class="empty">' + empty + "</p>" : "");
     $("listExtras").innerHTML = html || !searching() ? "" : (page === "home" ? "" : elsewhere($("q").value)) + addMenuLink;
     $("listExtras").hidden = !$("listExtras").innerHTML;
     // matches on both lists: the ones to avoid are further down, so the top says they're there
@@ -1205,6 +1204,7 @@
     renderHeader();
     renderTzOffer();
     renderOrderBar();
+    renderUsuals();
     if (data) renderSources();
     if (page === "home") renderHome();
     else if (page === "places") renderPlaces();
@@ -2181,12 +2181,17 @@
   $("gfcard").addEventListener("close", () => { if (canSpeak()) speechSynthesis.cancel(); });
 
   // ---------- staff card: one item, how to order it, in large type to show at the counter ----------
-  function orderLine(r, i) {
+  function orderLine(r, i, chosen) { // chosen: the milk picked for it in an order, "" when any listed will do
     const label = r.optionLabel || "option";
-    const opt = (o) => (new RegExp("\\b" + label + "$", "i").test(o) ? o : o + " " + label);
+    const opt = (o) => optName(r, o);
+    if (chosen) {
+      const std = i.order === "swap" ? i.standard || i.not[0] : "", never = (i.not || []).filter((n) => n !== std);
+      return "With " + opt(chosen) + (std ? " instead of " + opt(std) : "") + ", please." + (never.length ? " Never " + listOr(never.map(opt)) + "." : "");
+    }
     switch (i.order) {
       case "asis": return "As it comes, please.";
-      case "any": return "As it comes, please. Any " + label + " is fine.";
+      case "any": if (i.ok && i.ok.length <= 2) return "With " + listOr(i.ok.map(opt)) + ", please."; // the guide lists no others
+        return "As it comes, please. Any " + label + " is fine.";
       case "except": return "Please don't use " + listOr(i.not.map(opt)) + ". Any other " + label + " is fine.";
       case "swap": {
         const std = i.standard || i.not[0];
@@ -2198,20 +2203,41 @@
       default: return "Please check this with staff.";
     }
   }
-  function openStaff(r, i) {
-    const local = phrases[r.language];
-    $("staffBody").innerHTML = '<p class="staff-where">' + esc(r.name) + "</p>" +
-      '<p class="staff-name">' + esc(i.name) + "</p>" +
-      '<p class="staff-sec">' + esc([shortSection(i.section), i.sub && cap(i.sub)].filter(Boolean).join(" · ")) + "</p>" +
-      (i.original ? '<p class="staff-orig" lang="' + esc(r.language || "") + '">' + esc(i.original) + "</p>" : "") +
-      '<p class="staff-order">' + esc(orderLine(r, i)) + "</p>" +
-      (local ? local.card.slice(0, 2).map((c) => '<p class="staff-coeliac" lang="' + esc(r.language) + '">' + esc(c.text) + "</p>").join("") : "") +
+  // Every staff card, for one item, the order being built or a usual. It's only ever made from what checkItems allows on
+  // the menu as it is now: with anything wrong there's no card, and what's wrong is named.
+  let card = null; // the card on screen: { rid, saved: items as order.js keeps them, one: an item's own card, name: a usual's }
+  const problems = (bad) => bad.map((l) => l.name + " is " + l.why).join("; ");
+  function showStaff(c) {
+    const r = byId(c.rid), lines = checkItems(r, c.saved), bad = lines.filter((l) => l.why);
+    if (bad.length || !lines.length) {
+      if ($("staff").open) $("staff").close();
+      toast(bad.length ? "Card held back: " + problems(bad) : "Nothing in the order yet");
+      return;
+    }
+    const local = phrases[r.language], warn = crossContact(r), one = c.one && lines[0].i;
+    const pages = [...new Set(lines.flatMap((l) => l.i.pages || []))].sort((x, y) => x - y);
+    const where = (i) => esc([shortSection(i.section), i.sub && cap(i.sub)].filter(Boolean).join(" · "));
+    const orig = (i, tag) => (i.original ? "<" + tag + ' lang="' + esc(r.language || "") + '">' + esc(i.original) + "</" + tag.split(" ")[0] + ">" : "");
+    $("staffBody").innerHTML = '<p class="staff-where">' + esc(r.name + (c.name ? " · " + c.name : "")) + '</p><p class="staff-name">' + esc(one ? one.name : "My order") + "</p>" +
+      (one ? '<p class="staff-sec">' + where(one) + "</p>" + orig(one, 'p class="staff-orig"') + '<p class="staff-order">' + esc(orderLine(r, one, lines[0].opt)) + "</p>"
+        : '<ul class="staff-list">' + lines.map(({ i, opt }) => "<li><b>" + esc(i.name) + "</b>" + orig(i, "small") + "<small>" + where(i) + "</small>" +
+          (i.order !== "asis" ? '<span class="staff-ask">' + esc(orderLine(r, i, opt)) + "</span>" : "") + "</li>").join("") + "</ul>" +
+          '<p class="staff-order">' + esc((r.order && r.order.cardLine) || "Only what's listed here, please.") + "</p>") +
+      (local ? local.card.slice(0, 2).map((x) => '<p class="staff-coeliac" lang="' + esc(r.language) + '">' + esc(x.text) + "</p>").join("") : "") +
       '<p class="staff-coeliac">I have coeliac disease, so I can\'t have any gluten, even a trace.</p>' +
       '<p class="staff-coeliac">Could you please use clean equipment?</p>' +
-      '<p class="muted">Turn the screen towards staff. From ' + esc(possessive(r.name)) + " allergen guide" +
-      (i.pages && i.pages.length ? ", " + esc(pageText(i.pages).toLowerCase()) : "") + ".</p>";
-    openDialog($("staff"));
+      (warn ? '<blockquote class="w-quote staff-warn">' + esc(warn.text) + "<cite>" + esc(possessive(r.name)) + " allergen guide" +
+        (warn.pages && warn.pages.length ? ", page " + esc(warn.pages[0]) : "") + "</cite></blockquote>" : "") +
+      '<p class="muted">Turn the screen towards staff. From ' + esc(possessive(r.name)) + " allergen guide" + (pages.length ? ", " + esc(pageText(pages).toLowerCase()) : "") + ".</p>";
+    card = c;
+    if (!$("staff").open) openDialog($("staff"));
     keepAwake();
+  }
+  $("staff").addEventListener("close", () => { card = null; });
+  // the chain's own cross-contact warning for the foot of the card: the one that says so most plainly
+  function crossContact(r) {
+    const cc = (r.notices || []).filter((n) => n.kind === "cross-contact" || (n.kind === "other" && /cross[ -]?contam/i.test(n.text)));
+    return cc.find((n) => /(cannot|can['\u2019]t) guarantee/i.test(n.text)) || cc[0] || null;
   }
   $("list").addEventListener("click", (e) => {
     const b = e.target.closest(".staff-btn");
@@ -2220,33 +2246,26 @@
     const [rid, section, ...rest] = b.dataset.staff.split("|");
     const r = byId(rid);
     const i = r && r.items.find((x) => x.section === section && x.name === rest.join("|"));
-    if (i) openStaff(r, i);
+    if (i) showStaff({ rid, saved: [keepItem(r, i)], one: true });
   });
 
   // ---------- build an order: several items, parts of dishes included, on one staff card ----------
   // What's in an order is only ever a key into the restaurant's own list of items with no gluten ingredients (r.items),
-  // never into the Avoid list. A key that no longer resolves (the item is now on the Avoid list, gone from the guide,
-  // or an ingredient listed on its own) is never on a card. It stays saved, and the bar and the builder name it, until
-  // the builder that says so has been closed: a reload in between can't lose the news.
+  // never into the Avoid list. One that no longer resolves (the item is now on the Avoid list, gone from the guide, or an
+  // ingredient listed on its own), or has lost its chosen milk, stays in the order: the bar and the builder name it, and
+  // there's no card until it's taken out, or another milk chosen. Nothing leaves an order by itself.
   const ORDER_KEY = "gf-order"; // { <restaurant id>: [keys, as favKey] }
-  let orders = (() => { try { const o = JSON.parse(store.get(ORDER_KEY) || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } })();
-  const saveOrders = () => store.set(ORDER_KEY, JSON.stringify(orders));
-  const canOrder = (i) => i.role !== "ingredient"; // dishes and parts of dishes; an ingredient listed on its own isn't something to order
+  const ORDER_OPTS_KEY = "gf-order-opts"; // { <key>: the milk chosen }, kept apart so a release before 52 still reads the order
+  const orders = savedList(ORDER_KEY), orderOpts = savedList(ORDER_OPTS_KEY);
   const orderable = (r, k) => r.items.find((i) => canOrder(i) && favKey(r, i) === k) || null;
-  function orderParts(r) {
-    const keys = r && Array.isArray(orders[r.id]) ? orders[r.id].filter((k) => typeof k === "string") : [];
-    const items = [], out = [];
-    for (const k of new Set(keys)) {
-      const i = orderable(r, k);
-      if (i) { items.push(i); continue; }
-      const name = k.split("|").slice(2).join("|");
-      const avoid = r.avoid.some((a) => favKey(r, a) === k || norm(a.name) === norm(name));
-      out.push({ name, why: avoid ? " (now on the Avoid list)" : " (not something to order from this guide)" });
-    }
-    return { items, out };
+  const orderLines = (r) => checkItems(r, [...new Set(r && Array.isArray(orders[r.id]) ? orders[r.id] : [])].filter((k) => typeof k === "string")
+    .map((k) => ({ key: k, name: k.split("|").slice(2).join("|"), opt: typeof orderOpts[k] === "string" ? orderOpts[k] : "" })));
+  const saveOrders = () => { store.set(ORDER_KEY, JSON.stringify(orders)); store.set(ORDER_OPTS_KEY, JSON.stringify(orderOpts)); };
+  function setOrder(r, keys) {
+    orders[r.id] = keys;
+    for (const k of Object.keys(orderOpts)) if (k.startsWith(r.id + "|") && !keys.includes(k)) delete orderOpts[k];
+    saveOrders();
   }
-  const orderItems = (r) => orderParts(r).items;
-  function setOrder(r, keys) { orders[r.id] = keys; saveOrders(); }
   // true: added; false: taken out; null: refused, because it isn't on the list of items with no gluten ingredients
   function toggleOrder(r, k) {
     if (!orderable(r, k)) { toast("That can't go in an order: it isn't on " + possessive(r.name) + " list of items with no gluten ingredients"); return null; }
@@ -2255,17 +2274,18 @@
     syncOrderButtons(r);
     return on;
   }
+  const withOpt = (r, l) => l.name + (l.opt ? " with " + optName(r, l.opt) : "");
   // An order being built has a bar over the tabs on its restaurant's page, there once something is ticked. With
-  // something taken out it names that instead, and its button opens the builder, which says why, before any card
+  // something wrong it names that instead, and its button opens the builder, which says why, before any card
   function renderOrderBar() {
-    const r = page === "menu" ? byId(selected) : null, { items, out } = orderParts(r), any = !!(items.length || out.length);
-    $("orderBar").hidden = !any;
-    document.body.classList.toggle("ordering", any);
-    $("orderBarCount").textContent = "Your order · " + plural(items.length, "item") + (out.length ? ", " + out.length + " taken out" : "");
-    $("orderBarItems").textContent = (out.length ? "Taken out: " : "") + (out.length ? out : items).map((i) => i.name).join(", ");
-    $("orderBarCard").textContent = out.length ? "Check it" : "Show staff";
+    const r = page === "menu" ? byId(selected) : null, lines = orderLines(r), bad = lines.filter((l) => l.why);
+    $("orderBar").hidden = !lines.length;
+    document.body.classList.toggle("ordering", !!lines.length);
+    $("orderBarCount").textContent = "Your order · " + plural(lines.length, "item");
+    $("orderBarItems").textContent = bad.length ? problems(bad) : lines.map((l) => withOpt(r, l)).join(", ");
+    $("orderBarCard").textContent = bad.length ? "Check it" : "Show staff";
   }
-  $("orderBarCard").addEventListener("click", () => { const r = byId(selected); if (orderParts(r).out.length) openOrder(r); else openOrderCard(r); });
+  $("orderBarCard").addEventListener("click", () => { const r = byId(selected); if (orderLines(r).some((l) => l.why)) openOrder(r); else openOrderCard(r); });
   // the buttons on the page follow the order: each item's "Add to order", and the bar
   function syncOrderButtons(r) {
     const keys = new Set(orders[r.id] || []);
@@ -2279,15 +2299,13 @@
   }
   const ORDER_INTRO = "Tick what you'd like, for one staff card with everything on it.";
   function renderOrder(r) {
-    const { items, out: notes } = orderParts(r);
-    const keys = new Set(items.map((i) => favKey(r, i)));
+    const keys = new Set(orderLines(r).map((l) => l.x.key));
     const cfg = r.order || {};
     const first = (cfg.first || []).filter((s) => r.sections.includes(s));
     const secs = first.concat(r.sections.filter((s) => !first.includes(s)));
     // one short paragraph: only items with no gluten ingredients have a box to tick, and each section's Avoid items
     // fold under it saying they can't be added
-    let html = "<p>" + esc(cfg.intro || ORDER_INTRO) + " The card ends with " + esc(possessive(r.name)) + " own cross-contact warning.</p>";
-    if (notes.length) html += '<div class="chg-note bad"><b>Taken out of your order:</b> ' + notes.map((n) => esc(n.name + n.why)).join("; ") + ".</div>";
+    let html = "<p>" + esc(cfg.intro || ORDER_INTRO) + (crossContact(r) ? " The card ends with " + esc(possessive(r.name)) + " own cross-contact warning." : "") + "</p>";
     for (const s of secs) {
       const ok = r.items.filter((i) => i.section === s && canOrder(i));
       const av = r.avoid.filter((a) => a.section === s);
@@ -2313,63 +2331,151 @@
     $("orderBody").innerHTML = html;
     renderOrderFoot(r);
   }
+  // One line of an order or a usual: what staff will be asked for, what's wrong if anything, the milk, and a way out of
+  // it. A milk that's gone has to be chosen again: nothing stands in for it.
+  const heldNote = (lines) => { const bad = lines.filter((l) => l.why); return bad.length ? '<div class="chg-note bad"><b>Staff card held back:</b> ' + esc(problems(bad)) + ".</div>" : ""; };
+  function lineHtml(r, l, only) {
+    const opts = l.i ? choices(l.i) : [], label = (r && r.optionLabel) || "option", k = esc(l.x.key);
+    return '<div class="u-line"><span class="nm"><b>' + esc(l.name) + "</b>" + (l.why ? '<span class="u-bad">' + esc(l.why.charAt(0).toUpperCase() + l.why.slice(1)) + "</span>"
+      : "<small>" + esc([shortSection(l.i.section), l.i.order === "asis" ? "" : orderLine(r, l.i, l.opt)].filter(Boolean).join(" · ")) + "</small>") + "</span>" +
+      (only ? "" : '<button type="button" class="link-btn" data-line-out="' + k + '">Remove<span class="vh"> ' + esc(l.name) + "</span></button>") +
+      (opts.length || (l.i && l.why) ? '<label class="field">' + esc(cap(label)) + '<span class="vh"> for ' + esc(l.name) + '</span><select data-opt="' + k + '">' +
+        (l.why ? '<option value="?" selected disabled>Choose again</option>' : "") + '<option value="">' + (opts.length ? "Any of these" : "As it's listed now") + "</option>" +
+        opts.map((o) => '<option value="' + esc(o) + '"' + (o === l.opt ? " selected" : "") + ">" + esc(cap(o)) + "</option>").join("") + "</select></label>" : "") + "</div>";
+  }
   function renderOrderFoot(r) {
-    const n = orderItems(r).length;
+    const mine = orderLines(r), n = mine.length;
+    $("orderMine").innerHTML = heldNote(mine) + (n ? "<h3>In your order</h3>" + mine.map((l) => lineHtml(r, l)).join("") : "");
+    $("orderSave").hidden = !n;
     $("orderCount").textContent = n ? n + (n === 1 ? " item" : " items") + " in your order" : "Nothing ticked yet";
-    $("orderCard").disabled = !n;
+    $("orderCard").disabled = !n || mine.some((l) => l.why);
     $("orderClear").hidden = !n;
   }
   let orderFor = null; // the restaurant whose order the builder shows
   function openOrder(r) {
     if (!r) return;
     orderFor = r;
+    $("usualName").value = "";
     renderOrder(r);
     openDialog($("order"));
   }
-  // the chain's own cross-contact warning for the foot of the card: the one that says so most plainly
-  function crossContact(r) {
-    const cc = (r.notices || []).filter((n) => n.kind === "cross-contact");
-    return cc.find((n) => /cross[ -]?contam|cannot guarantee|can't guarantee|\btraces?\b|always/i.test(n.text)) || cc[0] || null;
-  }
-  function openOrderCard(r) {
-    const items = orderItems(r);
-    if (!items.length) { toast("Nothing in the order yet"); return; }
-    const local = phrases[r.language];
-    const warn = crossContact(r);
-    const pages = [...new Set(items.flatMap((i) => i.pages || []))].sort((a, b) => a - b);
-    $("staffBody").innerHTML = '<p class="staff-where">' + esc(r.name) + '</p><p class="staff-name">My order</p>' +
-      '<ul class="staff-list">' + items.map((i) => "<li><b>" + esc(i.name) + "</b>" +
-        (i.original ? '<small lang="' + esc(r.language || "") + '">' + esc(i.original) + "</small>" : "") +
-        "<small>" + esc([shortSection(i.section), i.sub && cap(i.sub)].filter(Boolean).join(" · ")) + "</small>" +
-        (i.order !== "asis" ? '<span class="staff-ask">' + esc(orderLine(r, i)) + "</span>" : "") + "</li>").join("") + "</ul>" +
-      '<p class="staff-order">' + esc((r.order && r.order.cardLine) || "Only what's listed here, please.") + "</p>" +
-      (local ? local.card.slice(0, 2).map((c) => '<p class="staff-coeliac" lang="' + esc(r.language) + '">' + esc(c.text) + "</p>").join("") : "") +
-      '<p class="staff-coeliac">I have coeliac disease, so I can\'t have any gluten, even a trace.</p>' +
-      '<p class="staff-coeliac">Could you please use clean equipment?</p>' +
-      (warn ? '<blockquote class="w-quote staff-warn">' + esc(warn.text) + "<cite>" + esc(possessive(r.name)) + " allergen guide" +
-        (warn.pages && warn.pages.length ? ", page " + esc(warn.pages[0]) : "") + "</cite></blockquote>" : "") +
-      '<p class="muted">Turn the screen towards staff. From ' + esc(possessive(r.name)) + " allergen guide" + (pages.length ? ", " + esc(pageText(pages).toLowerCase()) : "") + ".</p>";
-    openDialog($("staff"));
-    keepAwake();
-  }
+  const openOrderCard = (r) => showStaff({ rid: r.id, saved: orderLines(r).map((l) => l.x) });
+  // newer menus, or a change in the sheet: drawn again where it was
+  function redrawOrder() { const y = $("order").scrollTop; renderOrder(orderFor); $("order").scrollTop = y; syncOrderButtons(orderFor); }
   $("orderBody").addEventListener("change", (e) => {
     const cb = e.target.closest("input[data-key]");
     if (!cb || !orderFor) return;
     cb.checked = toggleOrder(orderFor, cb.dataset.key) === true;
+    const y = cb.getBoundingClientRect().top; // "In your order" grows above the list: the row just ticked stays under the finger
     renderOrderFoot(orderFor);
+    $("order").scrollTop += cb.getBoundingClientRect().top - y;
   });
   $("orderClear").addEventListener("click", () => { if (!orderFor) return; setOrder(orderFor, []); renderOrder(orderFor); syncOrderButtons(orderFor); });
   $("orderCard").addEventListener("click", () => { if (orderFor) openOrderCard(orderFor); });
-  $("order").addEventListener("close", () => { // what was taken out has been read: the saved order is what's left
-    if (orderFor && orderParts(orderFor).out.length) setOrder(orderFor, orderItems(orderFor).map((i) => favKey(orderFor, i)));
-    orderFor = null;
-    renderOrderBar();
-  });
+  $("order").addEventListener("close", () => { orderFor = null; renderOrderBar(); });
   function toggleOrderButton(key) {
     const r = byId(key.split("|")[0]);
     if (!r) return;
     const on = toggleOrder(r, key);
-    if (on !== null) toast(on ? "Added to your " + r.name + " order (" + orderItems(r).length + ")" : "Taken out of your " + r.name + " order");
+    if (on !== null) toast(on ? "Added to your " + r.name + " order (" + orderLines(r).length + ")" : "Taken out of your " + r.name + " order");
+  }
+
+  // ---------- usual orders: an order kept under a name, shown to staff from Home ----------
+  // Checked against the menu as it is now every time it's drawn or shown. With anything moved to the Avoid list, gone, or
+  // no longer listed with the milk chosen, its card is held back and what changed is named, until it's sorted out here.
+  const USUALS_KEY = "gf-usuals"; // [{ name, rid, place: the restaurant's name, items: as order.js keeps them }]
+  const USUAL_MAX = 40; // letters in a name
+  const usuals = (() => {
+    const text = (...v) => v.every((x) => typeof x === "string");
+    try { return JSON.parse(store.get(USUALS_KEY) || "[]").filter((u) => u && text(u.name, u.rid, u.place) && Array.isArray(u.items) && u.items.length && u.items.every((x) => x && text(x.key, x.name, x.opt))); }
+    catch (e) { return []; }
+  })();
+  const saveUsuals = () => store.set(USUALS_KEY, JSON.stringify(usuals)) || (toast("Couldn't save that: this phone has no room left for the app"), false);
+  const usualLines = (u) => checkItems(byId(u.rid), u.items);
+  const usualPlace = (u) => (byId(u.rid) || { name: u.place }).name;
+  function renderUsuals() { // on Home and at the top of Saved
+    $("usualPart").hidden = !data || !usuals.length || !["home", "saved"].includes(page);
+    $("usuals").innerHTML = $("usualPart").hidden ? "" : usuals.map((u, n) => {
+      const r = byId(u.rid), lines = usualLines(u), held = lines.some((l) => l.why);
+      return '<div class="usual"><button type="button" class="u-main" data-usual="' + n + '">' + logoHtml(usualPlace(u), r && r.logo) + '<span class="po-main"><b>' + esc(u.name) + "</b><span>" +
+        esc(usualPlace(u) + " · " + lines.map((l) => (l.why ? l.name : withOpt(r, l))).join(", ")) + "</span>" + (held ? '<span class="u-bad">Staff card held back</span>' : "") + "</span></button>" +
+        '<button type="button" class="' + (held ? "pill" : "pill-btn") + '" data-usual-card="' + n + '">' + (held ? "Check it" : "Show staff") + '<span class="vh">, ' + esc(u.name) + "</span></button></div>";
+    }).join("");
+  }
+  const usualAlerts = () => usuals.map((u, n) => [u, n, usualLines(u).filter((l) => l.why)]).filter(([u, , bad]) => bad.length && (selected === ALL || u.rid === selected))
+    .map(([u, n, bad]) => '<button type="button" class="fa-row fa-go" data-usual="' + n + '"><span>Your usual <b>' + esc(u.name) + "</b> at " + esc(usualPlace(u)) + " is held back: " + esc(problems(bad)) +
+      ". <u>Check it</u> &rsaquo;</span></button>");
+  function saveUsual() {
+    const name = $("usualName").value.trim().slice(0, USUAL_MAX), r = orderFor, mine = orderLines(r);
+    if (!name) { toast("Give it a name first, such as Monday coffee"); $("usualName").focus(); return; }
+    if (mine.some((l) => l.why)) { toast("First sort out what's marked: " + problems(mine.filter((l) => l.why))); return; }
+    const u = { name, rid: r.id, place: r.name, items: mine.map((l) => keepItem(r, l.i, l.opt)) };
+    const n = usuals.findIndex((x) => x.rid === r.id && norm(x.name) === norm(name));
+    if (n < 0) usuals.push(u); else usuals[n] = u; // the same name here again is the same usual, changed
+    if (!saveUsuals()) return;
+    $("usualName").value = "";
+    toast((n < 0 ? "Saved " : "Updated ") + name + ". It's on Home, ready to show staff.");
+    renderFavAlerts();
+  }
+  $("usualName").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); saveUsual(); } }); // not the sheet's Done
+  let usualNow = null; // the usual whose sheet is open
+  function openUsual(u) { usualNow = u; renderUsual(); openDialog($("usual")); }
+  function renderUsual() {
+    const u = usualNow, r = byId(u.rid), lines = usualLines(u), bad = lines.filter((l) => l.why);
+    $("usualTitle").textContent = u.name;
+    $("usualBody").innerHTML = heldNote(lines) + "<h3>" + esc(usualPlace(u)) + "</h3>" + lines.map((l) => lineHtml(r, l, lines.length === 1)).join("") +
+      (r ? '<p class="muted">Checked against ' + esc(possessive(r.name)) + " menu in this app each time you open it. To add something, build the order again and save it with the same name.</p>" +
+        '<p><a class="link-btn" href="#' + esc(r.id) + '">Open the menu &rsaquo;</a></p>' : "");
+    $("usualCard").disabled = !!bad.length;
+    $("usualDelete").textContent = "Delete";
+  }
+  function usualChanged() { saveUsuals(); renderUsual(); renderUsuals(); renderFavAlerts(); }
+  $("usualCard").addEventListener("click", () => showUsual(usualNow));
+  $("usualDelete").addEventListener("click", (e) => {
+    if (e.target.textContent === "Delete") { e.target.textContent = "Delete it?"; return; } // it sits beside Show staff, so it takes a second tap
+    const { name } = usuals.splice(usuals.indexOf(usualNow), 1)[0];
+    saveUsuals();
+    $("usual").close();
+    render();
+    focusTitle();
+    toast("Deleted " + name);
+  });
+  $("usual").addEventListener("close", () => { usualNow = null; });
+  // a usual with anything wrong opens its own sheet, which names it, and never a card
+  const showUsual = (u) => (usualLines(u).some((l) => l.why) ? openUsual(u) : showStaff({ rid: u.rid, saved: u.items, name: u.name }));
+  // the lines of both sheets: a milk chosen, or an item taken out
+  function chooseOpt(k, opt) {
+    if (usualNow) { usualNow.items.find((x) => x.key === k).opt = opt; usualChanged(); return; }
+    if (opt) orderOpts[k] = opt; else delete orderOpts[k];
+    saveOrders();
+    redrawOrder();
+  }
+  document.addEventListener("change", (e) => {
+    const s = e.target.closest("select[data-opt]"), sheet = s && s.closest("dialog");
+    if (!s) return;
+    chooseOpt(s.dataset.opt, s.value);
+    focusOpt(sheet, s.dataset.opt);
+  });
+  function focusOpt(sheet, k) { // the same milk box, drawn again
+    const s = [...sheet.querySelectorAll("select[data-opt]")].find((x) => x.dataset.opt === k);
+    if (s) s.focus({ preventScroll: true });
+  }
+  function dropLine(k, b) {
+    const sheet = b.closest("dialog");
+    if (usualNow) { usualNow.items = usualNow.items.filter((x) => x.key !== k); usualChanged(); }
+    else { setOrder(orderFor, orders[orderFor.id].filter((x) => x !== k)); redrawOrder(); }
+    sheet.querySelector(".sheet-head .link-btn").focus({ preventScroll: true });
+  }
+  // newer menus came in under an open sheet: each is checked again, the card last (it's on top, and closes if it's held back)
+  function recheckSheets() {
+    const at = document.activeElement, opt = at && at.dataset.opt; // a milk box being used is drawn again: the keyboard and VoiceOver stay on it
+    const sheet = orderFor ? $("order") : usualNow ? $("usual") : null;
+    if (orderFor) { orderFor = byId(orderFor.id); if (orderFor) redrawOrder(); else $("order").close(); }
+    if (usualNow) renderUsual();
+    if (opt) focusOpt(sheet, opt);
+    const bad = (orderFor ? orderLines(orderFor) : usualNow ? usualLines(usualNow) : []).filter((l) => l.why);
+    if (bad.length) { sheet.scrollTop = 0; toast(problems(bad)); } // said where it can be read, however far down the sheet was
+    if (card) showStaff(card);
   }
 
   // ---------- add a menu (owner only): uploads go to inbox/ on the "uploads" branch, never to main ----------
@@ -3012,6 +3118,7 @@
         else if (changed) toast("Menus updated"); // the saved menus showed first; these newer ones replace them
         else if (manual) toast("You have the latest menus");
       }
+      if (changed) recheckSheets(); // last, so a card it closes is the notice left showing
     } catch (e) {
       if (data) {
         if (!offlineNow) { offlineNow = true; renderOffline(); }
@@ -3095,6 +3202,10 @@
     card: () => openCard(city().language),
     orderOpen: () => openOrder(byId(selected)),
     order: (key, b, e) => { e.preventDefault(); toggleOrderButton(key); },
+    usual: (n) => openUsual(usuals[n]),
+    usualCard: (n) => showUsual(usuals[n]),
+    usualSave: () => saveUsual(),
+    lineOut: (k, b) => dropLine(k, b),
     whatchanged: (rid) => openChanges(byId(rid)),
     addmenu: () => openAddMenu(),
     map: () => { mapOn = !mapOn; renderCity(); },
@@ -3193,7 +3304,7 @@
       else toast("Couldn't copy them.");
     }
   });
-  ["filters", "gfcard", "warnings", "staff", "changes", "report", "favImport", "order", "near", "whatsNew"].forEach((id) => $(id).addEventListener("click", (e) => { if (e.target === $(id)) $(id).close(); }));
+  ["filters", "gfcard", "warnings", "staff", "changes", "report", "favImport", "order", "usual", "near", "whatsNew"].forEach((id) => $(id).addEventListener("click", (e) => { if (e.target === $(id)) $(id).close(); }));
   ["staff", "gfcard"].forEach((id) => $(id).addEventListener("close", () => { if (!$("staff").open && !$("gfcard").open) letGo(); }));
   $("refreshBtn").addEventListener("click", () => load(true));
   const APP_LINE = "Food and drinks with no gluten ingredients at restaurants and coffee shops";
@@ -3329,8 +3440,8 @@
       if (standalone) await navigator.storage.persist();
       const persisted = await navigator.storage.persisted();
       el.hidden = false;
-      el.textContent = persisted ? "Your favourites, notes and saved menus are kept on this phone."
-        : "The phone may clear your favourites, notes and saved menus if it runs short of space. Share my favourites (above) makes a backup link" +
+      el.textContent = persisted ? "Your favourites, usual orders, notes and saved menus are kept on this phone."
+        : "The phone may clear your favourites, usual orders, notes and saved menus if it runs short of space. Share my favourites (above) makes a backup link of the favourites and notes" +
           (standalone ? "." : ", and adding the app to the Home Screen helps keep them.");
     } catch (e) { el.hidden = true; }
   }

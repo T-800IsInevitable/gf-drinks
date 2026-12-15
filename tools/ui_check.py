@@ -1688,7 +1688,7 @@ def check_f13_build_an_order(env):
     problems = []
     # F13, build an order: dishes and parts can be ticked (ingredients listed on their own can't), the Avoid list is
     # shown but can't be added, the card lists what was ticked with how to order each and the chain's own cross-contact
-    # warning, and a saved order naming an Avoid item or an unknown one (a new guide, or a tampered phone) loses it and says so
+    # warning, and a saved order naming an Avoid item or an unknown one (a new guide, or a tampered phone) has no card until they're taken out
     for rid in ("five-guys-uk", "pho-uk"):
         built = menu_of(rid)
         key = lambda i: f"{rid}|{i['section']}|{i['name']}"
@@ -1702,19 +1702,18 @@ def check_f13_build_an_order(env):
         page.on("pageerror", lambda e, errors=errors: errors.append(f"page error: {e}"))
         page.goto(base + f"#{rid}")
         page.wait_for_selector("#list .row")
-        # the bar names what was taken out, and its button goes by way of the builder's note: never straight to a card
-        # that is quietly one item short. A reload before it's been read doesn't lose it
+        # the bar names what's wrong, and its button opens the builder: never a card that is quietly one item short
         for when in ("on opening", "after a reload"):
             said = order_bar(page), page.locator("#orderBarItems").inner_text()
-            if said[0] != "Your order · 1 item, 2 taken out" or built["avoid"][0]["name"] not in said[1]:
-                problems.append(f"{rid}: {when} the order bar says {said}, expected 1 item, 2 taken out and their names")
+            if said[0] != "Your order · 3 items" or built["avoid"][0]["name"] not in said[1] or "Nothing of the sort" not in said[1]:
+                problems.append(f"{rid}: {when} the order bar says {said}, expected 3 items and the names of the two that can't be ordered")
             if when == "on opening":
                 page.reload()
                 page.wait_for_selector("#list .row")
         page.locator("#orderBarCard").click()
         page.wait_for_timeout(300)
         if page.locator("#staff[open]").count() or not page.locator("#order[open]").count():
-            problems.append(f"{rid}: with items taken out of the order, the bar's button opens the staff card without saying so")
+            problems.append(f"{rid}: with items that can't be ordered, the bar's button opens the staff card without saying so")
             close_sheet(page, "staff")
             page.locator("#orderBar [data-order-open]").click()
         page.wait_for_selector("#order[open]")
@@ -1726,9 +1725,16 @@ def check_f13_build_an_order(env):
             problems.append(f"{rid}: the builder offers {len(keys)} items, expected the {len(tickable)} with no gluten ingredients (parts in, ingredients out)")
         if key(built["avoid"][0]) in keys or page.locator("#orderBody input:checked").count() != 1:
             problems.append(f"{rid}: an Avoid item can be ticked, or a dropped item is still ticked")
-        note = page.locator("#orderBody .chg-note").inner_text() if page.locator("#orderBody .chg-note").count() else ""
+        note = page.locator("#orderMine .chg-note").inner_text() if page.locator("#orderMine .chg-note").count() else ""
         if built["avoid"][0]["name"] not in note or "Nothing of the sort" not in note or "Avoid list" not in note:
-            problems.append(f"{rid}: the builder doesn't say what was taken out of the order ({note!r})")
+            problems.append(f"{rid}: the builder doesn't say what can't be ordered ({note!r})")
+        # closing it changes nothing; there's a card only once both are taken out by hand
+        close_sheet(page, "order")
+        page.locator("#orderBarCard").click()
+        for left in (2, 1):
+            if page.locator("#orderMine .u-bad").count() != left or not page.locator("#orderCard").is_disabled():
+                problems.append(f"{rid}: {page.locator('#orderMine .u-bad').count()} items marked in the order, expected {left}, or Show staff works with one there")
+            page.locator("#orderMine .u-line", has=page.locator(".u-bad")).first.locator("[data-line-out]").click()
         blocked = page.locator("#orderBody .o-avoid .o-row").count()
         if blocked != len(built["avoid"]):
             problems.append(f"{rid}: {blocked} Avoid items shown as blocked, expected {len(built['avoid'])}")
@@ -1764,7 +1770,7 @@ def check_f13_build_an_order(env):
         page.keyboard.press("Escape")
         page.wait_for_timeout(100)
         if page.locator("#orderBar").is_visible():
-            problems.append(f"{rid}: the order bar stays with nothing in the order, and what was taken out read")
+            problems.append(f"{rid}: the order bar stays with nothing in the order")
         # the button in an opened item adds it, and the bar follows, with the staff card one tap away; another page has no bar
         row = page.locator("#list .row", has=page.locator(f'.order-btn[data-order="{key(tickable[0])}"]')).first
         row.locator("summary").click()
@@ -1786,8 +1792,246 @@ def check_f13_build_an_order(env):
         if page.locator("#orderBar").is_visible():
             problems.append(f"{rid}: the order bar shows on Saved")
         problems += [f"{rid} order: {e}" for e in errors]
-        print(f"{rid}: order builder offers {len(keys)}, blocks {blocked}; dropped items named; card lists {len(listed)} with the cross-contact warning")
+        print(f"{rid}: order builder offers {len(keys)}, blocks {blocked}; what can't be ordered is named and holds the card back; card lists {len(listed)} with the cross-contact warning")
         ctx.close()
+    return problems
+
+
+def check_usual_orders(env):
+    """An order saved under a name, with a milk chosen, is one tap from its staff card on Home. When a newer menu moves
+    something in it to the Avoid list, drops it, or no longer lists the milk, the card is held back and the item named:
+    on Home, on Saved, on the restaurant's page, in the usual's own sheet, and under a card that's already open."""
+    base, browser, index = env.base, env.browser, env.index
+    problems = []
+    milky = lambda i: i["order"] in ("any", "except", "swap") and len(i.get("ok") or []) > 1 and not i.get("role")  # noqa: E731
+    old = next(m for m in map(menu_of, env.ids) if any(map(milky, m["items"])))
+    rid, names = old["id"], [x["name"] for x in old["items"] + old["avoid"]]
+    drink = next(i for i in old["items"] if milky(i) and names.count(i["name"]) == 1)
+    plain = next(i for i in old["items"] if i["order"] == "asis" and not i.get("role") and names.count(i["name"]) == 1)
+    key = lambda i: f"{rid}|{i['section']}|{i['name']}"  # noqa: E731
+    milk, other, label = drink["ok"][1], drink["ok"][0], old["optionLabel"]
+    warnings = [n["text"] for n in old["notices"] if n["kind"] == "cross-contact"]
+
+    def changed(what):
+        m = json.loads(json.dumps(old))
+        if what == "milk":
+            next(i for i in m["items"] if key(i) == key(drink)).update(ok=[o for o in drink["ok"] if o != milk])
+        else:
+            m["items"] = [i for i in m["items"] if key(i) != key(plain)]
+            if what == "avoid":
+                m["avoid"].append(dict(old["avoid"][0], name=plain["name"], section=plain["section"]))
+        m["hash"] = f"{what}-{old['hash']}"
+        return m
+
+    state = {"menu": old}
+
+    def serve_index(route):
+        idx = json.loads(json.dumps(index))
+        if state["menu"] is None:
+            idx["restaurants"] = [r for r in idx["restaurants"] if r["id"] != rid]
+        else:
+            next(r for r in idx["restaurants"] if r["id"] == rid)["hash"] = state["menu"]["hash"]
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(idx))
+
+    ctx = browser.new_context(color_scheme="light", service_workers="block", **IPHONE)
+    ctx.route("**/data/restaurants.json", serve_index)
+    ctx.route(f"**/data/r/{rid}.json", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(state["menu"])))
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(f"page error: {e}"))
+    text = lambda sel: norm_ws(page.locator(sel).inner_text()) if page.locator(sel).is_visible() else ""  # noqa: E731
+
+    def home(menu=None, hash_=""):
+        """The app opened afresh with this menu being the newest."""
+        state["menu"] = menu
+        page.goto("about:blank")
+        page.goto(base + hash_)
+        page.wait_for_selector("#usuals .usual" if not hash_ else "#favAlert, #list .row", state="attached")
+        page.wait_for_timeout(700)  # the saved menus show first, then the newest
+
+    def card_says(want, where):
+        card = text("#staffBody")
+        missing = [w for w in want if norm_ws(w) not in card]
+        if missing or not any(norm_ws(w) in card for w in warnings):
+            problems.append(f"usual orders: {where}, the card lacks {missing or 'the cross-contact warning'}: {card[:200]!r}")
+
+    # 1. one item's own card quotes the cross-contact warning too; then the two go in an order, and a milk is chosen
+    page.goto(base + f"#{rid}")
+    page.wait_for_selector("#list .row")
+    for i in (drink, plain):
+        row = page.locator("#list .row", has=page.locator(f'.order-btn[data-order="{key(i)}"]')).first
+        row.locator("summary").click()
+        if i is drink:
+            row.locator(".staff-btn").click()
+            page.wait_for_selector("#staff[open]")
+            card_says([i["name"]], "on one item's own card")
+            close_sheet(page, "staff")
+        row.locator(".order-btn").click()
+    page.locator("#orderBar [data-order-open]").click()
+    page.wait_for_selector("#order[open]")
+    pick = page.locator("#orderMine select")
+    offered = pick.locator("option").evaluate_all("(os) => os.map((o) => o.value)")
+    if offered != [""] + drink["ok"]:
+        problems.append(f"usual orders: the {label}s offered for {drink['name']!r} are {offered}, expected any of {drink['ok']}")
+    pick.select_option(milk)
+    asked = text("#orderMine")
+    if f"With {milk}" not in asked:
+        problems.append(f"usual orders: with {milk} chosen the order says {asked!r}")
+    # ticking further down the list doesn't move the row under the finger
+    boxes = page.locator("#orderBody input[data-key]:not(:checked)")
+    box = boxes.nth(min(12, boxes.count() - 1))
+    box.scroll_into_view_if_needed()
+    before = box.evaluate("(b) => { window.__b = b; return b.getBoundingClientRect().top; }")
+    box.click()
+    jump = page.evaluate("window.__b.getBoundingClientRect().top") - before
+    if abs(jump) > 2:
+        problems.append(f"usual orders: ticking an item moves the list {jump:.0f}px under the finger")
+    page.evaluate("window.__b.click()")
+    page.locator("[data-usual-save]").click()  # no name yet
+    page.wait_for_timeout(250)
+    if page.evaluate("localStorage.getItem('gf-usuals')"):
+        problems.append("usual orders: an order was saved without a name")
+    page.locator("#usualName").fill("Monday <b>usual</b>")
+    page.locator("#usualName").press("Enter")
+    if not page.locator("#order[open]").count():
+        problems.append("usual orders: Enter in the name box closed the builder")
+    page.locator("#orderCard").click()
+    page.wait_for_selector("#staff[open]")
+    card_says([drink["name"], plain["name"], f"With {milk}"], "from the builder")
+
+    # 2. the app opened afresh: one tap on Home from the card
+    home(old)
+    if not page.locator("#usuals .usual").count() == 1 or "Monday <b>usual</b>" not in text("#usuals") or text("#favAlert"):
+        problems.append(f"usual orders: Home shows {text('#usuals')!r} and the alert {text('#favAlert')!r}")
+    page.locator("#usuals [data-usual-card]").click()
+    page.wait_for_selector("#staff[open]")
+    card_says([drink["name"], plain["name"], f"With {milk}", "My order"], "from Home")
+
+    # 3. newer menus arrive under the open card: it closes rather than go on saying what's no longer so
+    state["menu"] = changed("avoid")
+    page.evaluate("document.getElementById('refreshBtn').click()")
+    page.wait_for_selector("#staff", state="hidden")
+    page.wait_for_timeout(250)
+    if plain["name"] not in text("#toast"):
+        problems.append(f"usual orders: a card closed by a newer menu says {text('#toast')!r}, not what changed")
+
+    # 4. each change between two menus is named everywhere, and there's no way from it to a card
+    for what, item, why in (("avoid", plain, "now on the Avoid list"), ("gone", plain, "no longer in the guide"),
+                            ("milk", drink, f"no longer listed with {milk}"), (None, plain, "no longer in this app")):
+        menu = changed(what) if what else None
+        home(menu)
+        for where in ("Home", "Saved") + ((f"#{rid}",) if menu else ()):
+            if where == "Saved":
+                tab(page, "saved").click()
+            elif where != "Home":
+                home(menu, where)
+            said = text("#favAlert")
+            if item["name"] not in said or why not in said or (where[0] != "#" and "Check it" not in text("#usuals")):
+                problems.append(f"usual orders: {item['name']!r} {why}, and {where} says {said!r} and {text('#usuals')!r}")
+        home(menu)
+        page.locator("#usuals [data-usual-card]").click()
+        page.wait_for_timeout(200)
+        if page.locator("#staff[open]").count() or not page.locator("#usual[open]").count() or not page.locator("#usualCard").is_disabled():
+            problems.append(f"usual orders: with {item['name']!r} {why}, the usual still leads to a staff card")
+            continue
+        if item["name"] not in text("#usualBody .chg-note") or why not in text("#usualBody .chg-note"):
+            problems.append(f"usual orders: the sheet doesn't name {item['name']!r}, {why}: {text('#usualBody')!r}")
+
+    # 5. putting it right: another milk chosen, or the item taken out, and the card is back with what's left
+    home(changed("milk"))
+    page.locator("#usuals [data-usual]").click()
+    page.locator("#usualBody select").select_option(other)
+    page.locator("#usualCard").click()
+    page.wait_for_selector("#staff[open]")
+    card_says([f"With {other}"], "with another milk chosen")
+    home(changed("milk"))  # and it was kept
+    page.locator("#usuals [data-usual-card]").click()
+    page.wait_for_selector("#staff[open]")
+    card_says([f"With {other}"], "with another milk chosen, the next time")
+    home(changed("gone"))
+    page.locator("#usuals [data-usual]").click()
+    page.locator("#usualBody .u-line", has_text=plain["name"]).locator("[data-line-out]").click()
+    page.locator("#usualCard").click()
+    page.wait_for_selector("#staff[open]")
+    listed = page.locator("#staffBody .staff-list li b").all_inner_texts()
+    if listed != [drink["name"]]:
+        problems.append(f"usual orders: with {plain['name']!r} taken out the card lists {listed}")
+
+    # 6. the order being built is held back by a lost milk as well, and keeps the item
+    page.goto("about:blank")
+    home(changed("milk"), f"#{rid}")
+    if "no longer listed with" not in text("#orderBarItems") or text("#orderBarCard") != "Check it":
+        problems.append(f"usual orders: the order bar says {text('#orderBar')!r} with its {label} no longer listed")
+    page.locator("#orderBarCard").click()
+    page.wait_for_selector("#order[open]")
+    if not page.locator("#orderCard").is_disabled():
+        problems.append(f"usual orders: the builder offers a card with its {label} no longer listed")
+    kept = page.evaluate("localStorage.getItem('gf-usuals')")
+    page.locator("#usualName").fill("Monday <b>usual</b>")
+    page.locator("[data-usual-save]").click()
+    if page.evaluate("localStorage.getItem('gf-usuals')") != kept:
+        problems.append(f"usual orders: an order with its {label} no longer listed was saved over a usual")
+    page.locator("#orderMine select").select_option("")
+    if page.locator("#orderCard").is_disabled():
+        problems.append("usual orders: the builder's card stays held back after another choice")
+
+    # a drink taken out and put back starts without the milk it had
+    page.locator("#orderMine select").select_option(other)
+    box = page.locator(f'#orderBody input[data-key="{key(drink)}"]')
+    box.evaluate("(b) => { b.click(); b.click(); }")
+    if page.locator("#orderMine select").input_value():
+        problems.append(f"usual orders: a drink put back in the order kept its old {label}, {page.locator('#orderMine select').input_value()!r}")
+    # newer menus under an open sheet, however far down it is: what changed is said, seen and holds the card back
+    for sheet, where, opener, button in (("order", f"#{rid}", "#orderBar [data-order-open]", "#orderCard"), ("usual", "", "#usuals [data-usual]", "#usualCard")):
+        if sheet == "usual":  # put the plain item back in it, which step 5 took out
+            page.evaluate("""(x) => { const u = JSON.parse(localStorage.getItem('gf-usuals')); u[0].items.push(x); localStorage.setItem('gf-usuals', JSON.stringify(u)); }""",
+                          {"key": key(plain), "name": plain["name"], "opt": "", "only": True})
+        home(old, where)
+        page.locator(opener).first.click()
+        page.evaluate("(id) => { const d = document.getElementById(id); d.scrollTop = d.scrollHeight; }", sheet)
+        ready = page.locator(button).is_enabled()
+        state["menu"] = changed("avoid")
+        page.evaluate("document.getElementById('refreshBtn').click()")
+        page.wait_for_selector(f"#{sheet} .chg-note")
+        page.wait_for_timeout(250)
+        if not ready or page.locator(button).is_enabled() or plain["name"] not in text("#toast") or page.evaluate("(id) => document.getElementById(id).scrollTop", sheet):
+            problems.append(f"usual orders: {plain['name']!r} moved to Avoid under the open {sheet} sheet: the notice says {text('#toast')!r}, Show staff was "
+                            f"{'on' if ready else 'off'} and is {'on' if page.locator(button).is_enabled() else 'off'}")
+
+    # 7. the largest text, in a wide font, on the narrowest phone: nothing in Home's rows or the two sheets runs past its edges
+    page.set_viewport_size({"width": 320, "height": 700})
+    for where, sheet, opener in (("", "usual", "#usuals [data-usual]"), (f"#{rid}", "order", "#orderBar [data-order-open]")):
+        home(changed("milk") if sheet == "usual" else old, where)
+        page.locator(opener).first.click()
+        for px in (22, 30, 40):
+            for font in ("", WIDE_FONT):
+                style = add_css(page, font + f"html {{ font-size: {px}px !important; }}")
+                page.wait_for_timeout(100)
+                torn = page.evaluate("""(id) => [...document.querySelectorAll('#favAlert *, #usuals, #usuals *, #' + id + ', #' + id + ' *')]
+                    .filter((e) => (e.offsetParent || e.open) && !e.closest('.vh') && !e.matches('input, select, option') && getComputedStyle(e).display !== 'inline')
+                    .filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.id || e.className || e.textContent.trim())""", sheet)
+                if torn:
+                    problems.append(f"usual orders: {sheet} at {px}px text{' in a wide font' if font else ''}: these don't fit their own edges: {torn[:6]}")
+                style.remove()
+    page.set_viewport_size(IPHONE["viewport"])
+
+    # 8. Delete takes a second tap
+    home(old)
+    page.locator("#usuals [data-usual]").click()
+    page.locator("#usualDelete").click()
+    if not page.locator("#usuals .usual").count():
+        problems.append("usual orders: one tap deletes a usual")
+    page.locator("#usualDelete").click()
+    page.wait_for_selector("#usualPart", state="hidden")
+    # damaged ones are passed over, and the sound one beside them still shows
+    good = json.loads(kept)[0]
+    page.evaluate("(v) => localStorage.setItem('gf-usuals', v)", json.dumps([None, 3, {"name": "No items", "rid": rid, "place": "x"}, dict(good, items=[{"key": 1}]), good]))
+    home(old)
+    if page.locator("#usuals .usual").count() != 1:
+        problems.append(f"usual orders: with damaged ones saved beside a sound one, Home shows {text('#usuals')!r}")
+    problems += [f"usual orders: {e}" for e in errors]
+    print(f"usual orders: {rid}, saved with {milk}; an item now to avoid, gone, without its {label} or without its restaurant holds the card back, named")
+    ctx.close()
     return problems
 
 
@@ -1980,7 +2224,7 @@ def check_u2_and_u3(env):
     tags_js = """(sel) => [...document.querySelectorAll(sel)].filter((t) => t.offsetParent).map((t) => {
         const nm = t.closest('.nm'), r = t.getBoundingClientRect(), n = nm.getBoundingClientRect();
         const lh = parseFloat(getComputedStyle(t).lineHeight) || 16;
-        return { text: t.textContent, lines: Math.round((r.height - 6) / lh), under: t.parentElement === nm && r.top >= n.top + 10, wide: r.right > n.right + 1 };
+        return { text: t.textContent, lines: Math.round((r.height - 6) / lh), under: (t.parentElement === nm || t.parentElement.matches('.nm > .tag-line')) && r.top >= n.top + 10, wide: r.right > n.right + 1 };
     })"""
     status_js = """() => [...document.querySelectorAll('#status button')].map((b) => {
         const r = b.getBoundingClientRect(), d = b.querySelector('.dot').getBoundingClientRect(), c = b.querySelector('.cnt').getBoundingClientRect();
@@ -2311,7 +2555,7 @@ def check_u13(env):
 def check_s1(env):
     base, browser = env.base, env.browser
     problems = []
-    # S1: saved favourites come first as "Your usuals" (grouped by restaurant on All), not while searching or on a section chip
+    # S1: saved favourites come first as "Your favourites" (grouped by restaurant on All), not while searching or on a section chip
     def usual(rid, n):
         built = menu_of(rid)
         return [(f"{rid}|{i['section']}|{i['name']}", i["name"]) for i in built["items"] if not i.get("role")][n:n + 2]
@@ -2325,24 +2569,24 @@ def check_s1(env):
     heads = page.locator("#list .group-h").all_inner_texts()
     first_rows = page.evaluate("[...document.querySelector('#list .card').querySelectorAll('.row .nm')].map((n) => n.childNodes[1]?.textContent || n.childNodes[0].textContent)")
     want = [n for k, n in favs if k.startswith("starbucks-uk")]
-    if not heads or not heads[0].startswith("Your usuals") or [x.strip() for x in first_rows] != want:
-        problems.append(f"Starbucks: Your usuals is {heads[:1]} with {first_rows}, expected {want}")
+    if not heads or not heads[0].startswith("Your favourites") or [x.strip() for x in first_rows] != want:
+        problems.append(f"Starbucks: Your favourites is {heads[:1]} with {first_rows}, expected {want}")
     page.locator("#list .card").first.locator(".fav-btn").first.evaluate("el => el.closest('.row').open = true")
     search_for(page, want[0][:6])
-    if any(h.startswith("Your usuals") for h in page.locator("#list .group-h").all_inner_texts()):
-        problems.append("Starbucks: Your usuals still shows while searching")
+    if any(h.startswith("Your favourites") for h in page.locator("#list .group-h").all_inner_texts()):
+        problems.append("Starbucks: Your favourites still shows while searching")
     search_for(page, "")
     set_filter(page, "section")
-    if any(h.startswith("Your usuals") for h in page.locator("#list .group-h").all_inner_texts()):
-        problems.append("Starbucks: Your usuals shows on a section chip")
+    if any(h.startswith("Your favourites") for h in page.locator("#list .group-h").all_inner_texts()):
+        problems.append("Starbucks: Your favourites shows on a section chip")
     page.goto(base + "#all")
     page.reload()
     page.wait_for_selector("#list .row")
     subs = page.evaluate("[...document.querySelectorAll('#list > *')].slice(0, 5).map((e) => e.className + ':' + e.textContent.slice(0, 14))")
     names = page.evaluate("[...document.querySelectorAll('#list > .sub-h')].slice(0, 2).map((e) => e.textContent)")
-    if not page.locator("#list .group-h").first.inner_text().startswith("Your usuals") or names != ["Pret A Manger", "Starbucks"]:
-        problems.append(f"All: Your usuals should list favourites first, grouped by restaurant ({names}, {subs})")
-    print(f"your usuals: {len(favs)} favourites first on a restaurant and on All, hidden while searching")
+    if not page.locator("#list .group-h").first.inner_text().startswith("Your favourites") or names != ["Pret A Manger", "Starbucks"]:
+        problems.append(f"All: Your favourites should list favourites first, grouped by restaurant ({names}, {subs})")
+    print(f"your favourites: {len(favs)} favourites first on a restaurant and on All, hidden while searching")
     ctx.close()
     return problems
 
@@ -2371,7 +2615,7 @@ def check_food_and_drinks(env):
     slugs = {}
     for k in ("food", "drink"):
         course_chip(page, k).click()
-        heads = {h.split("\n")[0].strip() for h in page.locator("#list .group-h").all_inner_texts()} - {"Your usuals"}
+        heads = {h.split("\n")[0].strip() for h in page.locator("#list .group-h").all_inner_texts()} - {"Your favourites"}
         wrong = sorted(h for h in heads if h not in sections[k])
         shown, avoid = count("straight") + count("change"), count("gluten")
         if wrong or shown != listed[k] or avoid != avoided[k]:
@@ -4644,7 +4888,8 @@ def check_old_phone(env):
     full = {"gf-data-v2": old_menus, "gf-cities": cities, "gf-phrases": {}, "gf-last-checked": day, "gf-looked": {},
             "gf-selected": rid, "gf-last-restaurant": rid, "gf-recent": [rid, uk_city], "gf-region": "uk", "gf-last-city": abroad, "gf-last-uk-city": uk_city,
             "gf-favourites": [key(drink), city_key], "gf-notes": {key(drink): "Ask for a clean jug", city_key: "Book ahead"},
-            "gf-order": {rid: [key(drink), key(drink2)]},
+            "gf-order": {rid: [key(drink), key(drink2)]}, "gf-order-opts": {},
+            "gf-usuals": [{"name": "Monday", "rid": rid, "place": "Any name", "items": [{"key": key(drink), "name": drink["name"], "opt": "", "only": True}]}],
             "gf-pick": {"straight": True, "change": False, "gluten": False}, "gf-show": {"straight": False, "change": True, "gluten": True},
             "gf-course": "drink", "gf-theme": "pink-dark", "gf-install-tip-dismissed": "1", "gf-welcome-seen": "1",
             "gf-intro-seen": ["all", rid],  # before release 33 each restaurant was marked on its own
@@ -5234,6 +5479,7 @@ CHECKS = [
     ("search", check_search),
     ("food_safety", check_food_safety),
     ("f13_build_an_order", check_f13_build_an_order),
+    ("usual_orders", check_usual_orders),
     ("logos", check_logos),
     ("wording", check_wording),
     ("u1_content_first", check_u1_content_first),

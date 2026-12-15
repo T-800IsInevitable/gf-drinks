@@ -208,6 +208,7 @@ body.searching .hide-searching, body.searching .tools, body.no-alerts .alert-par
 .fa-row { background: var(--bad-bg); color: var(--bad); }
 .fa-row p, .news-row p { margin: 0; }
 .fa-row .link-btn { align-self: flex-start; color: inherit; text-decoration: underline; padding: 6px 0; min-height: 44px; }
+.fa-go { width: 100%; min-height: 44px; border: 0; text-align: left; cursor: pointer; }
 .news-row { background: var(--surface); border: 1px solid var(--line); color: var(--muted); }
 .news-row b { color: var(--fg); }
 .news-row.bad { border-color: var(--bad); }
@@ -294,7 +295,8 @@ body.ordering { padding-bottom: calc(var(--tabs-h, 65px) + 76px); }
 .row .nm small .today { color: var(--ok); font-weight: 600; }
 .row .nm small .today.shut { color: var(--muted); font-weight: 400; }
 /* the tag sits under the name, so it runs the full width instead of wrapping in a narrow pill */
-.row .nm .tag { display: block; width: fit-content; max-width: 100%; margin-top: 5px; white-space: normal; line-height: 1.25; padding: 3px 10px; }
+.row .nm .tag { display: block; flex: 0 1 auto; width: fit-content; max-width: 100%; margin-top: 5px; white-space: normal; line-height: 1.25; padding: 3px 10px; }
+.tag-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
 .row .chev { width: 14px; height: 14px; color: var(--muted); flex: none; transition: transform 0.15s; }
 .row[open] .chev { transform: rotate(90deg); }
 .star { color: var(--accent); margin-right: 5px; }
@@ -472,10 +474,11 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .staff-list small { font-size: 1rem; color: var(--muted); }
 .staff-list .staff-ask { font-size: 1.25rem; font-weight: 700; color: var(--swap); }
 /* build an order */
-.o-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); min-height: 44px; cursor: pointer; }
+.o-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); min-height: 44px; cursor: pointer; }
 .o-row input { width: 22px; height: 22px; flex: none; accent-color: var(--ok); margin: 0; }
-.o-row .nm { flex: 1; min-width: 0; font-weight: 500; color: var(--fg); }
+.o-row .nm { flex: 1; min-width: min(6rem, calc(100% - 32px)); overflow-wrap: anywhere; font-weight: 500; color: var(--fg); }
 .o-row .nm small { display: block; font-weight: 400; font-size: 0.8125rem; color: var(--muted); }
+.o-row .tag { flex: 0 1 auto; max-width: 100%; white-space: normal; }
 .o-row.off { cursor: default; }
 .o-row.off .nm { color: var(--muted); }
 .o-avoid { margin-top: 4px; }
@@ -483,9 +486,23 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .order-foot {
   position: sticky; bottom: 0; background: var(--surface); border-top: 1px solid var(--line);
   margin: 12px -18px calc(-18px - env(safe-area-inset-bottom, 0px)); padding: 10px 18px calc(12px + env(safe-area-inset-bottom, 0px));
-  display: flex; align-items: center; gap: 10px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
 }
-.order-foot span { flex: 1; font-size: 0.875rem; color: var(--muted); }
+.order-foot span { flex: 1 1 5rem; font-size: 0.875rem; color: var(--muted); }
+/* an order's or a usual's lines, and a usual's row on Home and Saved */
+.u-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.u-line .nm { flex: 1; min-width: min(10rem, 100%); color: var(--fg); overflow-wrap: anywhere; }
+.u-line select, .save-row input { max-width: 100%; }
+.u-line .link-btn { overflow-wrap: anywhere; }
+.u-line .nm small { display: block; font-size: 0.8125rem; color: var(--muted); }
+.u-line .field { flex: 1 0 100%; max-width: 100%; margin-top: 0; flex-direction: row; flex-wrap: wrap; align-items: center; }
+.u-bad, .po-main .u-bad { display: block; font-size: 0.8125rem; font-weight: 600; color: var(--bad); }
+.save-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.save-row .field { flex: 1 1 10rem; min-width: 0; }
+.save-row + #orderBody, #usualBody > .muted { margin-top: 16px; }
+.order-foot .pill-btn { margin-left: auto; }
+.usual { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 12px 14px; }
+.u-main { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; flex: 1 1 11.5rem; min-width: min(11.5rem, 100%); min-height: 44px; border: 0; background: none; padding: 0; text-align: left; color: inherit; cursor: pointer; }
 /* themes in Settings: a swatch per theme, no inline styles */
 .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-top: 6px; }
 .themes button {
@@ -501,7 +518,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .sw-pink-dark { background: linear-gradient(135deg, #1a1116 50%, #f48fb1 50%); }
 /* forms: Something wrong? and Add a menu */
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.875rem; font-weight: 600; margin-top: 12px; }
-.field input, .field textarea {
+.field input, .field textarea, .field select {
   font: inherit; font-weight: 400; font-size: 1rem; padding: 10px 12px; border-radius: 10px;
   border: 1px solid var(--field); background: var(--bg); color: var(--fg); min-width: 0;
 }

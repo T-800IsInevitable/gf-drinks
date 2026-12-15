@@ -81,6 +81,11 @@
   <div id="age" class="stale alert-part hide-searching" hidden></div>
   <div id="favAlert" class="fav-alert alert-part" role="alert" hidden></div>
   <div id="news" class="news alert-part hide-searching" hidden></div>
+  <!-- Usual orders, on Home and at the top of Saved: each checked against its menu as it's drawn -->
+  <section id="usualPart" class="home-part hide-searching" aria-labelledby="usualHead" hidden>
+    <h2 id="usualHead" class="group-h">Usual orders</h2>
+    <div id="usuals" class="pick-list"></div>
+  </section>
   <div id="homeView" class="view" hidden>
     <!-- While searching: the chains, cities and places whose names match, above the matching items -->
     <div id="hits" class="pick-list" hidden></div>
@@ -145,10 +150,11 @@
       <div id="savedNotes" class="pick-list"></div>
     </section>
     <details class="more">
-      <summary>About favourites and notes</summary>
+      <summary>About usual orders, favourites and notes</summary>
+      <p>To keep a <b>usual order</b>, build an order on a restaurant's page, name it and tap <b>Save</b>. If a new guide changes something in it, its staff card is held back until you've checked it.</p>
       <p>Open any item and tap <b>☆ Save</b>. Favourites stay on this phone. If a new guide puts a favourite on the Avoid list, or drops it, you'll see a warning at the top until you remove it.</p>
       <p>Every opened item and city place has a <b>Your note</b> box ("ask for a clean jug", "staff at King's Cross were careful"). Notes stay on this phone, and rows with one show ✎.</p>
-      <p><b>Share my favourites</b> makes a link holding them all, notes included: keep it as a backup, or open it on another phone to add them there. Anything that has since gone, or is now on the Avoid list, isn't added.</p>
+      <p><b>Share my favourites</b> makes a link holding them all, notes included but not usual orders: keep it as a backup, or open it on another phone to add them there. Anything that has since gone, or is now on the Avoid list, isn't added.</p>
     </details>
   </div>
   <!-- What a search found, said once for VoiceOver. Outside every view, so it's never hidden with one of them -->
@@ -251,7 +257,13 @@
       </details>
       <details class="more">
         <summary>Build an order</summary>
-        <p>On a restaurant's page, tap <b>Add to order</b> in any opened item, or <b>Build an order</b> under Tips and warnings, to show staff one card with everything on it: each item, how to order it, and the restaurant's own cross-contact warning. Orders stay on this phone.</p>
+        <p>On a restaurant's page, tap <b>Add to order</b> in any opened item, or <b>Build an order</b> under Tips and warnings, to show staff one card with everything on it: each item, how to order it, and the restaurant's own cross-contact warning. <b>In your order</b>, at the top, is where you choose a milk. If a new guide changes something in it, the card is held back until you've put it right there. Orders stay on this phone.</p>
+      </details>
+      <details class="more">
+        <summary>Usual orders</summary>
+        <p>Build an order, give it a name and tap <b>Save</b>. It's then on Home, one tap from its staff card, with the milk you chose.</p>
+        <p>Each time, the app checks it against the restaurant's menu in the app. If something in it is now on the Avoid list, has gone from the guide, or is no longer listed with your milk, the card is held back and you're told which item. Tap <b>Check it</b> to choose another milk or take the item out.</p>
+        <p>Usual orders stay on this phone, and aren't part of the Share my favourites link.</p>
       </details>
       <details class="more">
         <summary>Share an item, or report a mistake</summary>
@@ -369,11 +381,31 @@
       <h2 id="orderTitle">Build an order</h2>
       <button class="link-btn" value="close">Done</button>
     </div>
+    <div id="orderMine"></div>
+    <div id="orderSave" class="save-row" hidden>
+      <label class="field">Keep this as a usual order<input id="usualName" type="text" maxlength="40" autocomplete="off" placeholder="Name it, e.g. Monday coffee"></label>
+      <button type="button" class="pill" data-usual-save>Save</button>
+    </div>
     <div id="orderBody"></div>
     <div class="order-foot">
       <span id="orderCount"></span>
       <button type="button" id="orderClear" class="link-btn" hidden>Clear</button>
       <button type="button" id="orderCard" class="pill-btn" disabled>Show staff</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- One usual order: what's in it, what's changed, its milks -->
+<dialog id="usual" class="full" aria-labelledby="usualTitle">
+  <form method="dialog" class="sheet">
+    <div class="sheet-head">
+      <h2 id="usualTitle">Usual order</h2>
+      <button class="link-btn" value="close">Done</button>
+    </div>
+    <div id="usualBody"></div>
+    <div class="order-foot">
+      <button type="button" id="usualDelete" class="link-btn">Delete</button>
+      <button type="button" id="usualCard" class="pill-btn">Show staff</button>
     </div>
   </form>
 </dialog>
@@ -501,6 +533,7 @@
 <button type="button" id="updateBar" class="update-bar" hidden>Updated. Tap to reload</button>
 <div id="toast" class="toast" role="status"></div>
 <script src="compare.js"></script>
+<script src="order.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

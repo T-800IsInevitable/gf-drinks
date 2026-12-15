@@ -29,6 +29,7 @@ Detail that only one task needs is in the README's "Developer reference" section
 
 ### Rows and readers
 - A row that isn't a dish to order gets a `roles` entry in `restaurant.json`: no staff card, and ingredients aren't shown as green. Examples: Five Guys' meat and toppings, Blank Street's milks.
+- Every menu staff card goes through `showStaff()` in `app.js`, which checks what was saved against the current menu (`site/order.js`). Anything moved to Avoid, gone or without its chosen milk holds the card back and is named. Never drop it or stand in another item or milk.
 - No name may be on both the list and the Avoid list (`check.py`). Use `rename` to fix a clash. See "Roles, renames and the order builder".
 - Readers must fail the build (`SystemExit`) rather than publish if the layout looks different (missing headings, unmatched marks, too few rows). A failed build keeps the previous live menus.
 - `CEREAL` and `CEREAL_CAPS` in `tools/adapters/common.py` are the union of every reader's list, never narrower.
@@ -47,7 +48,7 @@ Detail that only one task needs is in the README's "Developer reference" section
 
 ## Releases and the service worker
 
-- Any change to the app's code (`site/app.js`, `compare.js`, `theme.js`, `styles.css`, `index.html`, `sw.js`, the manifest, icons or a chain's `logo.png`) must raise `CACHE` in `site/sw.js` and `APP_VERSION` in `site/app.js` together, to the same new number.
+- Any change to the app's code (`site/app.js`, `compare.js`, `order.js`, `theme.js`, `styles.css`, `index.html`, `sw.js`, the manifest, icons or a chain's `logo.png`) must raise `CACHE` in `site/sw.js` and `APP_VERSION` in `site/app.js` together, to the same new number.
 - `check.py` holds them equal. `tools/check_release.py` (in the pull request check) fails if code changed without a raise. Why: "The app's files".
 - `site/vendor` counts as app code. `CODE` in `tools/check_release.py` is the list of record.
 - Two comparisons, one answer: `site/compare.js` is a line-for-line port of `compare()` in `tools/changes.py`. Change both together.
