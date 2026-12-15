@@ -2,7 +2,7 @@ name: Test notification
 
 # Run by hand (Actions, Test notification, Run workflow; github.com works on a phone): one test notification to every
 # phone in the PUSH_SUBSCRIPTIONS secret, so notifications can be checked without a release (tools/push.py --test).
-# The summary lists each phone with its check code, which the app shows under Help, Tell me about new menus: a phone
+# The summary lists each phone with its check code, which the app shows under Settings, Tell me about new menus: a phone
 # whose code isn't listed has an address the secret doesn't hold.
 on:
   workflow_dispatch:

@@ -24,52 +24,92 @@
 <script src="theme.js"></script>
 </head>
 <body>
+<!-- One header for every page: its name, the search box, and one row of controls where the page has any.
+     app.js (renderHeader) fills it in and hides what a page doesn't use -->
 <header class="top">
-  <!-- The sections: Chains (the chains' menus), UK cities and Abroad; the chooser under it picks within one -->
-  <div id="region" class="region" role="group" aria-label="Section"></div>
   <div class="titlebar">
-    <button type="button" id="pickBtn" class="picker" aria-haspopup="dialog" aria-label="Choose restaurant" aria-describedby="guideLine">
-      <span class="app-name">Treat Temple</span>
-      <span id="pickName" class="pick-name">Treat Temple</span>
-      <svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span id="guideLine" class="guide">Loading…</span>
+    <button type="button" id="backBtn" class="icon-btn back" aria-label="Back" hidden>
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
     </button>
-    <div class="actions">
-      <button type="button" id="mapBtn" class="icon-btn" aria-label="Map of where you are and the places near you">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c2.5 2.4 3.8 5.4 3.8 9s-1.3 6.6-3.8 9c-2.5-2.4-3.8-5.4-3.8-9s1.3-6.6 3.8-9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-      </button>
-      <button type="button" id="infoBtn" class="icon-btn" aria-label="About and help">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-      </button>
+    <span id="pageLogo" class="page-logo" hidden></span>
+    <div class="who">
+      <h1 id="pickName" class="pick-name" tabindex="-1">Treat Temple</h1>
+      <p id="guideLine" class="guide">Loading…</p>
     </div>
+    <a id="infoBtn" class="icon-btn" href="#settings" aria-label="Settings">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="12" r="6.4"/><circle cx="12" cy="12" r="8.8" stroke-width="2.6" stroke-dasharray="3 3.91" stroke-linecap="butt"/></svg>
+    </a>
   </div>
-  <label class="search">
+  <label id="searchBox" class="search">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     <input id="q" type="search" placeholder="Search" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search">
   </label>
-  <nav id="chips" class="chips" aria-label="Filter"></nav>
-  <div id="status" class="status" role="group" aria-label="Show items that are"></div>
+  <div id="tools" class="tools" hidden>
+    <!-- Places: which list. A menu: all of it, its food or its drinks (where the guide says which is which) -->
+    <div id="region" class="seg" role="group" aria-label="Section"></div>
+    <div id="course" class="seg" role="group" aria-label="Food or drinks"></div>
+    <button type="button" id="filterBtn" class="pill" aria-haspopup="dialog">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.4"/><circle cx="9" cy="17" r="2.4"/></svg>
+      <span>Filter</span><span id="filterOn" class="pill-dot" hidden><span class="vh">, on</span></span>
+    </button>
+  </div>
+  <!-- A city's own filters -->
+  <nav id="chips" class="chips" aria-label="Filter" hidden></nav>
 </header>
 
 <main>
-  <h1 class="vh">Twoo's Treat Temple</h1>
   <div id="installTip" class="tip hide-searching" hidden>
     <p><b>Install on your iPhone:</b> in Safari, tap <b>•••</b> (or <b>Share</b>), then <b>Add to Home Screen</b>. Keep <b>Open as Web App</b> switched on.</p>
     <button type="button" id="installClose" class="link-btn">Got it</button>
   </div>
+  <!-- First visit only: what the app lists, that nothing in it is certified, and where the cities are -->
+  <section id="pickWelcome" class="certnote hide-searching" aria-label="Welcome" hidden>
+    <p><b>Food and drinks with no gluten ingredients</b>, from each restaurant's own allergen guide. Nothing here is certified gluten free, so if you have coeliac disease, tell staff when you order.</p>
+    <p>For places that say everything they serve is gluten free, or that a coeliac listing calls all gluten free, use <b>UK cities</b> or <b>Abroad</b> under Places.</p>
+    <p><a class="pill-btn" href="#places">Choose where to eat</a></p>
+  </section>
   <!-- Offered once per trip, from the phone's time zone alone (no location asked) -->
   <div id="tzOffer" class="stale hide-searching" hidden></div>
-  <div id="ukView" class="view">
-  <div id="stale" class="stale hide-searching" hidden></div>
+  <!-- The first load failed and there is nothing saved on the phone to show -->
+  <div id="loadError" hidden>
+    <p class="empty" role="alert">Couldn't load the menus. Check your signal, then try again.</p>
+    <p class="empty-links"><button type="button" class="pill-btn" data-retry>Try again</button></p>
+  </div>
+  <!-- What to know before ordering: first on Home, on a menu and on Saved (app.js hides them on the other pages) -->
+  <div id="stale" class="stale alert-part hide-searching" hidden></div>
   <!-- After a failed check, when the last good one was over a week ago: how old the menus on the phone are -->
-  <div id="age" class="stale hide-searching" hidden></div>
-  <div id="favAlert" class="fav-alert" role="alert" hidden></div>
-  <div id="news" class="news hide-searching" hidden></div>
+  <div id="age" class="stale alert-part hide-searching" hidden></div>
+  <div id="favAlert" class="fav-alert alert-part" role="alert" hidden></div>
+  <div id="news" class="news alert-part hide-searching" hidden></div>
+  <div id="homeView" class="view" hidden>
+    <!-- While searching: the chains, cities and places whose names match, above the matching items -->
+    <div id="hits" class="pick-list" hidden></div>
+    <section class="home-part hide-searching" aria-labelledby="homeNearHead">
+      <h2 id="homeNearHead" class="group-h">Near you</h2>
+      <div id="homeNear" class="pick-list"></div>
+      <p><button type="button" id="nearBtn" class="pill" data-near-uk>Near me</button></p>
+    </section>
+    <section id="recentPart" class="home-part hide-searching" aria-labelledby="recentHead" hidden>
+      <h2 id="recentHead" class="group-h">Recent places</h2>
+      <div id="recent" class="pick-list"></div>
+    </section>
+    <p class="hide-searching"><a class="pill" href="#places">All places</a></p>
+  </div>
+  <div id="placesView" class="view" hidden>
+    <div id="pickList" class="pick-list"></div>
+    <details class="more hide-searching">
+      <summary>About these lists</summary>
+      <p><b>Chains</b> are menus made from each chain's own allergen guide. <b>UK cities</b> and <b>Abroad</b> list places that say everything they serve is gluten free, or that a coeliac listing calls all gluten free, or that say part of what they serve is, or that say they make gluten free food in a separate kitchen.</p>
+      <p>A UK city's places were found through coeliac guides and Coeliac Sanctuary's listings; a city abroad's come from the coeliac society's list there. A UK city also lists the app's chains with branches in and around it, each with its menu one tap away.</p>
+      <p>On a city's page, each tag says who makes that claim. Each row says whether it's open now (local time). Open a place for its own words, its addresses with map links, opening hours, and anything to ask about, such as oats. <b>Open near me</b> shows what's still open today, nearest first (without your location, just what's open). The app also offers a city abroad when your phone is on its time.</p>
+    </details>
+  </div>
+  <div id="ukView" class="view" hidden>
   <!-- Except on the first menu page ever opened, the tips and the certified-or-not card are this one line; all of
        their wording is in the Tips and warnings sheet it opens -->
-  <button type="button" id="openStrip" class="strip hide-searching" hidden>
-    <span id="stripText"></span>
-    <span class="strip-more"><span id="stripLabel">Tips and warnings</span>&nbsp;<span id="stripCount"></span>&nbsp;&rsaquo;</span>
+  <button type="button" id="openStrip" class="note-line hide-searching" hidden>
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.4v.4"/></svg>
+    <span><span id="stripText"></span> <em><span id="stripLabel">Tips and warnings</span>&nbsp;<span id="stripCount"></span>&nbsp;&rsaquo;</em></span>
   </button>
   <section id="tips" class="rules hide-searching" aria-label="How to order"></section>
   <div class="certnote hide-searching" id="certNote">
@@ -80,21 +120,38 @@
     </div>
   </div>
   <div id="cardLaunch" class="card-launch hide-searching" hidden></div>
+  <!-- What the Filter sheet has narrowed the menu to, with a way out of it -->
+  <div id="filterNote" class="filter-note hide-searching" hidden></div>
   <div id="searchNote" class="search-note" role="status" hidden></div>
+  <!-- A search that also matches something to avoid says so above the results -->
+  <button type="button" id="avoidNote" class="note-line" hidden></button>
   <div id="list" class="list"></div>
-  <!-- Folded until it's wanted: opens by itself while searching, or when the Avoid button is chosen -->
+  <!-- Folded until it's wanted: opens by itself while searching, or when Avoid is chosen in the Filter sheet -->
   <h2 id="avoidHead" class="vh">Avoid list</h2>
   <details id="avoidWrap" class="avoid">
     <summary><span id="avoidTitle" class="avoid-title">Avoid: contains or may contain gluten, or not suitable for coeliacs</span></summary>
     <div id="avoid" class="list"></div>
   </details>
-  <footer class="foot">
-    <p><b>Shared kitchens:</b> restaurants prepare food and drink where allergens are handled, so nothing is guaranteed free from gluten. If you're coeliac, tell the staff when you order.</p>
-    <div id="sources"></div>
-    <p>Unofficial guide made from each restaurant's published allergen information. Not affiliated with any restaurant.</p>
-  </footer>
+  <!-- Where else to look, when nothing with no gluten ingredients matched: under the Avoid matches, which come first -->
+  <div id="listExtras" class="empty-links" hidden></div>
   </div>
-  <!-- What a search found, said once for VoiceOver. Outside both views, so it's never hidden with one of them -->
+  <div id="savedView" class="view" hidden>
+    <section id="savedPlacesPart" class="home-part" aria-labelledby="savedPlacesHead" hidden>
+      <h2 id="savedPlacesHead" class="group-h">Places in cities</h2>
+      <div id="savedPlaces" class="pick-list"></div>
+    </section>
+    <section id="savedNotesPart" class="home-part" aria-labelledby="savedNotesHead" hidden>
+      <h2 id="savedNotesHead" class="group-h">Your notes</h2>
+      <div id="savedNotes" class="pick-list"></div>
+    </section>
+    <details class="more">
+      <summary>About favourites and notes</summary>
+      <p>Open any item and tap <b>☆ Save</b>. Favourites stay on this phone. If a new guide puts a favourite on the Avoid list, or drops it, you'll see a warning at the top until you remove it.</p>
+      <p>Every opened item and city place has a <b>Your note</b> box ("ask for a clean jug", "staff at King's Cross were careful"). Notes stay on this phone, and rows with one show ✎.</p>
+      <p><b>Share my favourites</b> makes a link holding them all, notes included: keep it as a backup, or open it on another phone to add them there. Anything that has since gone, or is now on the Avoid list, isn't added.</p>
+    </details>
+  </div>
+  <!-- What a search found, said once for VoiceOver. Outside every view, so it's never hidden with one of them -->
   <p id="resultCount" class="vh" role="status"></p>
   <div id="cityView" class="view" hidden>
     <div id="cityStale" class="stale hide-searching" hidden></div>
@@ -114,37 +171,153 @@
     <div id="cityList" class="list"></div>
     <footer class="foot" id="cityFoot"></footer>
   </div>
+  <!-- The map: where you are as you move, the chains' branches near you, the city lists' places -->
+  <section id="mapPage" class="view map-page" aria-label="Map" hidden>
+    <p class="map-key"><span><i class="sw sw-you"></i>You</span><span><i class="sw sw-chain"></i>A chain with its menu here</span><span><i class="sw sw-ok"></i>Says all gluten free</span><span><i class="sw sw-swap"></i>Something to ask</span><span><i class="sw sw-other"></i>Other listed places</span></p>
+    <p id="mapStatus" class="muted" role="status"></p>
+    <p id="mapOffline" class="muted" hidden>The map needs signal for its background; the pins still show.</p>
+    <div class="live-wrap">
+      <div id="liveMap" class="city-map live-map" role="region" aria-label="Map"></div>
+      <p id="mapHint" class="map-fab map-hint" hidden>Zoom in for the chains' branches</p>
+      <button type="button" id="mapFollow" class="map-fab map-follow" hidden aria-label="Back to where you are">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <details class="more">
+      <summary>About the map</summary>
+      <p>Your position moves as you do, with the branches of the app's chains around you and every place on the city lists, in the UK and abroad, coloured as on their lists. Nothing is told by colour alone: each place is on its city's list with its tag in words, and a chain's branches near you are under Near me on Home. Tap a pin for the distance, whether it's open today and directions, then <b>Menu</b> for a chain's menu or <b>Open</b> for a place's own words in its list. Drag the map anywhere in the UK and zoom in to a town to see the branches there; the round button brings it back to you.</p>
+      <p>Your position is followed only while the map is open and the app is in front, and stays on this phone: the branches come from the app's own list (from OpenStreetMap, which doesn't list every one, refreshed each week), so the pins show without signal. The map's background comes from OpenStreetMap while you have signal, so it can tell roughly which area you're looking at.</p>
+    </details>
+  </section>
+  <div id="info" class="view settings" hidden>
+    <section>
+      <h2>Appearance</h2>
+      <div id="themes" class="themes" role="group" aria-label="Theme"></div>
+    </section>
+    <section>
+      <h2>New menus</h2>
+      <p>The app checks for new menus each time you open it with signal.</p>
+      <p><button type="button" id="refreshBtn" class="pill-btn">Check for new menus</button></p>
+      <p id="lastChecked" class="muted"></p>
+      <details class="more">
+        <summary>When a menu changes</summary>
+        <p>When a restaurant's guide changes, a note shows what's new, what's gone and anything that now contains gluten. It also says whether your favourites there are unchanged, and changed items are marked in the list. A restaurant new to the app gets a note too, and a New tag under Places until you open it.</p>
+        <p>If a guide has passed its end date, you'll see a warning.</p>
+      </details>
+    </section>
+    <section id="pushHelp" hidden>
+      <h2>Tell me about new menus</h2>
+      <p>A notification when a restaurant's guide changes, a badge on the app's icon, and a warning if a favourite now contains gluten. Also one when an update with new features arrives, which opens What's new. There's no server behind this app. Tap Send… so whoever looks after the app can add this phone. Nothing else leaves the phone.</p>
+      <p><button type="button" id="pushOn" class="pill-btn">Tell me about new menus</button> <span id="pushState" class="muted"></span></p>
+      <div id="pushBox" hidden>
+        <p>Send this to whoever looks after the app, so they can add this phone.</p>
+        <label class="field">Notification address<textarea id="pushSub" rows="4" readonly></textarea></label>
+        <p id="pushCode" class="muted"></p>
+        <p class="report-btns"><button type="button" id="pushSend" class="pill-btn">Send…</button><button type="button" id="pushOff" class="link-btn">Switch off</button></p>
+      </div>
+    </section>
+    <section>
+      <h2>Location</h2>
+      <p>With this on, the app reads your position each time it opens, and at most every ten minutes while you move about, and Home shows the nearest chains with no tap. The app never asks for your location on its own.</p>
+      <p><button type="button" id="nearAutoBtn" class="pill-btn" aria-pressed="false">Keep checking when the app opens</button> <span id="nearAutoState" class="muted"></span></p>
+      <details class="more">
+        <summary>What it does with your position</summary>
+        <p>It finds which of the app's chains have a branch within a kilometre, from a list of branches kept on this phone (from OpenStreetMap, which doesn't list every one, refreshed each week), so it works without signal and your position goes nowhere. Only the last answer is kept, on this phone.</p>
+        <p>On an iPhone the permission can lapse after a day unless Location Services for Safari is set to Allow. Home then shows Near me again until you tap it.</p>
+        <p>On a city's page, <b>Open near me</b> names the nearest listed place still open today, from the list on this phone.</p>
+      </details>
+    </section>
+    <section>
+      <h2>Favourites and notes</h2>
+      <p>A link holding them all, to keep as a backup or open on another phone.</p>
+      <p><button type="button" class="pill-btn" data-sharefavs>Share my favourites</button></p>
+      <p id="storageState" class="muted" hidden></p>
+    </section>
+    <section>
+      <h2>Warnings</h2>
+      <p>Each restaurant's own allergen warnings, word for word, plus what its guide doesn't tell you.</p>
+      <p><button type="button" id="openWarnings2" class="pill-btn">Read the warnings</button></p>
+    </section>
+    <section>
+      <h2>Add a menu</h2>
+      <p id="uploadInfo">Know a place that should be here? Under Add a menu, type its name and tap Send. It goes to whoever shared this app with you, and they add it once it's checked. You can ask for a whole city the same way, or send photos or a PDF of its allergen menu.</p>
+      <p><button type="button" id="openUpload" class="pill-btn">Add a menu</button></p>
+    </section>
+    <section>
+      <h2>Good to know</h2>
+      <details class="more">
+        <summary>Show staff</summary>
+        <p>Open any item and tap <b>Show staff</b> for a large-print card with the item, how to order it, and that you have coeliac disease. The screen stays lit while a card is open.</p>
+      </details>
+      <details class="more">
+        <summary>Build an order</summary>
+        <p>On a restaurant's page, tap <b>Add to order</b> in any opened item, or <b>Build an order</b> under Tips and warnings, to show staff one card with everything on it: each item, how to order it, and the restaurant's own cross-contact warning. Orders stay on this phone.</p>
+      </details>
+      <details class="more">
+        <summary>Share an item, or report a mistake</summary>
+        <p>Open any item and tap <b>Share this item</b> for a link that opens straight to it. Tap <b>Something wrong?</b> (on any item or city place) for a ready message with the restaurant, item and guide page, to send to whoever looks after the app. <b>Guide page 7</b> in an opened item opens the restaurant's own guide, at that page where the phone's PDF viewer can, to show staff or to double-check.</p>
+      </details>
+      <details class="more">
+        <summary>Travelling</summary>
+        <p>Menus in other languages show each item in English with the original name underneath, so you can point to it when ordering. A coeliac card you can show staff is available in: <span id="cardLangs"></span>. Open it from a city's page, or from a restaurant whose menu is in that language. <b>Say it</b> under each phrase reads it aloud in the phone's own voice for that language, which works without signal once the voice is installed.</p>
+      </details>
+      <details class="more" id="installHelp">
+        <summary>Install on iPhone</summary>
+        <ol>
+          <li>Open this page in <b>Safari</b>.</li>
+          <li>Tap <b>•••</b> next to the address bar, then <b>Share</b>. (On older iPhones, tap <b>Share</b> directly.)</li>
+          <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+          <li>Keep <b>Open as Web App</b> switched on, then tap <b>Add</b>. If it's off, you get a plain bookmark instead.</li>
+        </ol>
+        <p>It opens full screen and works without signal using the last menus it downloaded. Notifications about new menus are only offered in the Home Screen app, on this page.</p>
+      </details>
+      <details class="more">
+        <summary>Menus in this app</summary>
+        <div id="infoSources"></div>
+      </details>
+    </section>
+    <section>
+      <h2>About</h2>
+      <p><span id="appVersion" class="muted"></span> <button type="button" id="whatsNewBtn" class="link-btn">What's new</button></p>
+      <p><button type="button" id="shareBtn" class="link-btn">Share this app</button></p>
+      <p><button type="button" id="copyDetails" class="link-btn">Copy details for whoever looks after the app</button> <span id="errorCount" class="muted"></span></p>
+    </section>
+  </div>
+  <footer id="menuFoot" class="foot" hidden>
+    <p><b>Shared kitchens:</b> restaurants prepare food and drink where allergens are handled, so nothing is guaranteed free from gluten. If you're coeliac, tell the staff when you order.</p>
+    <div id="sources"></div>
+    <p>Unofficial guide made from each restaurant's published allergen information. Not affiliated with any restaurant.</p>
+    <p id="sharePage"><button type="button" class="link-btn" data-sharepage>Share this page</button></p>
+  </footer>
 </main>
 
-<dialog id="picker" aria-labelledby="pickerTitle">
-  <form method="dialog" class="sheet">
-    <div class="sheet-head">
-      <h2 id="pickerTitle">Where to eat</h2>
-      <button class="link-btn" value="close">Done</button>
-    </div>
-    <!-- First run only: what the app lists, that nothing in it is certified, and where the cities are -->
-    <div id="pickWelcome" class="w-intro" hidden>
-      <p><b>Food and drinks with no gluten ingredients</b>, from each restaurant's own allergen guide. Nothing here is certified gluten free, so if you have coeliac disease, tell staff when you order.</p>
-      <p>For places that say everything they serve is gluten free, or that a coeliac listing calls all gluten free, use <b>UK cities</b> or <b>Abroad</b> at the top.</p>
-    </div>
-    <div id="pickList" class="pick-list"></div>
-    <p class="pick-share"><button type="button" id="shareBtn" class="link-btn">Share this app</button></p>
-  </form>
-</dialog>
+<!-- The four tabs: along the bottom of a phone, down the side of a wide window -->
+<nav id="tabs" class="tabs" aria-label="Main">
+  <p class="app-name">Treat Temple</p>
+  <a href="#home" data-tab="home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+  <a href="#places" data-tab="places"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span>Places</span></a>
+  <a href="#map" data-tab="map"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Map</span></a>
+  <a href="#saved" data-tab="saved"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg><span>Saved</span></a>
+</nav>
 
-<dialog id="info" aria-labelledby="infoTitle">
+<!-- An order being built on this restaurant's page: there once something is ticked -->
+<div id="orderBar" class="order-bar" role="region" aria-label="Your order" hidden>
+  <button type="button" class="ob-main" data-order-open><b id="orderBarCount"></b><small id="orderBarItems"></small></button>
+  <button type="button" id="orderBarCard" class="pill-btn">Show staff</button>
+</div>
+
+<!-- The menu's filters, and what the tags in it mean -->
+<dialog id="filters" aria-labelledby="filtersTitle">
   <form method="dialog" class="sheet">
     <div class="sheet-head">
-      <h2 id="infoTitle">About Twoo's Treat Temple</h2>
+      <h2 id="filtersTitle">Filter</h2>
       <button class="link-btn" value="close">Done</button>
     </div>
-    <!-- The things used most come first; the rest folds under its heading -->
-    <h3>Warnings</h3>
-    <p>Each restaurant's own allergen warnings, word for word, plus what its guide doesn't tell you.</p>
-    <p><button type="button" id="openWarnings2" class="pill-btn">Read the warnings</button></p>
-    <h3>Add a menu</h3>
-    <p id="uploadInfo">Know a place that should be here? Under Add a menu, type its name and tap Send. It goes to whoever shared this app with you, and they add it once it's checked. You can ask for a whole city the same way, or send photos or a PDF of its allergen menu.</p>
-    <p><button type="button" id="openUpload" class="pill-btn">Add a menu</button></p>
+    <h3>Show only</h3>
+    <div id="status" class="status" role="group" aria-label="Show items that are"></div>
+    <div id="filterChips" class="chips wrap" role="group" aria-label="Part of the menu"></div>
+    <p class="filter-reset"><button type="button" class="link-btn" data-showall>Show everything</button></p>
+    <p>Everything shows until you choose, and a search always looks through everything. The Avoid list under the menu opens when you search or choose Avoid.</p>
     <h3>Reading the tags</h3>
     <ul class="legend">
       <li><span class="tag t-asis">No gluten ingredients</span> as served, no changes needed</li>
@@ -155,92 +328,7 @@
       <li><span class="tag t-bad">Not suitable</span> the restaurant says it isn't suitable for coeliacs because of how it's prepared</li>
       <li><span class="tag t-info">Ingredient</span> an ingredient the guide lists on its own, not something to order. Rows marked <b>Part of a dish</b> are the same for parts such as burger toppings. Neither has a staff card of its own; a part goes on an order instead (see Build an order)</li>
     </ul>
-    <details class="more">
-      <summary>Staying up to date</summary>
-      <p>The app checks for new menus each time you open it with signal.</p>
-      <p>When a restaurant's guide changes, a note shows what's new, what's gone and anything that now contains gluten. It also says whether your favourites there are unchanged, and changed items are marked in the list. A restaurant new to the app gets a note too, and a New tag in the chooser until you open it.</p>
-      <p>If a guide has passed its end date, you'll see a warning. The Home Screen app can also tell you about new menus with a notification (Tell me about new menus, below).</p>
-      <p><button type="button" id="refreshBtn" class="pill-btn">Check for new menus</button></p>
-      <p id="lastChecked" class="muted"></p>
-    </details>
-    <details class="more">
-      <summary>Show or hide</summary>
-      <p>Everything shows until you choose. Tap the buttons under the search box to show only items with <b>No gluten ingredients</b> (as served, or with any milk except the ones named), items that <b>Need a change</b> (ask for a swap or a change), and items to <b>Avoid</b> (they contain or may contain gluten, the restaurant says they aren't suitable because of how they're prepared, or the app has a doubt of its own; each row says which). The Avoid list under the menu opens when you search or choose Avoid.</p>
-    </details>
-    <details class="more">
-      <summary>Favourites and notes</summary>
-      <p>Open any item and tap <b>☆ Save</b>. Favourites stay on this phone. If a new guide puts a favourite on the Avoid list, or drops it, you'll see a warning at the top until you remove it.</p>
-      <p>Every opened item and city place has a <b>Your note</b> box ("ask for a clean jug", "staff at King's Cross were careful"). Notes stay on this phone, and rows with one show ✎.</p>
-      <p><b>Share my favourites</b> makes a link holding them all, notes included: keep it as a backup, or open it on another phone to add them there. Anything that has since gone, or is now on the Avoid list, isn't added.</p>
-      <p><button type="button" class="pill-btn" data-sharefavs>Share my favourites</button></p>
-    </details>
-    <details class="more">
-      <summary>Near me</summary>
-      <p>The <b>Near me</b> chip under the search box lists which of the app's chains have a branch within a kilometre, nearest first, with its menu, directions and, where OpenStreetMap has them, its opening hours one tap away. The branches come from OpenStreetMap, which doesn't list every one; each chain's allergen guide covers its UK branches. The app keeps a list of them, refreshed each week, and works out what's near you on this phone, so it works without signal and your position goes nowhere.</p>
-      <p><b>Keep checking:</b> with this on, the app reads your position each time it opens, and at most every ten minutes while you move about. The nearest chain then shows on that chip ("Pret A Manger 300 m · open until 19:00") with no tap.</p>
-      <p>Only the last answer is kept, on this phone. The app never asks for your location on its own: switch this on here, or when Near me first answers.</p>
-      <p>On an iPhone the permission can lapse after a day unless Location Services for Safari is set to Allow. The chip then reads Near me again until you tap it.</p>
-      <p>On a city's page, the chip names the nearest listed place still open today, from the list on this phone.</p>
-      <p><button type="button" id="nearAutoBtn" class="pill-btn" aria-pressed="false">Keep checking when the app opens</button> <span id="nearAutoState" class="muted"></span></p>
-    </details>
-    <details class="more">
-      <summary>Map</summary>
-      <p>The <b>globe</b> by the title opens a map with your position, which moves as you do, the branches of the app's chains around you, and every place on the city lists, in the UK and abroad, coloured as on their lists. Nothing is told by colour alone: each place is on its city's list with its tag in words, and a chain's branches near you are under Near me. Tap a pin for the distance, whether it's open today and directions, then <b>Menu</b> for a chain's menu or <b>Open</b> for a place's own words in its list. Drag the map anywhere in the UK and zoom in to a town to see the branches there; the round button brings it back to you.</p>
-      <p>Your position is followed only while the map is open and the app is in front, and stays on this phone: the branches come from the app's own list (from OpenStreetMap, which doesn't list every one, refreshed each week), so the pins show without signal. The map's background comes from OpenStreetMap while you have signal, so it can tell roughly which area you're looking at.</p>
-    </details>
-    <details class="more" id="pushHelp" hidden>
-      <summary>Tell me about new menus</summary>
-      <p>A notification when a restaurant's guide changes, a badge on the app's icon, and a warning if a favourite now contains gluten. Also one when an update with new features arrives, which opens What's new. There's no server behind this app. Tap Send… so whoever looks after the app can add this phone. Nothing else leaves the phone.</p>
-      <p><button type="button" id="pushOn" class="pill-btn">Tell me about new menus</button> <span id="pushState" class="muted"></span></p>
-      <div id="pushBox" hidden>
-        <p>Send this to whoever looks after the app, so they can add this phone.</p>
-        <label class="field">Notification address<textarea id="pushSub" rows="4" readonly></textarea></label>
-        <p id="pushCode" class="muted"></p>
-        <p class="report-btns"><button type="button" id="pushSend" class="pill-btn">Send…</button><button type="button" id="pushOff" class="link-btn">Switch off</button></p>
-      </div>
-    </details>
-    <details class="more">
-      <summary>Show staff</summary>
-      <p>Open any item and tap <b>Show staff</b> for a large-print card with the item, how to order it, and that you have coeliac disease. The screen stays lit while a card is open.</p>
-    </details>
-    <details class="more">
-      <summary>Build an order</summary>
-      <p>On a restaurant's page, tap the <b>Build an order</b> chip under the search box (or <b>Add to order</b> in any opened item) to tick several things, such as a burger's patty and toppings, or a dish and its sauce, and show staff one card with all of them, how to order each, and the restaurant's own cross-contact warning. Only items with no gluten ingredients can be ticked: anything on the Avoid list is shown but can't be added, and if a new guide moves something in your order to the Avoid list, it's taken out and the builder says so. Orders stay on this phone.</p>
-    </details>
-    <details class="more">
-      <summary>Share an item, or report a mistake</summary>
-      <p>Open any item and tap <b>Share this item</b> for a link that opens straight to it. Tap <b>Something wrong?</b> (on any item or city place) for a ready message with the restaurant, item and guide page, to send to whoever looks after the app. <b>Guide page 7</b> in an opened item opens the restaurant's own guide, at that page where the phone's PDF viewer can, to show staff or to double-check.</p>
-    </details>
-    <details class="more">
-      <summary>Chains, UK cities and Abroad</summary>
-      <p>The switch at the top has three sections. <b>Chains</b> has the chains' menus, from their own allergen guides: the title under the switch chooses a restaurant, or All restaurants. <b>UK cities</b><span id="helpUk"></span> and <b>Abroad</b><span id="helpAbroad"></span> list places that say everything they serve is gluten free, or that a coeliac listing calls all gluten free, or that say part of what they serve is, or that they make gluten free food in a separate kitchen: the title chooses the city, and each section goes back to the city you last looked at. The app also offers a city abroad when your phone is on its time.</p>
-      <p>A UK city's places were found through coeliac guides and Coeliac Sanctuary's listings; a city abroad's come from the coeliac society's list there. A UK city also lists the app's chains with branches in and around it, each with its menu one tap away. On a city's page, each tag says who makes that claim. Each row says whether it's open now (local time). Open a place for its own words, its addresses with map links, opening hours, and anything to ask about, such as oats. <b>Open near me</b> shows what's still open today, nearest first (without your location, just what's open); <b>★ Favourites</b> shows the places you saved. A city with only a few places has no filters, just its places. <b>Map</b> shows the places as pins in the row's colours (OpenStreetMap, while you have signal); tap a pin, then Open. The <b>German card</b> or <b>Dutch card</b> chip opens the coeliac card, and <b>About the tags</b> and <b>Before you go</b> open under the introduction. Tap <b>Chains</b> to go back to the menus.</p>
-    </details>
-    <details class="more">
-      <summary>Travelling</summary>
-      <p>Menus in other languages show each item in English with the original name underneath, so you can point to it when ordering. A coeliac card you can show staff is available in: <span id="cardLangs"></span>. Open it from a city's page, or from a restaurant whose menu is in that language. <b>Say it</b> under each phrase reads it aloud in the phone's own voice for that language, which works without signal once the voice is installed.</p>
-    </details>
-    <details class="more">
-      <summary>Appearance</summary>
-      <div id="themes" class="themes" role="group" aria-label="Theme"></div>
-    </details>
-    <details class="more" id="installHelp">
-      <summary>Install on iPhone</summary>
-      <ol>
-        <li>Open this page in <b>Safari</b>.</li>
-        <li>Tap <b>•••</b> next to the address bar, then <b>Share</b>. (On older iPhones, tap <b>Share</b> directly.)</li>
-        <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
-        <li>Keep <b>Open as Web App</b> switched on, then tap <b>Add</b>. If it's off, you get a plain bookmark instead.</li>
-      </ol>
-      <p>It opens full screen and works without signal using the last menus it downloaded. Notifications about new menus are only offered in the Home Screen app (Tell me about new menus, in this Help).</p>
-    </details>
-    <details class="more">
-      <summary>Menus in this app</summary>
-      <div id="infoSources"></div>
-    </details>
-    <p id="storageState" class="muted" hidden></p>
-    <p><span id="appVersion" class="muted"></span> <button type="button" id="whatsNewBtn" class="link-btn">What's new</button></p>
-    <p><button type="button" id="copyDetails" class="link-btn">Copy details for whoever looks after the app</button> <span id="errorCount" class="muted"></span></p>
+    <p><b>Avoid</b> covers items that contain or may contain gluten, ones the restaurant says aren't suitable because of how they're prepared, and ones the app has a doubt of its own about. Each row says which.</p>
   </form>
 </dialog>
 
@@ -323,7 +411,7 @@
   </form>
 </dialog>
 
-<!-- Each announced release's notes (whatsnew.json): from Help, or the "Update N is live!" notification (?whatsnew) -->
+<!-- Each announced release's notes (whatsnew.json): from Settings, or the "Update N is live!" notification (?whatsnew) -->
 <dialog id="whatsNew" aria-labelledby="whatsNewTitle">
   <form method="dialog" class="sheet">
     <div class="sheet-head">
@@ -331,26 +419,6 @@
       <button class="link-btn" value="close">Done</button>
     </div>
     <div id="whatsNewBody"></div>
-  </form>
-</dialog>
-
-<!-- The map page (the globe by the title): where you are as you move, the chains' branches near you, the city lists' places -->
-<dialog id="mapPage" class="full map-page" aria-labelledby="mapTitle">
-  <form method="dialog" class="sheet">
-    <div class="sheet-head">
-      <h2 id="mapTitle">Map</h2>
-      <button class="link-btn" value="close">Done</button>
-    </div>
-    <p class="map-key"><span><i class="sw sw-you"></i>You</span><span><i class="sw sw-chain"></i>A chain with its menu here</span><span><i class="sw sw-ok"></i>Says all gluten free</span><span><i class="sw sw-swap"></i>Something to ask</span><span><i class="sw sw-other"></i>Other listed places</span></p>
-    <p id="mapStatus" class="muted" role="status"></p>
-    <p id="mapOffline" class="muted" hidden>The map needs signal for its background; the pins still show.</p>
-    <div class="live-wrap">
-      <div id="liveMap" class="city-map live-map" role="region" aria-label="Map"></div>
-      <p id="mapHint" class="map-fab map-hint" hidden>Zoom in for the chains' branches</p>
-      <button type="button" id="mapFollow" class="map-fab map-follow" hidden aria-label="Back to where you are">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </button>
-    </div>
   </form>
 </dialog>
 

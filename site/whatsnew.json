@@ -1,5 +1,18 @@
 [
   {
+    "version": 51,
+    "date": "2026-12-15",
+    "title": "A new look, with tabs for Home, Places, Map and Saved",
+    "items": [
+      "Four tabs sit along the bottom: Home, Places, Map and Saved. Restaurants and cities are under Places, and Home keeps the last four you opened.",
+      "Back takes you to the page before, where you left it. If a sheet is open, Back closes that first.",
+      "Menus start higher up the screen. Sections, favourites and which items to show are under Filter, next to All, Food and Drinks.",
+      "Saved has your favourites, your saved places in cities and all your notes together. Everything you'd saved is still there.",
+      "Settings is the gear on Home, with the theme, notifications and the rest of what was under Help.",
+      "No gluten ingredients, Needs a change and Avoid each have a shape of their own as well as a colour."
+    ]
+  },
+  {
     "version": 43,
     "date": "2026-11-15",
     "title": "Warwick, and fixes for weak signal",
@@ -16,7 +29,7 @@
     "date": "2026-10-28",
     "title": "Notifications need switching on again",
     "items": [
-      "The app's notifications have a new key, for safety. Open Help, then Tell me about new menus, and tap it to switch them on again.",
+      "The app's notifications have a new key, for safety. Open Settings, then Tell me about new menus, and tap it to switch them on again.",
       "Then tap Send… so whoever shared the app with you can save this phone's new address."
     ]
   },

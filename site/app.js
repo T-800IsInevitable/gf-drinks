@@ -2,7 +2,7 @@
   "use strict";
   // The release. tools/check.py holds it equal to the service worker's cache number (site/sw.js), and the pull request
   // check makes sure it goes up whenever the app's code changes, so phones notice the new code.
-  const APP_VERSION = 50;
+  const APP_VERSION = 51;
   document.documentElement.dataset.version = APP_VERSION;
   // Inside another site's page (there's no server, so no header can refuse that), the app shows nothing but a line
   // saying to open it directly: nothing here should be tapped through someone else's page.
@@ -17,11 +17,10 @@
   const FAV_KEY = "gf-favourites";
   const TIP_KEY = "gf-install-tip-dismissed";
   const SEEN_KEY = "gf-changes-seen"; // "<id>@<source>" for each "what's new" banner dismissed
-  const REGION_KEY = "gf-region";
+  const REGION_KEY = "gf-region"; // written for releases before 51, which open at it: nothing here reads it
   const ALL = "all";
   const UK = "uk"; // the restaurant menus; any other region is a city in cities.json
-  // the header's sections: Chains (the chains' menus, region UK), UK cities and Abroad (cities.json, by
-  // "group"). Each city section goes back to the city last looked at in it.
+  // the sections of Places: Chains (the chains' menus, region UK), UK cities and Abroad (cities.json, by "group")
   const UKC = "ukcity", INTL = "intl";
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -38,7 +37,7 @@
   };
 
   // A simple error log: the last few things that went wrong are kept on this phone (nowhere else, no outside service),
-  // and Help can copy them with the app version and menu date to send to the owner.
+  // and Settings can copy them with the app version and menu date to send to the owner.
   const ERR_KEY = "gf-errors";
   const ERR_MAX = 20;
   const errors = (() => { try { const a = JSON.parse(store.get(ERR_KEY) || "[]"); return Array.isArray(a) ? a.slice(-ERR_MAX) : []; } catch (e) { return []; } })();
@@ -67,8 +66,10 @@
   // state
   let data = null;               // { built, restaurants: [ full restaurant objects ] }, after safeMenu
   let raw = null;                // the same menus as published: what's saved and compared by fingerprint
-  let selected = ALL;            // restaurant id or ALL
-  // the chip under the search box: everything, favourites, one section of a restaurant, or (on All) one restaurant or area
+  let page = "home";             // "home" | "places" | "map" | "saved" | "settings" | "menu" (selected) | "city" (region)
+  let placesSec = UK;            // the section showing on Places: UK (the chains), UKC or INTL
+  let selected = ALL;            // restaurant id or ALL; ALL on every page but a restaurant's
+  // what the Filter sheet leaves of a menu: everything, favourites, one section of a restaurant, or (on All) one area
   let filter = { kind: "all" };  // { kind: "all" | "fav" | "section" | "restaurant" | "area", value }
   const sameFilter = (a, b) => a.kind === b.kind && (a.value || "") === (b.value || "");
   let favs = new Set(JSON.parse(store.get(FAV_KEY) || "[]"));
@@ -84,7 +85,7 @@
   function saveFavs() { store.set(FAV_KEY, JSON.stringify([...favs])); mirrorFavs(); }
   mirrorFavs();
   const firstVisit = !store.get(DATA_KEY); // a new user has nothing to compare, so no "what changed" banners
-  let region = store.get(REGION_KEY) || UK;
+  let region = UK;               // the city on a city's page, UK on every other
   // The cities and the card's phrases as last fetched are kept on the phone, as the menus are, so a cold start shows
   // them at once. Neither has a prototype: a link's word (#constructor) is looked up in them as a city's id.
   const CITIES_KEY = "gf-cities", PHRASES_KEY = "gf-phrases";
@@ -97,7 +98,7 @@
   let here = null;               // { lat, lon } from the phone, once asked
   const city = () => cities[region];
   let offlineNow = false;        // showing the copy saved on the phone because there's no signal
-  // When the app last reached the menus, shown in Help beside "Check for new menus" and, offline, on the header line
+  // When the app last reached the menus, shown in Settings beside "Check for new menus" and, offline, on the header line
   const CHECKED_KEY = "gf-last-checked";
   const offlineTag = () => {
     if (!offlineNow) return "";
@@ -115,7 +116,10 @@
     pick = { straight: !all && old.straight, change: !all && old.change, gluten: !all && old.gluten };
   }
   const picking = () => pick.straight || pick.change || pick.gluten;
-  const visible = (k) => !picking() || pick[k];
+  // The filters belong to a menu page, and a search looks through everything: a match to avoid is never filtered away
+  const searching = () => !!$("q").value.trim();
+  const narrowing = () => page === "menu" && !searching();
+  const visible = (k) => !narrowing() || !picking() || pick[k];
   // "straight" = no gluten ingredients as served: asis/any/except (fine as served, or with any milk but the ones named); change = swap/modify;
   // "info" = an ingredient listed on its own (not something to order), which none of the status buttons count
   // the ways of ordering this app knows; an item with any other (a newer menu on an older app) counts with the Avoid list
@@ -176,7 +180,7 @@
     const d = new Date(iso.length === 10 ? iso + "T12:00:00Z" : iso);
     return isNaN(d) ? iso : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   }
-  // month and year only ("Mar 2024"), so a date in the chooser never breaks across two lines
+  // month and year only ("Mar 2024"), so a date under Places never breaks across two lines
   function fmtMonth(iso) {
     if (!iso) return "";
     const d = new Date(iso.length === 10 ? iso + "T12:00:00Z" : iso);
@@ -185,7 +189,7 @@
   const shortRuns = (s) => (s || "").replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*/g, "$1");
   const possessive = (name) => name + (/s$/.test(name) ? "'" : "'s");
   // a plain name for a guide, for the footer, Warnings and pop-ups. The raw file name (r.source) is kept
-  // in Help, "Menus in this app", for the record.
+  // in Settings, "Menus in this app", for the record.
   function plainGuideName(r) {
     const g = r.guide || {};
     const gs = r.guides && r.guides.length > 1 ? r.guides : [g]; // Starbucks: a drinks guide and a food guide
@@ -455,8 +459,7 @@
   const itemUrl = (r, i) => appUrl() + "#" + itemRef(r, i);
   const areas = () => [...new Set(data.restaurants.map((r) => r.area).filter(Boolean))];
   const scope = () => (selected === ALL ? data.restaurants : [byId(selected)].filter(Boolean));
-  // Food or drinks: two chips after All (in the chips row, so they cost no height above the menu). "all" until chosen,
-  // remembered on this phone; menus saved by an older release carry no course, and a restaurant with only one of the two
+  // Food or drinks: the control under the search box. "all" until chosen, remembered on this phone; menus saved by an older release carry no course, and a restaurant with only one of the two
   // (Five Guys) shows everything
   const COURSE_KEY = "gf-course";
   let course = ["food", "drink"].includes(store.get(COURSE_KEY)) ? store.get(COURSE_KEY) : "all"; // anything else shows all
@@ -464,16 +467,16 @@
   // whose rows all show under both, such as a new restaurant not yet sorted, or an older saved copy, offers no choice)
   // things to order of that kind, counted as build.py counts them: an add-on or part of a dish doesn't count
   const hasOnly = (rs, k) => rs.some((r) => r.items.some((i) => i.course === k && !i.role && !i.addon));
-  const effCourse = () => (course === "all" || !data || !hasOnly(scope(), "food") || !hasOnly(scope(), "drink") ? "all" : course);
-  // while searching, everything is searched: the switch hides with the tips
+  const effCourse = () => (course === "all" || !narrowing() || !data || !hasOnly(scope(), "food") || !hasOnly(scope(), "drink") ? "all" : course);
   // a row with no course (a menu saved by an older release) shows whichever half is chosen: it's never hidden
-  const inCourse = (i) => effCourse() === "all" || !!$("q").value.trim() || !i.course || i.course === "both" || i.course === effCourse();
-  const courseNote = () => (effCourse() === "all" || $("q").value.trim() ? "" : effCourse() === "food" ? " (food only)" : " (drinks only)");
-  // the chooser's count for a restaurant: food and drinks apart, from menus that say which is which
+  const inCourse = (i) => effCourse() === "all" || !i.course || i.course === "both" || i.course === effCourse();
+  const courseNote = () => (effCourse() === "all" ? "" : effCourse() === "food" ? " (food only)" : " (drinks only)");
+  // the count on a restaurant's row under Places: food and drinks apart, from menus that say which is which
   const countText = (r) => (r.stats.food == null ? r.stats.items + " items"
     : [r.stats.food ? "Food " + r.stats.food : "", r.stats.drinks ? "Drinks " + r.stats.drinks : ""].filter(Boolean).join(" · ") || r.stats.items + " items");
 
   // ---------- rendering ----------
+  const INFO = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.4v.4"/></svg>';
   // The Avoid list opens by itself while searching (or when its status button is chosen). A tap on its heading wins
   // over that until the next search, status button or restaurant.
   let avoidUser = null;
@@ -482,26 +485,66 @@
     avoidUser = !$("avoidWrap").open;
     $("avoidWrap").open = avoidUser;
   });
+  // Replace a row of buttons without losing the one being used (VoiceOver and the keyboard stay where they were)
+  function redraw(el, html) {
+    const n = [...el.children].indexOf(document.activeElement);
+    el.innerHTML = html;
+    if (n >= 0 && el.children[n]) el.children[n].focus({ preventScroll: true });
+  }
+  // Which parts of the page show, and the header: one heading, a line under it, and the controls this page has
+  const TITLES = { home: "Treat Temple", places: "Places", map: "Map", saved: "Saved", settings: "Settings" };
+  const TABS = ["home", "places", "map", "saved"];
+  const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
   function renderHeader() {
-    const r = byId(selected);
-    if (r) {
-      $("pickName").innerHTML = logoHtml(r.name, r.logo, "logo-s") + esc(r.name);
-      $("pickBtn").setAttribute("aria-label", r.name + ". Choose where to eat");
-      $("guideLine").textContent = (guideLine(r) || r.covers) + offlineTag();
-      $("q").placeholder = "Search " + r.name;
-    } else {
-      $("pickName").textContent = "All restaurants";
-      $("pickBtn").setAttribute("aria-label", "All restaurants. Choose where to eat");
-      const n = data.restaurants.length;
-      $("guideLine").textContent = n + (n === 1 ? " restaurant" : " restaurants") + offlineTag();
-      $("q").placeholder = "Search all restaurants";
-    }
+    const r = page === "menu" ? byId(selected) : null, c = city();
+    const title = r ? r.name : c ? c.name : page === "menu" ? "All restaurants" : TITLES[page] || TITLES.home;
+    $("pickName").textContent = title;
+    document.title = page === "home" ? "Twoo's Treat Temple" : title + " · Twoo's Treat Temple";
+    $("pageLogo").hidden = !r;
+    $("pageLogo").innerHTML = r ? logoHtml(r.name, r.logo) : "";
+    const notYet = loadFailed ? "Couldn't load menus" : "Loading…";
+    $("guideLine").textContent = page === "home" ? new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + offlineTag()
+      : page === "places" ? (data ? [plural(data.restaurants.length, "chain"), Object.keys(cities).length ? plural(Object.keys(cities).length, "city", "cities") : ""].filter(Boolean).join(" · ") + offlineTag() : notYet)
+      : page === "saved" ? plural(favs.size, "favourite") + " · " + plural(Object.keys(notes).length, "note") + offlineTag()
+      : r ? (guideLine(r) || r.covers) + offlineTag()
+      : page === "menu" ? (data ? plural(data.restaurants.length, "restaurant") + offlineTag() : notYet)
+      : c ? cityLine(c) : page === "city" ? notYet : "";
+    $("guideLine").hidden = !$("guideLine").textContent;
+    $("backBtn").hidden = TABS.includes(page);
+    $("infoBtn").hidden = page !== "home";
+    $("searchBox").hidden = ["map", "saved", "settings"].includes(page);
+    $("q").placeholder = r || c ? "Search " + title : page === "places" ? "Search places" : page === "menu" ? "Search all restaurants" : "Search menus and places";
+    $("region").hidden = page !== "places" || !Object.keys(cities).length;
+    $("filterBtn").hidden = page !== "menu";
+    if (page !== "menu") $("course").hidden = true; // shown by renderFilters
+    $("tools").hidden = $("region").hidden && $("filterBtn").hidden;
+    if (page !== "city") $("chips").hidden = true; // a city's own filters (renderCity)
+    const tab = TABS.includes(page) ? page : page === "settings" ? "home" : "places";
+    document.querySelectorAll("#tabs a").forEach((a) => { if (a.dataset.tab === tab) a.setAttribute("aria-current", page === tab ? "page" : "true"); else a.removeAttribute("aria-current"); });
+  }
+  function renderViews() {
+    const menus = ["home", "menu", "saved"].includes(page);
+    document.body.dataset.page = page;
+    document.body.classList.toggle("no-alerts", !menus || !data);
+    $("homeView").hidden = page !== "home";
+    $("placesView").hidden = page !== "places";
+    // the menus' rows: a menu page, Saved (the favourites) and Home's search results
+    $("ukView").hidden = !data || !(page === "menu" || page === "saved" || (page === "home" && searching()));
+    $("savedView").hidden = page !== "saved";
+    $("cityView").hidden = page !== "city" || (loadFailed && !city());
+    $("mapPage").hidden = page !== "map";
+    $("info").hidden = page !== "settings";
+    $("menuFoot").hidden = !menus || !data;
+    $("sources").hidden = $("sharePage").hidden = page !== "menu";
+    $("loadError").hidden = !loadFailed || !!data || page === "settings" || !!city();
   }
 
   // a chip: its kind and value as data attributes, which the click handler reads back
   const chipHtml = (kind, value, label, pressed) => '<button type="button" data-kind="' + esc(kind) + '"' + (value ? ' data-value="' + esc(value) + '"' : "") +
     ' aria-pressed="' + pressed + '">' + esc(label) + "</button>";
-  function renderChips() {
+  // A menu's controls: All, Food or Drinks under the search box, and the Filter sheet's chips. No numbers on them: the
+  // sheet's status buttons give the counts for what's shown
+  function renderFilters() {
     const chips = [{ kind: "all", label: "All" }, { kind: "fav", label: "★ Favourites" }];
     if (selected === ALL) {
       const as = areas();
@@ -512,29 +555,39 @@
       r.sections.filter((s) => r.items.some((i) => i.section === s && inCourse(i)) || r.avoid.some((a) => a.section === s && inCourse(a)))
         .forEach((s) => chips.push({ kind: "section", value: s, label: shortSection(s) }));
     }
-    if (!chips.some((c) => sameFilter(c, filter))) filter = { kind: "all" };
-    // Food and Drinks follow All; the one chosen stays marked while a section of it is picked. No numbers on them: the
-    // status buttons below give the counts for what's shown, add-ons included (the chooser's headline counts leave those out)
-    const on = effCourse();
-    const courseChips = hasOnly(scope(), "food") && hasOnly(scope(), "drink") ? [["food", "Food"], ["drink", "Drinks"]].map(([k, label]) =>
-      '<button type="button" class="hide-searching" data-kind="course" data-value="' + k + '" aria-pressed="' + (on === k) + '">' + label + "</button>").join("") : "";
-    // on a restaurant's page the order builder is a chip after Favourites: it costs no height above the menu
-    const r = byId(selected);
-    // "Near me" (which chains are within a kilometre) sits after Favourites on every page; with the look-around switched
-    // on it reads off the nearest chain, where it costs no height above the menu
-    const nearChip = osmChains().length ? '<button type="button" data-near-uk>' + esc(nearChipText(r)) + "</button>" : "";
-    $("chips").innerHTML = chips.map((c) => chipHtml(c.kind, c.value, c.label, sameFilter(c, filter) && (c.kind !== "all" || on === "all")) +
-      (c.kind === "all" ? courseChips : "") + (c.kind === "fav" ? (r ? '<button type="button" data-order-open>' + orderChipText(r) + "</button>" : "") + nearChip : "")).join("");
-    $("chips").hidden = false; // a city with a few places hides the row
+    if (page === "menu" && !chips.some((c) => sameFilter(c, filter))) filter = { kind: "all" };
+    redraw($("filterChips"), chips.map((c) => chipHtml(c.kind, c.value, c.label, sameFilter(c, filter))).join(""));
+    const both = page === "menu" && hasOnly(scope(), "food") && hasOnly(scope(), "drink");
+    $("course").hidden = !both;
+    redraw($("course"), both ? [["all", "All"], ["food", "Food"], ["drink", "Drinks"]].map(([k, label]) => chipHtml("course", k, label, course === k)).join("") : "");
+    // what's narrowing the menu, said above it with a way out, so a filter left on never reads as "that's all there is"
+    const on = Object.keys(PICKS).filter((k) => pick[k]).map((k) => PICKS[k]);
+    const chosen = filter.kind === "all" ? null : chips.find((c) => sameFilter(c, filter));
+    if (chosen) on.push(chosen.label);
+    $("filterOn").hidden = !on.length;
+    $("filterNote").hidden = page !== "menu" || !on.length;
+    $("filterNote").innerHTML = "<span>Showing only <b>" + on.map(esc).join("</b>, <b>") + '</b></span><button type="button" class="link-btn" data-showall>Show everything</button>';
   }
-  const orderChipText = (r) => { const n = orderItems(r).length; return n ? "Your order (" + n + ") &rsaquo;" : "Build an order"; };
+  const PICKS = { straight: "No gluten ingredients", change: "Needs a change", gluten: "Avoid" };
+  function showEverything() {
+    pick = { straight: false, change: false, gluten: false };
+    store.set(PICK_KEY, JSON.stringify(pick));
+    course = "all";
+    store.set(COURSE_KEY, course);
+    filter = { kind: "all" };
+    avoidUser = null;
+    renderMenu();
+  }
 
   function renderBanners() {
-    const stale = scope().filter(isStale);
-    $("stale").hidden = !stale.length;
-    // on All it's one line pointing to the restaurant; the full banner stays on that restaurant's own page
+    const full = page === "menu" && introFull(MENUS); // asked only where it would show, because asking marks it as read
+    // Home has a line for each out-of-date guide, Saved one where there's a favourite; a restaurant's own page has the
+    // full banner. On All it's a few words in the folded line (or these lines while the card is in full) and the Out of
+    // date tag under Places
+    const stale = scope().filter(isStale), lines = page === "saved" ? stale.filter(hasFavs) : stale;
+    $("stale").hidden = !lines.length || (page === "menu" && selected === ALL && !full);
     if (selected === ALL) {
-      $("stale").innerHTML = stale.map((r) => '<button type="button" class="stale-line" data-gotorest="' + esc(r.id) + '"><b>' + esc(r.name) +
+      $("stale").innerHTML = lines.map((r) => '<button type="button" class="stale-line" data-gotorest="' + esc(r.id) + '"><b>' + esc(r.name) +
         ' guide may be out of date</b> <span class="go">&rsaquo;</span></button>').join("");
     } else $("stale").innerHTML = stale.map((r) =>
       "<p><b>" + esc(r.name) + " guide may be out of date.</b> It covered up to " + esc(fmtDate(r.guide.validUntil)) +
@@ -547,17 +600,15 @@
     renderCardLaunch();
     const r = byId(selected);
     const tips = (r && r.tips) || [];
-    const full = introFull(MENUS);
-    // on All, an out-of-date guide is a few words in the folded line and the chooser's Out of date tag (the Warnings
-    // sheet says which guide); while the card is in full there's no folded line, so its one-line banner shows instead.
-    // The full banner stays on that restaurant's own page.
-    if (selected === ALL && !full) $("stale").hidden = true;
     // the restaurant's headline tip leads, in full or folded ("Never oat milk."); every tip is in the Tips and warnings sheet
     $("tips").hidden = !full || !(r && r.headline);
     $("tips").innerHTML = r && r.headline ? "<div><b>" + esc(r.headline) + "</b></div>" : "";
     $("certNote").hidden = !full;
-    $("openStrip").hidden = full;
-    $("stripText").innerHTML = (r && r.headline ? "<b>" + esc(r.headline) + "</b> " : "") + esc(certShort(scope())) +
+    $("openStrip").hidden = full || page === "home";
+    // the headline tip, then "Not certified gluten free." A restaurant that says it's accredited has that claim in the
+    // sheet, in its own words; with a headline to fit, the line keeps to what to watch for
+    const claims = r && (r.notices || []).some((n) => n.kind === "accreditation");
+    $("stripText").innerHTML = (r && r.headline ? "<b>" + esc(r.headline) + "</b> " : "") + (claims && r.headline ? "" : esc(certShort(scope()))) +
       (selected === ALL && stale.length ? " " + stale.length + (stale.length === 1 ? " guide" : " guides") + " may be out of date." : "");
     $("stripLabel").textContent = tips.length ? "Tips and warnings" : "Warnings";
   }
@@ -636,13 +687,11 @@
     $("favAlert").innerHTML = html;
   }
   $("favAlert").addEventListener("click", (e) => {
-    const un = e.target.closest("[data-unfav]");
-    if (un) { favs.delete(un.dataset.unfav); saveFavs(); render(); return; }
     const go = e.target.closest("[data-gotorest]");
-    if (go) select(go.dataset.gotorest);
+    if (go) goTo(go.dataset.gotorest);
   });
 
-  $("stale").addEventListener("click", (e) => { const go = e.target.closest("[data-gotorest]"); if (go) select(go.dataset.gotorest); });
+  $("stale").addEventListener("click", (e) => { const go = e.target.closest("[data-gotorest]"); if (go) goTo(go.dataset.gotorest); });
 
   const seen = () => new Set(JSON.parse(store.get(SEEN_KEY) || "[]"));
   const counts = (c) => [["nowAvoid", "now contain gluten"], ["nowCheck", "now to check in store"], ["nowOk", "no longer to avoid"], ["changed", "ordered differently"],
@@ -670,7 +719,7 @@
     if (bad) parts.push(bad + " of your favourites " + (bad === 1 ? "is" : "are") + " now on the Avoid list or gone: see the warning above");
     return " " + parts.join("; ") + ".";
   }
-  // A restaurant this phone hasn't seen before gets a note until it's opened or dismissed, and a New tag in the chooser;
+  // A restaurant this phone hasn't seen before gets a note until it's opened or dismissed, and a New tag under Places;
   // the first time the app ever loads, nothing is new.
   const KNOWN_KEY = "gf-known-restaurants"; // { <id>: { seen: ISO date, new: true until opened or dismissed } }
   const known = (() => { try { const o = JSON.parse(store.get(KNOWN_KEY) || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } })();
@@ -687,7 +736,7 @@
     const s = seen();
     const news = scope().map((r) => [r, newsFor(r, s)]).filter(([, c]) => c);
     const fresh = scope().filter(isNew);
-    $("news").hidden = !news.length && !fresh.length;
+    $("news").hidden = page === "saved" || (!news.length && !fresh.length);
     $("news").innerHTML = fresh.map((r) => '<div class="news-row"><p><b>' + esc(r.name) + " is new here" + (askedFor(r) ? ", and you asked for it" : "") + ".</b> " +
       esc(r.stats.items) + ' items with no gluten ingredients.</p><p class="news-btns">' +
       (selected === ALL ? '<button type="button" class="pill-btn" data-gotorest="' + esc(r.id) + '">Open</button>' : "") +
@@ -702,7 +751,7 @@
     const open = e.target.closest("[data-news]");
     if (open) { openChanges(byId(open.dataset.news)); return; }
     const go = e.target.closest("[data-gotorest]");
-    if (go) { select(go.dataset.gotorest); return; }
+    if (go) { goTo(go.dataset.gotorest); return; }
     const done = e.target.closest("[data-seen-new]");
     if (done) { sawRestaurant(done.dataset.seenNew); renderNews(); return; }
     const b = e.target.closest("[data-seen]");
@@ -713,7 +762,7 @@
     store.set(SEEN_KEY, JSON.stringify([...s]));
     setLooked([r]); // seen: the next comparison starts from this menu
     renderNews();
-    if (region === UK) renderList();
+    renderList();
   });
   function openChanges(r) {
     if (!r) return;
@@ -814,22 +863,39 @@
   }
   const addMenuLink = '<button type="button" class="link-btn" data-addmenu>A place not here? Ask for it &rsaquo;</button>';
   const emptyExtras = (typed) => typed.trim() ? '<div class="empty-links">' + elsewhere(typed) + addMenuLink + "</div>" : "";
+  // Home and Places: what a search finds by name besides the menus' items: chains, cities, and places in the cities
+  // (past a handful of places, how many each city has)
+  function hitsHtml(typed) {
+    const ts = terms(typed);
+    if (!ts.length) return "";
+    const ps = Object.entries(cities).flatMap(([cid, c]) => c.places.filter((p) => matches(placeText(p), ts)).map((p) => [cid, p]));
+    return (data ? data.restaurants : []).filter((r) => matches({ name: r.name }, ts)).map((r) => chainRow(r)).join("") +
+      Object.keys(cities).filter((cid) => matches({ name: cities[cid].name + " " + (cities[cid].country || "") }, ts)).map((cid) => cityRow(cid)).join("") +
+      (ps.length <= 5 ? ps.map(([cid, p]) => placeRow(cid, p)).join("")
+        : [...new Set(ps.map(([cid]) => cid))].map((cid) => { const n = ps.filter(([x]) => x === cid).length;
+          return '<button type="button" class="link-btn" data-elsewhere="' + esc(cid) + '">' + plural(n, "place") + " in " + esc(cities[cid].name) + " &rsaquo;</button>"; }).join(""));
+  }
   // What the search box and the chip leave to show: the restaurants in scope, and each one's matching items and
   // Avoid rows (the status buttons are applied by the callers, so the counts on them can be worked out here too).
   function visibleRows() {
     let q = $("q").value.trim().toLowerCase();
     const multi = selected === ALL;
     let rs = scope();
-    if (filter.kind === "restaurant") rs = rs.filter((r) => r.id === filter.value);
-    if (filter.kind === "area") rs = rs.filter((r) => r.area === filter.value);
+    const f = q ? { kind: "all" } : filter; // a search looks through everything
+    if (f.kind === "area") rs = rs.filter((r) => r.area === f.value);
     ({ rs, q } = withNameFilter(rs, q));
     const { ts, note } = searchTerms(rs, q);
-    const inFilter = (r, i) => (filter.kind === "fav" ? favs.has(favKey(r, i)) : filter.kind !== "section" || multi || i.section === filter.value);
+    const inFilter = (r, i) => (f.kind === "fav" ? favs.has(favKey(r, i)) : f.kind !== "section" || multi || i.section === f.value);
     const items = new Map(rs.map((r) => [r, r.items.filter((i) => matches(i, ts) && inFilter(r, i) && inCourse(i))]));
     const avoid = new Map(rs.map((r) => [r, r.avoid.filter((a) => matches(a, ts) && inFilter(r, a) && inCourse(a))]));
     return { q, rs, ts, note, multi, items, avoid };
   }
   function renderList() {
+    if (page === "home") { // only a search shows rows on Home: what it finds by name, then the matching items
+      $("hits").innerHTML = hitsHtml($("q").value);
+      $("hits").hidden = !$("hits").innerHTML;
+      if (!searching()) { ["list", "avoid", "listExtras"].forEach((id) => { $(id).innerHTML = ""; }); sayCount("list"); return; }
+    }
     const { q, rs, multi, note, items: found, avoid: avoidFound } = visibleRows();
     $("searchNote").hidden = !note;
     $("searchNote").innerHTML = note;
@@ -838,7 +904,7 @@
     // "Your usuals": saved favourites first, grouped by restaurant on All. Not while searching or on another chip,
     // and they stay in their own sections too, so nothing moves.
     let usuals = "", usualsN = 0;
-    if (!$("q").value.trim() && filter.kind === "all") {
+    if (narrowing() && filter.kind === "all") {
       for (const r of rs) {
         const fav = r.items.filter((i) => favs.has(favKey(r, i)) && visible(kindOf(i)) && inCourse(i));
         if (!fav.length) continue;
@@ -851,7 +917,7 @@
       const items = found.get(r).filter((i) => visible(kindOf(i)));
       if (!items.length) continue;
       shown += items.length;
-      if (multi) html += '<h2 class="rest-h">' + esc(r.name) + "<small>" + items.length + "</small></h2>";
+      if (multi) html += '<h2 class="rest-h"><span>' + esc(r.name) + (isStale(r) ? ' <span class="tag t-swap">Out of date</span>' : "") + "</span><small>" + items.length + "</small></h2>";
       for (const s of r.sections) {
         const inSec = items.filter((i) => i.section === s);
         if (!inSec.length) continue;
@@ -867,18 +933,22 @@
         }
       }
     }
-    let empty = "No matches with no gluten ingredients";
     const glutenHits = rs.reduce((n, r) => n + avoidFound.get(r).length, 0);
-    if (filter.kind === "fav") empty = favs.size ? "No saved favourites here yet" : "No favourites yet. Open an item and tap ☆ Save.";
-    else if (q) empty = 'No items with no gluten ingredients match "' + esc(q) + '".' +
-      (glutenHits ? " " + glutenHits + (glutenHits === 1 ? " match is" : " matches are") + " on the Avoid list" + (visible("gluten") ? " below." : ". Tap Avoid above to see " + (glutenHits === 1 ? "it." : "them.")) : "");
-    if (!visible("straight") || !visible("change")) empty += " Some items are hidden by the buttons above.";
-    if (courseNote()) empty += " Showing " + (effCourse() === "food" ? "food" : "drinks") + " only: tap All for everything.";
-    $("list").innerHTML = (filter.kind === "fav" ? favShareBar() : "") + (html ? usuals + html : '<p class="empty">' + empty + "</p>" + emptyExtras($("q").value));
+    // what to say when no row shows. Above the Avoid list on its own (the Filter sheet's Avoid) there's nothing to say
+    const empty = searching() ? 'No items with no gluten ingredients match "' + esc($("q").value.trim()) + '".' +
+        (glutenHits ? " " + plural(glutenHits, "match is", "matches are") + " on the Avoid list below." : "")
+      : filter.kind === "fav" ? (page === "menu" && favs.size ? "No saved favourites here yet" : [...favs].some((k) => !k.startsWith("city:")) ? "None of your favourites is on a menu now." : "No dishes or drinks saved yet. Open an item and tap ☆ Save.")
+      : pick.gluten && !pick.straight && !pick.change ? "" : "Nothing here with no gluten ingredients" + (courseNote() ? courseNote() + ": tap All for everything." : ".");
+    $("list").innerHTML = (filter.kind === "fav" && !searching() ? favShareBar() : "") + (html ? usuals + html : empty ? '<p class="empty">' + empty + "</p>" : "");
+    $("listExtras").innerHTML = html || !searching() ? "" : (page === "home" ? "" : elsewhere($("q").value)) + addMenuLink;
+    $("listExtras").hidden = !$("listExtras").innerHTML;
+    // matches on both lists: the ones to avoid are further down, so the top says they're there
+    $("avoidNote").hidden = !(searching() && html && glutenHits);
+    $("avoidNote").innerHTML = INFO + "<span><b>" + plural(glutenHits, "match", "matches") + "</b> on the Avoid list too <em>See " + (glutenHits === 1 ? "it" : "them") + "&nbsp;&rsaquo;</em></span>";
     sayCount("list");
 
     let avoidHtml = "";
-    if (filter.kind !== "fav" && visible("gluten")) {
+    if ((filter.kind !== "fav" || searching()) && visible("gluten")) {
       for (const r of rs) {
         const av = avoidFound.get(r);
         if (!av.length) continue;
@@ -908,9 +978,9 @@
     }
     $("avoidWrap").hidden = $("avoidHead").hidden = !avoidHtml;
     $("avoid").innerHTML = avoidHtml;
-    // folded until wanted: it opens by itself while searching or when the Avoid button is chosen, and a tap on it overrides that
+    // folded until wanted: it opens by itself while searching or when Avoid is chosen, and a tap on it overrides that
     $("avoidTitle").textContent = "Avoid: contains or may contain gluten, or not suitable for coeliacs" + (glutenHits ? " (" + glutenHits + ")" : "") + courseNote();
-    $("avoidWrap").open = avoidUser !== null ? avoidUser : !!($("q").value.trim() || pick.gluten);
+    $("avoidWrap").open = avoidUser !== null ? avoidUser : !!(searching() || pick.gluten);
     return shown;
   }
 
@@ -926,8 +996,7 @@
     const b = (k, cls, label) => (shown(k) ? '<button type="button" data-k="' + k + '" aria-pressed="' + pick[k] + '"><span class="num"><span class="dot ' + cls + '"></span>' +
       '<span class="cnt">' + n[k] + '</span></span> <span class="lbl">' + label + "</span></button>" : "");
     $("status").classList.toggle("picking", picking());
-    $("status").classList.toggle("two", !shown("change"));
-    $("status").innerHTML = b("straight", "d-ok", "No gluten ingredients") + b("change", "d-swap", "Needs a change") + b("gluten", "d-bad", "Avoid");
+    redraw($("status"), b("straight", "d-ok", PICKS.straight) + b("change", "d-swap", PICKS.change) + b("gluten", "d-bad", PICKS.gluten));
   }
 
   // each theme's swatch is a class in styles.css (.sw-auto and so on), so no inline styles are needed anywhere
@@ -962,8 +1031,7 @@
     pick[b.dataset.k] = !pick[b.dataset.k];
     avoidUser = null;
     store.set(PICK_KEY, JSON.stringify(pick));
-    renderStatus();
-    renderList();
+    renderMenu();
   });
 
   function renderSources() {
@@ -975,7 +1043,7 @@
     const official = (r) => (safeUrl(r.officialUrl) ? ' <a href="' + esc(safeUrl(r.officialUrl)) + '" target="_blank" rel="noopener">Official site</a>' : "");
     const lineShort = (r) => "<p><b>" + esc(r.name) + ":</b> " + esc(r.covers ? r.covers + ". " : "") + "From " + esc(plainGuideName(r)) + ". " +
       esc(r.stats.items) + " with no gluten ingredients, " + esc(r.stats.avoid) + " to avoid." + official(r) + guideLinks(r) + "</p>";
-    // "Menus in this app" (Help) keeps the raw file name, for the record
+    // "Menus in this app" (Settings) keeps the raw file name, for the record
     const lineFull = (r) => {
       const g = r.guide || {};
       return "<p><b>" + esc(r.name) + ":</b> " + esc(r.covers ? r.covers + ". " : "") + "From " + esc(r.source) +
@@ -987,63 +1055,107 @@
       " If a guide's allergen column and ingredients disagree, the item is treated as containing gluten and goes on the Avoid list.</p><p>Last built " + esc(fmtDate(data.built)) + ".</p>";
   }
 
-  // The chooser lists the restaurant used last first, then those with saved favourites, then the rest A to Z.
+  // Places lists the restaurant used last first, then those with saved favourites, then the rest A to Z.
   const LAST_KEY = "gf-last-restaurant";
   const WELCOME_KEY = "gf-welcome-seen";
-  let welcomeNow = false; // the welcome is showing in this visit's first chooser
+  let welcomeNow = false; // Home shows the welcome for the whole of the first visit
   const hasFavs = (r) => [...favs].some((k) => k.startsWith(r.id + "|"));
   function chooserOrder(rs) {
     const last = store.get(LAST_KEY);
     const rank = (r) => (r.id === last ? 0 : hasFavs(r) ? 1 : 2);
     return rs.slice().sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
   }
-  // A city section's chooser lists that section's cities; Chains' lists the restaurants.
-  function renderPicker() {
-    const s = sectionOf(region);
-    $("pickerTitle").textContent = s === UK ? "Where to eat" : s === UKC ? "UK cities" : "Abroad";
-    if (s !== UK) {
-      $("pickWelcome").hidden = true;
-      $("pickList").innerHTML = citiesIn(s).map((cid) => {
-        const c = cities[cid], uk = s === UKC;
-        return '<button type="button" class="pick-opt" data-region="' + esc(cid) + '" aria-pressed="' + (region === cid) + '">' +
-          '<span class="logo-wrap flag" aria-hidden="true">' + esc(c.flag || "") + '</span><span class="po-main"><b>' + esc(uk ? c.name : c.country || c.name) + "</b><span>" +
-          // a city with no place to show says so here, before it's opened
-          (!c.places.length ? "No place found that says everything it serves is gluten free"
-            : (uk ? "Places" : esc(c.name) + ": places") + " that say everything they serve is gluten free, or that " + (uk ? "a coeliac listing calls" : "the coeliac society's list calls") + " all gluten free" +
-          (c.places.some((p) => p.claim === "place-part") ? ", or that say part of what they serve is" : "") +
-          (c.places.some((p) => p.claim === "separate") ? ", or that say they have a separate gluten free kitchen" : "")) + "</span></span>" +
-          '<span class="po-meta">' + placeCount(c) + "</span></button>";
-      }).join("") + '<p class="pick-share"><button type="button" class="link-btn" data-askcity>A city not here? Ask for it &rsaquo;</button></p>';
+  // Rows that open a page are links, so they say where they go; the ones for a place in a city open its row there
+  const optHtml = (attrs, icon, name, line, meta) => "<" + attrs + ">" + icon + '<span class="po-main"><b>' + esc(name) + "</b>" + (line ? "<span>" + esc(line) + "</span>" : "") + "</span>" + meta;
+  const poMeta = (t) => '<span class="po-meta">' + esc(t) + "</span>";
+  // a restaurant this phone hasn't opened since it arrived is tagged New (an out-of-date guide outranks it)
+  function chainRow(r, line) {
+    const about = line || [r.id === store.get(LAST_KEY) ? "Last used" : "", r.type, guideLine(r)].filter(Boolean).join(" · ");
+    return optHtml('a class="pick-opt" href="#' + esc(r.id) + '"', logoHtml(r.name, r.logo), r.name, about,
+      isStale(r) ? '<span class="tag t-swap">Out of date</span>' : isNew(r) ? '<span class="tag t-any">New</span>' : poMeta(countText(r))) + "</a>";
+  }
+  const flagHtml = (c) => '<span class="logo-wrap flag" aria-hidden="true">' + esc(c.flag || "") + "</span>";
+  function cityRow(cid) {
+    const c = cities[cid];
+    // a city with no place to show says so here, before it's opened
+    return optHtml('a class="pick-opt" href="#' + esc(cid) + '"', flagHtml(c), c.name, c.places.length ? [isUKCity(c) ? "" : c.country, "checked " + fmtDate(c.checked)].filter(Boolean).join(" · ")
+      : "No place found that says everything it serves is gluten free", poMeta(placeCount(c))) + "</a>";
+  }
+  const placeRow = (cid, p) => optHtml('button type="button" class="pick-opt" data-map-place="' + esc(p.name) + '" data-city="' + esc(cid) + '"', flagHtml(cities[cid]), p.name,
+    cities[cid].name + " · " + (p.claimLabel || CLAIM_TAGS[p.claim]) + (p.caution ? " · ask" : ""), "") + "</button>";
+  // the chains within a kilometre, while the look-around's answer is fresh: nearest first, with distance and hours
+  function nearRowsHtml() {
+    const near = osmChains().length && nearAnswer();
+    return near ? near.rows.slice(0, 3).map((x) => { const r = byId(x.rid); return r ? chainRow(r, [metres(x.km), openText(x.hours), x.where].filter(Boolean).join(" · ")) : ""; }).join("") : "";
+  }
+  const groupH = (t) => '<h2 class="group-h">' + esc(t) + "</h2>";
+  function renderPlaces() {
+    redraw($("region"), SECTIONS.filter(([s]) => s === UK || citiesIn(s).length)
+      .map(([s, label]) => '<button type="button" data-region="' + s + '" aria-pressed="' + (s === placesSec) + '">' + label + "</button>").join(""));
+    const list = $("pickList");
+    if (searching()) { // everything the app knows by name, whichever section is showing; a menu's items are one tap further
+      const typed = $("q").value, ts = terms(typed), hits = hitsHtml(typed);
+      const n = data && ts.length ? data.restaurants.reduce((t, r) => t + r.items.concat(r.avoid).filter((i) => matches(i, ts)).length, 0) : 0;
+      list.innerHTML = (hits || '<p class="empty">No place called "' + esc(typed.trim()) + '" here.</p>') + '<p class="empty-links">' +
+        (n ? '<button type="button" class="link-btn" data-elsewhere="' + ALL + '">' + plural(n, "match", "matches") + " on the menus &rsaquo;</button>" : "") + addMenuLink + "</p>";
+      const found = list.querySelectorAll(".pick-opt").length, none = list.querySelector(".empty");
+      $("resultCount").textContent = found ? plural(found, "match", "matches") : none ? none.textContent : "";
       return;
     }
-    const last = store.get(LAST_KEY);
-    // first run: say what the app is, and put the other countries next to All restaurants so they're on the first screen without scrolling
-    if (!welcomeNow && !store.get(SEL_KEY) && !store.get(WELCOME_KEY)) { welcomeNow = true; store.set(WELCOME_KEY, "1"); }
-    $("pickWelcome").hidden = !welcomeNow;
-    // a restaurant this phone hasn't opened since it arrived is tagged New (an out-of-date guide outranks it)
-    const opt = (id, name, line, meta, stale, logo, fresh) =>
-      '<button type="button" class="pick-opt" data-r="' + esc(id) + '" aria-pressed="' + (region === UK && selected === id) + '">' + logo + '<span class="po-main"><b>' +
-      esc(name) + "</b><span>" + esc(line) + "</span></span>" + (stale ? '<span class="tag t-swap">Out of date</span>' : fresh ? '<span class="tag t-any">New</span>' : '<span class="po-meta">' + esc(meta) + "</span>") + "</button>";
+    $("resultCount").textContent = "";
+    if (placesSec !== UK && citiesIn(placesSec).length) {
+      const cs = citiesIn(placesSec), uk = placesSec === UKC, has = (claim) => cs.some((id) => cities[id].places.some((p) => p.claim === claim));
+      list.innerHTML = '<p class="pick-note">Places that say everything they serve is gluten free, or that ' + (uk ? "a coeliac listing calls" : "the coeliac society's list calls") + " all gluten free" +
+        (has("place-part") ? ", or that say part of what they serve is" : "") + (has("separate") ? ", or that say they have a separate gluten free kitchen" : "") + ".</p>" +
+        cs.map(cityRow).join("") + '<p class="pick-share"><button type="button" class="link-btn" data-askcity>A city not here? Ask for it &rsaquo;</button></p>';
+      return;
+    }
+    if (!data) { list.innerHTML = loadFailed ? "" : '<p class="empty" role="status">Loading…</p>'; return; }
     const rs = data.restaurants, sum = (k) => rs.some((r) => r.stats[k] == null) ? null : rs.reduce((n, r) => n + r.stats[k], 0);
     const total = countText({ stats: { items: sum("items"), food: sum("food"), drinks: sum("drinks") } }); // split, as for one restaurant
-    const as = areas();
-    const lineOf = (r, withArea) => [r.id === last ? "Last used" : "", r.type, withArea ? r.area : "", guideLine(r)].filter(Boolean).join(" · ");
-    const one = (r, withArea) => opt(r.id, r.name, lineOf(r, withArea), countText(r), isStale(r), logoHtml(r.name, r.logo), isNew(r));
-    const grouped = as.length > 1
-      ? as.map((a) => '<div class="sub-h">' + esc(a) + "</div>" + chooserOrder(data.restaurants.filter((r) => r.area === a)).map((r) => one(r, false)).join("")).join("") +
-        chooserOrder(data.restaurants.filter((r) => !r.area)).map((r) => opt(r.id, r.name, r.type, countText(r), isStale(r), logoHtml(r.name, r.logo), isNew(r))).join("")
-      : chooserOrder(data.restaurants).map((r) => one(r, true)).join("");
-    // the chains within a kilometre, while the look-around's answer is fresh: nearest first, with distance and hours
-    const near = nearAnswer();
-    const nearGroup = near ? '<div class="sub-h">Near you</div>' + near.rows.slice(0, 3).map((x) => {
-      const r = byId(x.rid);
-      return r ? opt(r.id, r.name, [metres(x.km), openText(x.hours), x.where].filter(Boolean).join(" · "), countText(r), isStale(r), logoHtml(r.name, r.logo), isNew(r)) : "";
-    }).join("") : "";
-    // the cities are in their own sections (the switch above), so this lists the restaurants only
-    const all = opt(ALL, "All restaurants", "Search and browse everything", total, false, logoHtml("All restaurants", "icons/icon-192.png"));
-    $("pickList").innerHTML = nearGroup + '<div class="sub-h">' + (welcomeNow ? "Choose where" : "Chains") + "</div>" + all +
-      (welcomeNow ? '<div class="sub-h">Or one restaurant</div>' : "") + grouped +
-      '<p class="pick-note">Missing a restaurant? Ask for it under Add a menu.</p><p class="pick-share">' + addMenuLink + "</p>";
+    const as = areas(), rows = (some) => chooserOrder(some).map((r) => chainRow(r)).join(""), near = nearRowsHtml();
+    list.innerHTML = (near ? groupH("Near you") + near + groupH("Chains") : "") +
+      optHtml('a class="pick-opt" href="#' + ALL + '"', logoHtml("All restaurants", "icons/icon-192.png"), "All restaurants", "Search and browse everything", poMeta(total)) + "</a>" +
+      (as.length > 1 ? as.map((a) => groupH(a) + rows(rs.filter((r) => r.area === a))).join("") + rows(rs.filter((r) => !r.area)) : rows(rs)) +
+      '<p class="pick-share">' + addMenuLink + "</p>";
+  }
+  // Recent places, newest first. A phone from before release 51 has none kept yet, so it starts from the restaurant and
+  // the cities it was last on.
+  const RECENT_KEY = "gf-recent", RECENT_MAX = 4;
+  function recents() {
+    let ids = null;
+    try { ids = JSON.parse(store.get(RECENT_KEY) || "null"); } catch (e) { /* damaged: start again */ }
+    return Array.isArray(ids) ? ids : [...new Set([LAST_KEY, SEL_KEY, LAST_UK_CITY_KEY, LAST_CITY_KEY].map((k) => store.get(k)).filter(Boolean))];
+  }
+  const addRecent = (id) => store.set(RECENT_KEY, JSON.stringify([id, ...recents().filter((x) => x !== id)].slice(0, RECENT_MAX)));
+  function renderHomeNear() {
+    $("homeNear").innerHTML = data ? nearRowsHtml() : "";
+    $("nearBtn").textContent = nearBusy ? "Near me…" : $("homeNear").innerHTML ? "All near me" : "Near me";
+  }
+  function renderHome() {
+    // first visit: say what the app is, and that the cities are elsewhere
+    if (!welcomeNow && !store.get(SEL_KEY) && !store.get(WELCOME_KEY)) { welcomeNow = true; store.set(WELCOME_KEY, "1"); }
+    $("pickWelcome").hidden = !welcomeNow;
+    renderHomeNear();
+    $("recent").innerHTML = recents().map((id) => (data && byId(id) ? chainRow(byId(id)) : cities[id] ? cityRow(id) : "")).join("");
+    $("recentPart").hidden = !$("recent").innerHTML;
+  }
+  // Saved: the favourites are the menus' own rows (renderList); under them, saved places in cities and every note
+  function renderSaved() {
+    const inCities = (k) => { const [head, ...name] = k.split("|"), c = head.startsWith("city:") && cities[head.slice(5)]; return c ? [head.slice(5), c.places.find((p) => p.name === name.join("|"))] : []; };
+    // a place, or a whole restaurant, that has left the app is still counted, so it's named here with a way to let it go
+    const gone = [...favs].filter((k) => (k.startsWith("city:") ? Object.keys(cities).length && !inCities(k)[1] : !byId(k.split("|")[0])));
+    $("savedPlaces").innerHTML = [...favs].map(inCities).filter(([, p]) => p).map(([cid, p]) => placeRow(cid, p)).join("") +
+      gone.map((k) => '<p class="pick-note"><b>' + esc(k.split("|").pop()) + '</b> (no longer in the app) <button type="button" class="link-btn" data-unfav="' + esc(k) + '">Remove from favourites</button></p>').join("");
+    $("savedPlacesPart").hidden = !$("savedPlaces").innerHTML;
+    $("savedNotes").innerHTML = Object.keys(notes).map((k) => {
+      const [cid, p] = inCities(k), [rid, section, ...name] = k.split("|"), r = byId(rid);
+      const i = r && r.items.concat(r.avoid).find((x) => x.section === section && x.name === name.join("|"));
+      return p ? optHtml('button type="button" class="pick-opt" data-map-place="' + esc(p.name) + '" data-city="' + esc(cid) + '"', flagHtml(cities[cid]), p.name + ", " + cities[cid].name, notes[k], "") + "</button>"
+        : i ? optHtml('a class="pick-opt" href="#' + esc(itemRef(r, i)) + '"', logoHtml(r.name, r.logo), i.name + " at " + r.name, notes[k], "") + "</a>"
+        : '<p class="pick-note"><b>' + esc(k.split("|").pop()) + "</b> (no longer in the app): " + esc(notes[k]) + "</p>"; // kept, so it's never lost unseen
+    }).join("");
+    $("savedNotesPart").hidden = !$("savedNotes").innerHTML;
   }
 
   // The phone's time zone says where it is without asking for its location. Offered once per trip, and UK again on the way home.
@@ -1062,11 +1174,15 @@
     if (sectionOf(region) !== INTL && there && asked !== zone) {
       el.innerHTML = "<p><b>You're on " + esc(cities[there].name) + " time.</b> Show " + esc(cities[there].name) + " places?</p>" + btns("Show " + esc(cities[there].name));
       el.dataset.to = there;
-    } else if (sectionOf(region) === INTL && cities[region] && !there && asked === zoneOf(cities[region])) {
+    } else if (city() && sectionOf(region) === INTL && !there && asked === zoneOf(cities[region])) {
       el.innerHTML = "<p><b>You're back on UK time.</b> Show the UK menus?</p>" + btns("Show UK menus");
-      el.dataset.to = UK;
-    } else return;
-    el.hidden = false;
+      el.dataset.to = "places";
+    } else {
+      // home again (Home opened on a time zone with no city here): that trip is over, so the next one is offered afresh
+      if (page === "home" && !there && asked && asked !== zone && Object.keys(cities).length) store.set(TZ_KEY, zone);
+      return;
+    }
+    el.hidden = !["home", "menu", "city"].includes(page);
   }
   $("tzOffer").addEventListener("click", (e) => {
     const b = e.target.closest("[data-tz]");
@@ -1074,77 +1190,151 @@
     store.set(TZ_KEY, myZone());
     const to = $("tzOffer").dataset.to;
     $("tzOffer").hidden = true;
-    if (b.dataset.tz === "yes") setRegion(to);
+    if (b.dataset.tz === "yes") goTo(to, to === "places" ? { view: { sec: UK } } : {});
   });
   // what a search found, said once for VoiceOver (the lists themselves aren't read out as they're redrawn)
   function sayCount(listId) {
     const n = $(listId).querySelectorAll(".row").length, none = $(listId).querySelector(".empty");
     $("resultCount").textContent = !$("q").value.trim() ? "" : n ? n + (n === 1 ? " match" : " matches") : none ? none.textContent : "No matches";
   }
+  function renderMenu() { renderFilters(); renderStatus(); renderList(); }
   function render() {
+    // the restaurant or city on screen isn't in the app any more (newer data came in under it)
+    if ((page === "menu" && selected !== ALL && data && !byId(selected)) || (page === "city" && !city() && !waiting)) { goTo("", { replace: true }); return; }
     syncSearching();
-    renderRegion();
-    renderTzOffer();
-    if (region !== UK) { renderCity(); return; }
-    if (!data) return;
-    if (selected !== ALL && !byId(selected)) selected = ALL;
     renderHeader();
-    renderChips();
+    renderTzOffer();
+    renderOrderBar();
+    if (data) renderSources();
+    if (page === "home") renderHome();
+    else if (page === "places") renderPlaces();
+    else if (page === "settings") renderLastChecked();
+    else if (page === "city") renderCity();
+    else if (page === "saved" && data) renderSaved();
+    if (!data || !["home", "menu", "saved"].includes(page)) return;
     renderBanners();
     renderWarnCount();
-    renderStatus();
-    renderList();
-    renderSources();
+    renderMenu();
   }
 
-  function select(id) {
-    selected = id;
-    filter = { kind: "all" };
-    region = UK;
-    store.set(REGION_KEY, UK);
-    store.set(SEL_KEY, id);
-    if (id !== ALL) { store.set(LAST_KEY, id); sawRestaurant(id); }
-    avoidUser = null;
-    history.replaceState(null, "", id === ALL ? location.pathname : "#" + id);
-    $("q").value = "";
-    render();
-    window.scrollTo({ top: 0 });
+  // ---------- pages, their addresses, and Back ----------
+  // Every page is an entry in the phone's history with an address of its own: #places, #map, #saved, #settings, #all (All
+  // restaurants), #<restaurant> and #<city>; Home has none. So the Back button, and the swipe back on an iPhone, go to the
+  // page before, and find it as it was left: its scroll, search, filters and open rows are kept in its history entry
+  // ("view"). "at" is this entry's place in the history, which tells Back from a new link.
+  let at = 0;
+  let waiting = false; // the address has a word nothing on this phone knows yet (settle() decides once the data is here)
+  const menuRows = () => [...document.querySelectorAll("#list .row, #avoid .row, #cityList .row")];
+  const rowId = (d) => d.dataset.slug || d.dataset.place;
+  const viewNow = () => ({ y: window.scrollY, q: $("q").value, filter, cityFilter, nearSort, mapOn, sec: placesSec, avoid: avoidUser,
+    open: menuRows().flatMap((d, n) => (d.open ? [[n, rowId(d)]] : [])) });
+  const keepView = () => history.replaceState({ depth: at, view: viewNow() }, "");
+  // Go to a page: "" is Home, otherwise the address without its #. The same page again starts afresh, without a second entry.
+  function goTo(h, opts = {}) {
+    if (h === "home") h = "";
+    closeSheets();
+    keepView();
+    const url = h ? "#" + h : location.pathname;
+    if (opts.replace || h === hashText()) history.replaceState({ depth: at }, "", url);
+    else history.pushState({ depth: ++at }, "", url);
+    show(h, opts.view);
+    focusTitle();
   }
+  // VoiceOver and the keyboard start at the new page's name (its heading isn't a control, so nothing shows)
+  const focusTitle = () => $("pickName").focus({ preventScroll: true });
+  function show(h, view) {
+    view = view || {};
+    const [id, item] = h.split("/");
+    const rid = id === ALL || (data && byId(id)) ? id : "";
+    if (page === "map" && id !== "map") closeLiveMap();
+    page = !id ? "home" : Object.keys(TITLES).includes(id) ? id : rid ? "menu" : "city"; // any other word is a city until settle() says not
+    region = page === "city" ? id : UK;
+    selected = rid || ALL;
+    waiting = page === "city" && !city();
+    if (page === "menu") {
+      store.set(REGION_KEY, UK);
+      store.set(SEL_KEY, rid);
+      if (rid !== ALL) { store.set(LAST_KEY, rid); sawRestaurant(rid); addRecent(rid); }
+    } else if (city()) {
+      store.set(REGION_KEY, region);
+      store.set(lastKeyOf(sectionOf(region)), region);
+      addRecent(region);
+    }
+    placesSec = view.sec || (page === "menu" ? UK : city() ? sectionOf(region) : placesSec);
+    filter = page === "saved" ? { kind: "fav" } : view.filter || { kind: "all" };
+    cityFilter = view.cityFilter || "all";
+    nearSort = !!view.nearSort && !!here; // after a reload the app no longer knows where you are
+    dropMap();
+    mapOn = !!view.mapOn;
+    avoidUser = view.avoid === undefined ? null : view.avoid;
+    $("q").value = view.q || "";
+    topEl.classList.remove("collapsed");
+    ["list", "avoid", "cityList"].forEach((id) => { $(id).innerHTML = ""; }); // the last page's rows, open ones included, go with it
+    render();
+    reserve(); // the header is this page's height now, so the scroll below lands right
+    const rows = menuRows();
+    (view.open || []).forEach(([n, key]) => { if (rows[n] && rowId(rows[n]) === key) rows[n].open = true; });
+    lastY = view.y || 0;
+    window.scrollTo(0, lastY);
+    if (page === "map") openLiveMap();
+    if (item && rid) openItem(byId(rid), item);
+  }
+  // The data an unknown address was waiting for is here: it's a restaurant or a city after all, or else it's Home
+  function settle() {
+    if (!waiting) return;
+    const h = hashText(), id = h.split("/")[0];
+    if ((data && byId(id)) || cities[id]) show(h, (history.state || {}).view);
+    else if (data && importReady.data && importReady.cities) goTo("", { replace: true });
+  }
+  // Back, Forward, or a new address typed or sent by a notification
+  function arrive(e) {
+    const s = history.state, known = !!s && Number.isInteger(s.depth);
+    // here already: only a sheet was closed. Or the second event of one Back ("popstate" has dealt with it, then comes
+    // "hashchange"), which would otherwise act on a page the sheet's close is already on its way back from
+    if (known && (s.depth === at || e.type === "hashchange")) return;
+    const sheet = topSheet();
+    if (known && sheet) { // Back closes the sheet in front (a card staff are reading, say) and leaves the page where it is
+      sheet.close();
+      history.go(at - s.depth);
+      return;
+    }
+    closeSheets();
+    let h = hashText();
+    const asked = /^(favs|request)=/.test(h) ? h : "";
+    if (asked) h = "";
+    if (known) at = s.depth; else history.replaceState({ depth: ++at }, "", h ? "#" + h : location.pathname);
+    show(h, known && s.view);
+    settle(); // with everything loaded already, a word nothing knows is Home at once
+    focusTitle();
+    if (asked.startsWith("favs=")) { importCode = asked.slice(5); maybeImport(); } else if (asked) openRequestFrom(asked.slice(8));
+  }
+  window.addEventListener("popstate", arrive);
+  window.addEventListener("hashchange", arrive);
+  window.addEventListener("pagehide", keepView); // a reload comes back to the same place
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual"; // the page is drawn after the browser would have scrolled it
+  $("backBtn").addEventListener("click", () => { if (at > 0) history.back(); else goTo(page === "settings" ? "" : "places", { replace: true }); });
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    goTo(a.getAttribute("href").slice(1));
+  });
 
   // ---------- the sections: Chains, UK cities, Abroad. A city is a hand-checked list of places (cities.json), not menus ----------
-  // A city section goes to the city last looked at in it (the chooser picks another); Chains goes back to the menus.
   const LAST_CITY_KEY = "gf-last-city", LAST_UK_CITY_KEY = "gf-last-uk-city";
   const isUKCity = (c) => !!c && c.group === "uk";
   const sectionOf = (id) => (id === UK ? UK : isUKCity(cities[id]) ? UKC : INTL);
   const citiesIn = (s) => Object.keys(cities).filter((id) => sectionOf(id) === s);
   const lastKeyOf = (s) => (s === UKC ? LAST_UK_CITY_KEY : LAST_CITY_KEY);
   const SECTIONS = [[UK, "Chains"], [UKC, "UK cities"], [INTL, "Abroad"]]; // short, so each fits one line with Larger Text
-  function renderRegion() {
-    const inCity = region !== UK, on = sectionOf(region);
-    $("region").hidden = !Object.keys(cities).length;
-    $("region").innerHTML = SECTIONS.filter(([s]) => s === UK || citiesIn(s).length)
-      .map(([s, label]) => '<button type="button" data-region="' + s + '" aria-pressed="' + (s === on) + '">' + label + "</button>").join("");
-    $("ukView").hidden = inCity;
-    $("cityView").hidden = !inCity;
-    $("status").hidden = inCity;
-  }
-  function setRegion(id) {
-    if (id === INTL || id === UKC) { const ids = citiesIn(id), last = store.get(lastKeyOf(id)); id = ids.includes(last) ? last : ids[0] || UK; }
-    region = id;
-    store.set(REGION_KEY, id);
-    if (id !== UK) store.set(lastKeyOf(sectionOf(id)), id);
-    $("q").value = "";
-    cityFilter = "all";
-    nearSort = false; // the next city starts unsorted: it may have no chip to turn the distance order off
-    mapOn = false;
-    dropMap();
-    history.replaceState(null, "", id !== UK ? "#" + id : selected === ALL ? location.pathname : "#" + selected);
-    render();
-    window.scrollTo({ top: 0 });
-  }
   $("region").addEventListener("click", (e) => {
     const b = e.target.closest("[data-region]");
-    if (b && b.dataset.region !== sectionOf(region)) setRegion(b.dataset.region);
+    if (!b) return;
+    placesSec = b.dataset.region;
+    $("q").value = "";
+    syncSearching();
+    renderPlaces();
+    window.scrollTo({ top: 0 });
   });
 
   const mapLink = (p, l) => "https://maps.apple.com/?q=" + encodeURIComponent(p.name) + "&address=" + encodeURIComponent(l.address);
@@ -1155,13 +1345,13 @@
   const cityLine = (c) => placeCount(c) + " · checked " + fmtDate(c.checked) + (offlineNow ? " · Offline: saved copy" : "");
   function renderCity() {
     const c = city();
-    if (!c) { $("cityList").innerHTML = '<p class="empty">Loading…</p>'; return; }
-    store.set(lastKeyOf(sectionOf(region)), region); // where its section goes next time
+    if (!c) { // an address still waiting for the cities or the menus
+      ["chips", "cityStale", "cityStrip", "cityIntroBox"].forEach((id) => { $(id).hidden = true; });
+      $("cityFoot").innerHTML = "";
+      $("cityList").innerHTML = '<p class="empty" role="status">Loading…</p>';
+      return;
+    }
     syncSearching();
-    $("pickName").textContent = c.name;
-    $("pickBtn").setAttribute("aria-label", c.name + ". Choose a city");
-    $("guideLine").textContent = cityLine(c);
-    $("q").placeholder = "Search " + c.name;
     // The row, in the order it's wanted: abroad, the language card first; then All, Open near me (still open today,
     // nearest first: one chip, where three overlapped), Favourites (the name the menus use), the sections when there's
     // more than one, and the city's own map last. A city with a few places needs no filters, so only its card shows.
@@ -1216,7 +1406,7 @@
     const source = (a) => (safeUrl(a.url) ? '<a href="' + esc(safeUrl(a.url)) + '" target="_blank" rel="noopener" data-quote>' + esc(a.name) + "</a>" : "<span data-quote>" + esc(a.name) + "</span>") + ", kept by <span data-quote>" + esc(a.by) + "</span>";
     $("cityFoot").innerHTML = "<p><b>Sources:</b> " + [c.list, ...(c.also || [])].map(source).join("; ") +
       (noPlaces ? ". Checked " : "; and each place's own website. Checked ") + esc(fmtDate(c.checked)) + ".</p>" +
-      (c.footNotes || []).map((n) => "<p>" + esc(n) + "</p>").join("");
+      (c.footNotes || []).map((n) => "<p>" + esc(n) + "</p>").join("") + '<p><button type="button" class="link-btn" data-sharepage>Share this page</button></p>';
     renderCityList();
   }
   // Who says it's gluten free: the place itself, only the coeliac society's list, or the place for part of its range
@@ -1375,7 +1565,7 @@
     return '<h2 class="group-h">The app\'s chains here<small>' + rows.length + '</small></h2><div class="pick-list chains-here">' +
       rows.map(({ r, n }) => '<button type="button" class="pick-opt" data-chain="' + esc(r.id) + '">' + logoHtml(r.name, r.logo) + '<span class="po-main"><b>' + esc(r.name) +
         "</b><span>" + n + (n === 1 ? " branch" : " branches") + " in and around " + esc(c.name) + '</span></span><span class="po-meta">Menu &rsaquo;</span></button>').join("") +
-      '</div><p class="muted">Branches from OpenStreetMap, which doesn\'t list every one. Each chain\'s menu, from its allergen guide, is under Chains.</p>';
+      '</div><p class="muted">Branches from OpenStreetMap, which doesn\'t list every one. Each chain\'s menu, from its allergen guide, is under Places.</p>';
   }
   // ---------- a map of the city's places: Leaflet with OpenStreetMap's tiles, loaded only while the map is open ----------
   // The tiles are fetched while looking and never saved (the tile provider's rules forbid keeping them), so the list
@@ -1544,7 +1734,7 @@
       : '<p class="empty">None of the app\'s chains is listed within 1 km of you.</p>') +
       '<p class="muted">Branches from OpenStreetMap, which doesn\'t list every one' + (fetched ? " (its list from " + esc(listDate(fetched)) + ")" : "") + ". Each chain's allergen guide covers all its branches." + hoursNote + "</p>" +
       // the opt-in, once, in context: the look-around each time the app opens
-      (store.get(NEAR_AUTO_KEY) === null ? '<div class="chg-note" data-near-ask><b>Look around each time the app opens?</b> The nearest chain then shows on the chip row under the search box, with no tap. Your position stays on this phone.' +
+      (store.get(NEAR_AUTO_KEY) === null ? '<div class="chg-note" data-near-ask><b>Look around each time the app opens?</b> Home then shows the nearest chains with no tap. Your position stays on this phone.' +
         '<p class="tz-btns"><button type="button" class="pill-btn" data-near-auto="on">Keep checking</button><button type="button" class="link-btn" data-near-auto="off">Only when I tap</button></p></div>' : "");
   }
   const fmtWhen = (iso) => { const d = new Date(iso); return d.toDateString() === new Date().toDateString() ? "today at " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "on " + d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
@@ -1553,7 +1743,7 @@
   const inBounds = (c, at) => !!c.bounds && c.bounds.lat[0] < at.lat && at.lat < c.bounds.lat[1] && c.bounds.lon[0] < at.lon && at.lon < c.bounds.lon[1];
   const rounded = (at) => ({ lat: +at.lat.toFixed(3), lon: +at.lon.toFixed(3) });
   const savedNear = () => { try { const s = JSON.parse(store.get(NEAR_KEY) || "null"); return s && Array.isArray(s.rows) ? s : null; } catch (e) { return null; } };
-  // the chains near a position, from the branch list; the answer is kept for the chip and the chooser's Near you group
+  // the chains near a position, from the branch list; the answer is kept for Home and Places' Near you rows
   async function lookNear(at) {
     const list = await loadBranches();
     if (!list) return null;
@@ -1580,19 +1770,19 @@
     if (!inUK(at)) {
       const there = Object.keys(cities).find((id) => inBounds(cities[id], at));
       $("nearBody").innerHTML = '<p class="empty">Near me covers the chains\' UK branches, and you\'re outside the UK.' +
-        (there ? " For " + esc(cities[there].name) + ", Abroad has the places and Open near me." : "") + "</p>";
+        (there ? " For " + esc(cities[there].name) + ", Abroad under Places has the list, with Open near me." : "") + "</p>";
       return;
     }
     const rows = await lookNear(at);
     if (!rows) { fallback(NO_LIST); return; }
     renderNear(rows, branchList && branchList.fetched, "");
-    if (data && region === UK) updateNearChip();
+    renderNearby();
   }
 
-  // ---------- a look around when the app opens (opt-in): the nearest chain on the chip row, from the branch list ----------
+  // ---------- a look around when the app opens (opt-in): the nearest chains on Home, from the branch list ----------
   // Never a location prompt unasked: the automatic look only runs when the phone already reports the permission as
   // granted (or a tap on Near me has worked before), and reads the position at most every ten minutes. Nothing leaves
-  // the phone. Outside the UK, or on a city page, only the position is taken (for the city's own chip).
+  // the phone. Outside the UK only the position is taken (for a city's own chip).
   const NEAR_AUTO_KEY = "gf-near-auto"; // "on" | "off"; unset = not asked yet
   const NEAR_GRANTED = "gf-near-granted"; // a tap on Near me has had a position: the permission exists
   const NEAR_EVERY_MS = 10 * 60000, NEAR_FRESH_MS = 60 * 60000;
@@ -1600,20 +1790,11 @@
   let nearBusy = false, nearTriedAt = 0;
   // the saved answer while it's fresh and the look-around is on, else null
   const nearAnswer = () => { const s = savedNear(); return nearAuto && s && s.rows.length && Date.now() - new Date(s.when).getTime() < NEAR_FRESH_MS ? s : null; };
-  function nearChipText(r) {
-    if (nearBusy) return "Near me…";
-    const s = nearAnswer();
-    if (!s) return "Near me";
-    const row = (r && s.rows.find((x) => x.rid === r.id)) || s.rows[0];
-    // on the chain's own page the name goes without saying, and a shorter chip keeps the section chips within reach
-    const lead = r && row.rid === r.id ? "Here: " + metres(row.km) : row.name + " " + metres(row.km);
-    return [lead, openText(row.hours)].filter(Boolean).join(" · ") + " ›";
-  }
-  // only the chip's words change with a look around: the row isn't rebuilt, so the chip that opened Near me is still
-  // there to take the focus back when the sheet closes
-  function updateNearChip() {
-    const b = $("chips").querySelector("[data-near-uk]");
-    if (b) b.textContent = nearChipText(byId(selected)); else renderChips();
+  // the pages that show what's near, brought up to date without touching the button that opened Near me (the focus goes back to it)
+  function renderNearby() {
+    if (page === "home") renderHomeNear();
+    else if (page === "places" && !nearBusy && !searching() && placesSec === UK) renderPlaces();
+    else if (page === "city" && !nearBusy && !rowOpen()) renderCity(); // its chip reads from the city's own list
   }
   function locationGranted() {
     const before = store.get(NEAR_GRANTED) === "1";
@@ -1625,63 +1806,61 @@
     if (!userAsked && (document.querySelector("dialog[open]") || Date.now() - nearTriedAt < NEAR_EVERY_MS || !(await locationGranted()))) return;
     nearTriedAt = Date.now();
     nearBusy = true;
-    if (region === UK) updateNearChip();
+    renderNearby();
     let at;
     try {
       const pos = await new Promise((ok, bad) => navigator.geolocation.getCurrentPosition(ok, bad, { timeout: 8000, maximumAge: 300000 }));
       at = { lat: pos.coords.latitude, lon: pos.coords.longitude };
       store.set(NEAR_GRANTED, "1");
-    } catch (e) { nearBusy = false; if (region === UK) updateNearChip(); return; }
-    here = at;
-    if (region !== UK) { nearBusy = false; if (!rowOpen()) renderCity(); return; } // the city's chip reads from the list itself
-    if (inUK(at)) await lookNear(at); // no list yet: the chip keeps the last answer
+      here = at;
+      if (inUK(at)) await lookNear(at); // no list yet: Home keeps the last answer
+    } catch (e) { /* no position this time */ }
     nearBusy = false;
-    if (region === UK) updateNearChip(); else if (!rowOpen()) renderCity(); // the page may have changed hands meanwhile
-    if ($("picker").open) renderPicker();
+    renderNearby();
   }
   function renderNearToggle() {
     const b = $("nearAutoBtn");
     if (!b) return;
     b.setAttribute("aria-pressed", String(nearAuto));
-    $("nearAutoState").textContent = nearAuto ? "On: the nearest chain shows on the chip row each time the app opens." : "Off: Near me looks only when you tap it.";
+    $("nearAutoState").textContent = nearAuto ? "On: Home shows the nearest chains each time the app opens." : "Off: Near me looks only when you tap it.";
   }
-  function setNearAuto(on, fromHelp) {
+  function setNearAuto(on, asked) {
     store.set(NEAR_AUTO_KEY, on ? "on" : "off");
     nearAuto = on;
     renderNearToggle();
     const ask = $("nearBody").querySelector("[data-near-ask]");
     if (ask) ask.remove();
-    if (data && region === UK) updateNearChip();
+    if (data) renderNearby();
     toast(on ? "The app will look around each time it opens" : "Near me looks only when you tap it");
-    if (on) autoNear(fromHelp); // switched on from Help: this tap is the asking, so the phone may prompt once
+    if (on) autoNear(asked); // switched on in Settings: this tap is the asking, so the phone may prompt once
   }
   $("nearAutoBtn").addEventListener("click", () => setNearAuto(!nearAuto, true));
   renderNearToggle();
 
-  // ---------- the map page (the globe by the title): where you are, as you move, and every place the app knows ----------
+  // ---------- the map page: where you are, as you move, and every place the app knows ----------
   // The UK chains' branches come from the branch list (data/branches.json, as Near me), drawn for the part of the map
   // on screen once it's zoomed in to a town; the city lists' places (UK and abroad) come from cities.json. Your position is followed
   // only while this page is open and the app is in front, and it never leaves the phone.
   const MAP_KM = 1.5, MAP_ZOOM = 13, MAP_PINS = 300; // zoom 13: about 3.5 km across a phone, legible even in London
   // pins: the chains' pins on the map now, by branch, so a redraw adds and removes only the difference; openPin: the
   // one whose popup is open, kept whatever the redraw (opening a popup pans the map)
-  const live = { map: null, watch: null, me: null, ring: null, places: null, branches: null, at: null, follow: true, pins: new Map(), openPin: null };
+  const live = { map: null, watch: null, me: null, ring: null, places: null, branches: null, at: null, follow: true, pins: new Map(), openPin: null, last: null };
   const setMapStatus = (t) => { $("mapStatus").textContent = t; };
   const awayText = (l) => (live.at ? metres(kmTo(l, live.at)) + " away" : "");
   // narrow enough for a small phone's map, and clear of the hint at the top
   const POPUP = { maxWidth: 230, autoPanPaddingTopLeft: [12, 64], autoPanPaddingBottomRight: [12, 12] };
   const CITY_POPUP = { maxWidth: 230 }; // a city page's own map has no hint to keep clear of
   function openLiveMap() {
-    if (!data) { toast(NOT_LOADED); return; }
-    openDialog($("mapPage"));
-    live.follow = true;
+    if (live.map) { $("mapFollow").click(); return; } // the Map tab again: back to where you are
+    live.follow = !live.last || live.last.follow;
+    renderMapButtons();
     setMapStatus(navigator.geolocation ? "Finding where you are…" : "This browser can't share a location with the app.");
     $("mapOffline").hidden = !offlineNow;
     drawLiveMap();
   }
   async function drawLiveMap() {
     try { await loadLeaflet(); } catch (e) { setMapStatus("The map couldn't load. Check your signal and try again."); return; }
-    if (!$("mapPage").open || live.map) return;
+    if (page !== "map" || live.map) return;
     // the zoom buttons go bottom left, out of the way of the popups and the hint at the top
     const map = L.map($("liveMap"), { zoomControl: false });
     L.control.zoom({ position: "bottomleft" }).addTo(map);
@@ -1691,9 +1870,11 @@
     live.places = L.layerGroup().addTo(map);
     live.branches = L.layerGroup().addTo(map);
     drawPlacePins();
-    // until the phone answers: where you were last seen, else the city on screen, else the whole UK
-    const c = city(), last = here || (savedNear() || {}).at;
-    if (last) map.setView([last.lat, last.lon], 15);
+    // where the map was left, so Back finds it as it was; else, until the phone answers, where you were last seen, the
+    // city looked at last, or the whole UK
+    const c = cities[recents()[0]], last = here || (savedNear() || {}).at;
+    if (live.last) map.setView(live.last.centre, live.last.zoom);
+    else if (last) map.setView([last.lat, last.lon], 15);
     else if (c) map.fitBounds([[c.bounds.lat[0], c.bounds.lon[0]], [c.bounds.lat[1], c.bounds.lon[1]]]);
     else map.setView([54.4, -2.5], 5);
     map.on("dragstart", () => { live.follow = false; renderMapButtons(); });
@@ -1814,20 +1995,18 @@
     // zoomed out over the UK: say why the chains' pins have gone
     $("mapHint").hidden = !branchList || live.map.getZoom() >= MAP_ZOOM || !inUK({ lat: mid.lat, lon: mid.lng });
   }
-  function leaveMap(then) { $("mapPage").close(); then(); }
-  $("mapBtn").addEventListener("click", openLiveMap);
   $("mapFollow").addEventListener("click", () => {
     live.follow = true;
     if (live.at && live.map) live.map.setView([live.at.lat, live.at.lon], Math.max(live.map.getZoom(), 15));
     renderMapButtons();
   });
-  $("mapPage").addEventListener("close", () => {
+  function closeLiveMap() {
     stopWatch();
-    if (live.map) live.map.remove();
+    if (live.map) { live.last = { centre: live.map.getCenter(), zoom: live.map.getZoom(), follow: live.follow && !!live.at }; live.map.remove(); }
     Object.assign(live, { map: null, me: null, ring: null, places: null, branches: null, at: null, pins: new Map(), openPin: null });
-  });
+  }
   // the phone's position is watched only while the map is in front of you
-  document.addEventListener("visibilitychange", () => { if (document.hidden) stopWatch(); else if ($("mapPage").open) watchMe(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stopWatch(); else if (page === "map") watchMe(); });
 
   // ---------- warnings page ----------
   // The guide's own warnings in the order that matters to a coeliac: cross-contact, then its gluten free claim, then updates
@@ -1850,6 +2029,7 @@
     if (selected === ALL) html += '<h3 class="w-rest">' + esc(r.name) + "</h3>";
     // a restaurant's own tips lead its page of the sheet, so they're one tap away once folded off the first screen
     if (selected !== ALL && r.tips && r.tips.length) html += '<h3 class="kicker">How to order</h3><div class="rules w-tips">' + tipsHtml(r.tips) + "</div>";
+    if (selected !== ALL) html += '<p><button type="button" class="pill-btn" data-order-open>Build an order</button></p>';
     html += '<p class="muted">From ' + esc(plainGuideName(r)) + (r.area ? ", which covers its " + esc(r.area) + " branches" : "") +
       ((sinceLooked(r) || r.changes) ? '. <button type="button" class="link-btn" data-whatchanged="' + esc(r.id) + '">What changed, noticed ' +
         esc(fmtDate((sinceLooked(r) || r.changes).date)) + " &rsaquo;</button>" : ".") + "</p>";
@@ -1889,7 +2069,6 @@
           "there's been no contact with it. ") +
       "If you have coeliac disease, ask staff about shared equipment such as toasters, fryers and tongs.</p></div>" +
       scope().map(warningsFor).join('<hr class="w-sep">');
-    if ($("info").open) $("info").close();
     openDialog($("warnings"));
   }
   function renderWarnCount() {
@@ -1902,7 +2081,7 @@
   $("openWarnings").addEventListener("click", openWarnings);
   $("openStrip").addEventListener("click", openWarnings);
   $("openWarnings2").addEventListener("click", openWarnings);
-  // "What changed" link in Warnings and in Help: stays reopenable until the next guide, unlike the dismissable news banner
+  // "What changed" link in Warnings and in Settings: stays reopenable until the next guide, unlike the dismissable news banner
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-whatchanged]");
     if (b) openChanges(byId(b.dataset.whatchanged));
@@ -1922,33 +2101,18 @@
     if (data) renderCardLaunch();
     if (city() && !rowOpen()) renderCity();
   }
-  // Help names the cities from the list itself, so a city added later is never missing from it
-  function helpCities() {
-    const named = (s) => { const n = citiesIn(s).map((id) => cities[id].name); return n.length ? " (" + (n.length > 1 ? n.slice(0, -1).join(", ") + " and " : "") + n[n.length - 1] + ")" : ""; };
-    $("helpUk").textContent = named(UKC);
-    $("helpAbroad").textContent = named(INTL);
-  }
   async function loadCities() {
-    let fresh = false, moved = false;
+    let fresh = false;
     try {
       const res = await fetch("cities.json", { cache: "no-cache" });
       const text = res.ok ? await res.text() : null;
       if (text !== null && text !== store.get(CITIES_KEY)) { cities = bare(JSON.parse(text)); store.set(CITIES_KEY, text); fresh = true; }
-    } catch (e) { /* offline: the list kept on the phone, or UK menus only */ }
-    if (region !== UK && !cities[region]) { // not a city (or the list couldn't load): back to the menus
-      if (region === hashRid) selected = region; // the link was to a restaurant after all
-      const bad = region;
-      region = UK;
-      // the list is here and it isn't in it: don't open there again (only when the saved one is the bad one, so a stray link doesn't reset a good choice)
-      if (Object.keys(cities).length && store.get(REGION_KEY) === bad) store.set(REGION_KEY, UK);
-      moved = true;
-    }
-    // drawn already from the list kept on the phone: again only if this one differs, and not under a place being read
-    if (moved || (fresh && !rowOpen())) render();
-    helpCities();
-    if (data && $("picker").open) renderPicker(); // the first-visit chooser may have opened before the cities arrived
-    drawPlacePins(); // the map page may have opened before them too
+    } catch (e) { /* offline: the list kept on the phone, or the chains only */ }
     importReady.cities = true;
+    settle();
+    // drawn already from the list kept on the phone: again only if this one differs, and not under a place or an item being read
+    if (fresh && !document.querySelector("details.row[open]")) render();
+    drawPlacePins(); // the map page may have opened before them too
     maybeImport();
   }
   function renderCardLaunch() {
@@ -2062,43 +2226,47 @@
   // ---------- build an order: several items, parts of dishes included, on one staff card ----------
   // What's in an order is only ever a key into the restaurant's own list of items with no gluten ingredients (r.items),
   // never into the Avoid list. A key that no longer resolves (the item is now on the Avoid list, gone from the guide,
-  // or an ingredient listed on its own) is dropped whenever the order is next looked at, and the builder says so.
+  // or an ingredient listed on its own) is never on a card. It stays saved, and the bar and the builder name it, until
+  // the builder that says so has been closed: a reload in between can't lose the news.
   const ORDER_KEY = "gf-order"; // { <restaurant id>: [keys, as favKey] }
   let orders = (() => { try { const o = JSON.parse(store.get(ORDER_KEY) || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } })();
   const saveOrders = () => store.set(ORDER_KEY, JSON.stringify(orders));
   const canOrder = (i) => i.role !== "ingredient"; // dishes and parts of dishes; an ingredient listed on its own isn't something to order
   const orderable = (r, k) => r.items.find((i) => canOrder(i) && favKey(r, i) === k) || null;
-  const orderNotes = {}; // what was dropped from each order, shown in the builder until it's closed
-  function orderItems(r) {
-    const keys = Array.isArray(orders[r.id]) ? orders[r.id].filter((k) => typeof k === "string") : [];
-    const items = [], dropped = [];
-    for (const k of keys) {
+  function orderParts(r) {
+    const keys = r && Array.isArray(orders[r.id]) ? orders[r.id].filter((k) => typeof k === "string") : [];
+    const items = [], out = [];
+    for (const k of new Set(keys)) {
       const i = orderable(r, k);
-      if (i) { if (!items.includes(i)) items.push(i); } else dropped.push(k);
+      if (i) { items.push(i); continue; }
+      const name = k.split("|").slice(2).join("|");
+      const avoid = r.avoid.some((a) => favKey(r, a) === k || norm(a.name) === norm(name));
+      out.push({ name, why: avoid ? " (now on the Avoid list)" : " (not something to order from this guide)" });
     }
-    if (dropped.length || items.length !== keys.length) {
-      orders[r.id] = items.map((i) => favKey(r, i));
-      saveOrders();
-      orderNotes[r.id] = (orderNotes[r.id] || []).concat(dropped.map((k) => {
-        const name = k.split("|").slice(2).join("|");
-        const avoid = r.avoid.some((a) => favKey(r, a) === k || norm(a.name) === norm(name));
-        return name + (avoid ? " (now on the Avoid list)" : " (not something to order from this guide)");
-      }));
-    }
-    return items;
+    return { items, out };
   }
+  const orderItems = (r) => orderParts(r).items;
+  function setOrder(r, keys) { orders[r.id] = keys; saveOrders(); }
   // true: added; false: taken out; null: refused, because it isn't on the list of items with no gluten ingredients
   function toggleOrder(r, k) {
     if (!orderable(r, k)) { toast("That can't go in an order: it isn't on " + possessive(r.name) + " list of items with no gluten ingredients"); return null; }
-    const keys = orderItems(r).map((x) => favKey(r, x));
-    const at = keys.indexOf(k);
-    if (at < 0) keys.push(k); else keys.splice(at, 1);
-    orders[r.id] = keys;
-    saveOrders();
+    const keys = Array.isArray(orders[r.id]) ? orders[r.id] : [], on = !keys.includes(k);
+    setOrder(r, on ? keys.concat(k) : keys.filter((x) => x !== k));
     syncOrderButtons(r);
-    return at < 0;
+    return on;
   }
-  // the buttons on the page follow the order: each item's "Add to order", and the pill at the top
+  // An order being built has a bar over the tabs on its restaurant's page, there once something is ticked. With
+  // something taken out it names that instead, and its button opens the builder, which says why, before any card
+  function renderOrderBar() {
+    const r = page === "menu" ? byId(selected) : null, { items, out } = orderParts(r), any = !!(items.length || out.length);
+    $("orderBar").hidden = !any;
+    document.body.classList.toggle("ordering", any);
+    $("orderBarCount").textContent = "Your order · " + plural(items.length, "item") + (out.length ? ", " + out.length + " taken out" : "");
+    $("orderBarItems").textContent = (out.length ? "Taken out: " : "") + (out.length ? out : items).map((i) => i.name).join(", ");
+    $("orderBarCard").textContent = out.length ? "Check it" : "Show staff";
+  }
+  $("orderBarCard").addEventListener("click", () => { const r = byId(selected); if (orderParts(r).out.length) openOrder(r); else openOrderCard(r); });
+  // the buttons on the page follow the order: each item's "Add to order", and the bar
   function syncOrderButtons(r) {
     const keys = new Set(orders[r.id] || []);
     document.querySelectorAll("#list .order-btn[data-order]").forEach((b) => {
@@ -2107,20 +2275,19 @@
       b.setAttribute("aria-pressed", on);
       b.textContent = on ? "✓ In order" : "Add to order";
     });
-    if (byId(selected) === r) document.querySelectorAll("#chips [data-order-open]").forEach((b) => { b.innerHTML = orderChipText(r); });
+    renderOrderBar();
   }
   const ORDER_INTRO = "Tick what you'd like, for one staff card with everything on it.";
   function renderOrder(r) {
-    const items = orderItems(r);
+    const { items, out: notes } = orderParts(r);
     const keys = new Set(items.map((i) => favKey(r, i)));
     const cfg = r.order || {};
     const first = (cfg.first || []).filter((s) => r.sections.includes(s));
     const secs = first.concat(r.sections.filter((s) => !first.includes(s)));
-    const notes = orderNotes[r.id] || [];
     // one short paragraph: only items with no gluten ingredients have a box to tick, and each section's Avoid items
     // fold under it saying they can't be added
     let html = "<p>" + esc(cfg.intro || ORDER_INTRO) + " The card ends with " + esc(possessive(r.name)) + " own cross-contact warning.</p>";
-    if (notes.length) html += '<div class="chg-note bad"><b>Taken out of your order:</b> ' + notes.map(esc).join("; ") + ".</div>";
+    if (notes.length) html += '<div class="chg-note bad"><b>Taken out of your order:</b> ' + notes.map((n) => esc(n.name + n.why)).join("; ") + ".</div>";
     for (const s of secs) {
       const ok = r.items.filter((i) => i.section === s && canOrder(i));
       const av = r.avoid.filter((a) => a.section === s);
@@ -2191,9 +2358,13 @@
     cb.checked = toggleOrder(orderFor, cb.dataset.key) === true;
     renderOrderFoot(orderFor);
   });
-  $("orderClear").addEventListener("click", () => { if (!orderFor) return; orders[orderFor.id] = []; saveOrders(); renderOrder(orderFor); syncOrderButtons(orderFor); });
+  $("orderClear").addEventListener("click", () => { if (!orderFor) return; setOrder(orderFor, []); renderOrder(orderFor); syncOrderButtons(orderFor); });
   $("orderCard").addEventListener("click", () => { if (orderFor) openOrderCard(orderFor); });
-  $("order").addEventListener("close", () => { if (orderFor) delete orderNotes[orderFor.id]; orderFor = null; });
+  $("order").addEventListener("close", () => { // what was taken out has been read: the saved order is what's left
+    if (orderFor && orderParts(orderFor).out.length) setOrder(orderFor, orderItems(orderFor).map((i) => favKey(orderFor, i)));
+    orderFor = null;
+    renderOrderBar();
+  });
   function toggleOrderButton(key) {
     const r = byId(key.split("|")[0]);
     if (!r) return;
@@ -2229,7 +2400,6 @@
     ["reqSend", "citySend"].forEach((id) => { $(id).textContent = has ? "Ask for it" : "Send…"; });
   }
   function openAddMenu() {
-    ["info", "picker"].forEach((id) => { if ($(id).open) $(id).close(); });
     showUploadState();
     renderRequests();
     $("upStatus").textContent = "";
@@ -2599,16 +2769,13 @@
   $("reportClose").addEventListener("click", () => $("report").close());
 
   // ---------- a link to one item (#restaurant/item) ----------
-  function showItem(rid, sl) {
-    const r = byId(rid);
-    if (!r) return;
-    select(rid);
+  // its restaurant's page is showing already (show()); the address is left as that page's
+  function openItem(r, sl) {
+    history.replaceState(history.state, "", "#" + r.id);
     const found = r.items.concat(r.avoid).find((x) => itemSlug(r, x) === sl);
     if (!found) { // renamed or gone since the link was made: open the restaurant with the closest matches searched for
       $("q").value = sl.split("--")[0].replace(/-/g, " ");
-      syncSearching();
-      renderStatus();
-      renderList();
+      render();
       toast("That item has changed, so here are the closest matches");
       return;
     }
@@ -2616,7 +2783,7 @@
     if (!inCourse(found)) { course = "all"; store.set(COURSE_KEY, course); } // a linked item in the other half still opens
     if (!r.items.includes(found)) avoidUser = true;
     render();
-    const row = [...document.querySelectorAll("#list .row, #avoid .row")].find((d) => d.dataset.slug === sl);
+    const row = menuRows().find((d) => d.dataset.slug === sl);
     if (!row) return;
     row.open = true;
     window.scrollTo({ top: Math.max(0, row.getBoundingClientRect().top + window.scrollY - topEl.offsetHeight - 12) });
@@ -2707,7 +2874,6 @@
       (skip.length ? "<h3>Not added (" + skip.length + ")</h3><ul class=\"chg-list\">" + skip.map((x) => li(x.label + " " + x.why + ".")).join("") + "</ul>" : "");
     $("favImportAdd").hidden = !add.size && !nNotes;
     $("favImportAdd").textContent = add.size === 1 ? "Add this to this phone" : add.size ? "Add these " + add.size + " to this phone" : "Add the notes to this phone";
-    ["picker", "info"].forEach((id) => { if ($(id).open) $(id).close(); });
     openDialog($("favImport"));
   }
   $("favImportAdd").addEventListener("click", () => {
@@ -2718,9 +2884,7 @@
     const nNotes = Object.keys(importing.notes || {}).length;
     Object.entries(importing.notes || {}).forEach(([k, t]) => setNote(k, t));
     importing = null;
-    $("favImport").close();
-    if (region === UK) filter = { kind: "fav" }; else cityFilter = "fav";
-    render();
+    goTo("saved");
     toast((n === 1 ? "Added 1 favourite" : n ? "Added " + n + " favourites" : "Added") + (nNotes ? " and " + nNotes + (nNotes === 1 ? " note" : " notes") : ""));
   });
   $("favImport").addEventListener("close", () => { importing = null; });
@@ -2736,9 +2900,9 @@
   // ---------- new app code without a restart ----------
   // When the app comes back to the screen it asks for a new service worker. A new release takes over at once (sw.js skips
   // waiting), and then the page reloads by itself if nothing is open, or offers to.
-  const idle = () => !document.querySelector("dialog[open]") && !document.querySelector("details.row[open]") && !$("q").value.trim();
+  const idle = () => !topSheet() && !document.querySelector("details.row[open]") && !searching();
   function reloadNow() {
-    try { sessionStorage.setItem("gf-scroll", String(window.scrollY)); } catch (e) { /* not kept */ }
+    keepView(); // the reload comes back to this page as it is
     location.reload();
   }
   function updateReady() {
@@ -2755,7 +2919,7 @@
   function toast(msg) {
     const t = $("toast");
     // an open sheet is drawn over the rest of the page and silences it, so the notice goes inside the sheet on top
-    const host = [...document.querySelectorAll("dialog[open]")].pop() || document.body;
+    const host = topSheet() || document.body;
     const moved = t.parentElement !== host;
     if (moved) host.appendChild(t);
     // the notice stays in the page and only its words change, which is what VoiceOver listens for (a notice that
@@ -2772,7 +2936,7 @@
   // when a sheet closes, the notice goes back to the page (or to the sheet still open under it)
   document.addEventListener("close", (e) => {
     const t = $("toast");
-    if (e.target === t.parentElement) ([...document.querySelectorAll("dialog[open]")].pop() || document.body).appendChild(t);
+    if (e.target === t.parentElement) (topSheet() || document.body).appendChild(t);
   }, true);
 
   // ---------- loading ----------
@@ -2787,15 +2951,15 @@
   const menusOf = (d) => (d.restaurants.every((r) => r.hash) ? d.restaurants.map((r) => r.id + ":" + r.hash).join(",")
     : JSON.stringify(d.restaurants.map(({ built, ...r }) => r)));
   // One check at a time: a second caller gets the one already running, and a tap on a button meanwhile still gets its answer
-  let loading = null, manual = false;
+  let loading = null, manual = false, loadFailed = false; // loadFailed: no menus at all, fetched or saved
   function load(asked) {
     if (asked) { checkForUpdate(); manual = true; }
     if (!loading) loading = loadNow().finally(() => { loading = null; manual = false; });
     return loading;
   }
-  // only the signal changed: the header line, Help and the how-old line say so, and an open row stays open
+  // only the signal changed: the header line, Settings and the how-old line say so, and an open row stays open
   function renderOffline() {
-    if (region !== UK) { if (city()) $("guideLine").textContent = cityLine(city()); } else if (data) renderHeader();
+    renderHeader();
     renderLastChecked();
     renderAge();
   }
@@ -2833,7 +2997,9 @@
         data = show;
         saveMenus(DATA_KEY, JSON.stringify(fresh));
       }
-      if (changed) render();
+      loadFailed = false;
+      if (waiting) settle(); // the address may be one of these menus
+      else if (changed) render();
       else if (wasOffline !== offlineNow) renderOffline();
       if (offline) {
         if (manual) toast("No connection. Showing the menus saved on this phone.");
@@ -2851,9 +3017,8 @@
         if (!offlineNow) { offlineNow = true; renderOffline(); }
         if (manual) toast("No connection. Showing the menus saved on this phone.");
       } else {
-        $("guideLine").textContent = "Couldn't load menus";
-        $("list").innerHTML = '<p class="empty">Couldn\'t load the menus. Check your signal, then try again.</p>' +
-          '<p class="empty-links"><button type="button" class="pill-btn" data-retry>Try again</button></p>';
+        loadFailed = true;
+        render();
       }
     } finally {
       btn.disabled = false;
@@ -2882,43 +3047,47 @@
 
   // ---------- events ----------
   // While searching, tips and notes step aside so results sit just under the search box, above the keyboard
-  const syncSearching = () => document.body.classList.toggle("searching", !!$("q").value.trim() || (region !== UK && (cityFilter !== "all" || nearSort)));
+  const syncSearching = () => {
+    document.body.classList.toggle("searching", searching() || (page === "city" && (cityFilter !== "all" || nearSort)));
+    renderViews(); // Home shows its results only while searching
+  };
   $("q").addEventListener("input", () => {
     avoidUser = null;
     syncSearching();
     window.scrollTo({ top: 0 });
-    if (region !== UK) renderCityList();
-    else if (data) { renderStatus(); renderList(); }
+    if (page === "city") renderCityList();
+    else if (page === "places") renderPlaces();
+    else if (data) renderMenu();
+  });
+  $("avoidNote").addEventListener("click", () => {
+    window.scrollTo({ top: Math.max(0, $("avoidWrap").getBoundingClientRect().top + window.scrollY - topEl.offsetHeight - 12) });
+    $("avoidWrap").querySelector("summary").focus({ preventScroll: true });
   });
   $("chips").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-kind]");
-    if (!b) return; // Open near me, Map, the card and the order chip have listeners of their own
+    if (!b) return; // Open near me, Map and the card have listeners of their own
     const { kind, value } = b.dataset;
-    if (region !== UK) {
-      cityFilter = kind === "section" ? value : kind;
-      if (kind === "all") nearSort = false; // All clears Open near me's distance order too: nothing else shows it's on
-      renderCity();
-      window.scrollTo({ top: 0 });
-      return;
-    }
-    if (!data) return;
-    if (kind === "restaurant") { select(value); return; }
-    // All clears the food or drinks choice too; Food or Drinks shows that half from its start
-    if (kind === "all" || kind === "course") { course = kind === "course" ? value : "all"; store.set(COURSE_KEY, course); }
-    filter = kind === "course" ? { kind: "all" } : value ? { kind, value } : { kind };
-    renderChips();
-    renderStatus();
-    renderList();
+    cityFilter = kind === "section" ? value : kind;
+    if (kind === "all") nearSort = false; // All clears Open near me's distance order too: nothing else shows it's on
+    renderCity();
     window.scrollTo({ top: 0 });
   });
-  function goElsewhere(to) {
-    const q = $("q").value;
-    if (to === UK) { selected = ALL; setRegion(UK); } else if (to === ALL) select(ALL); else setRegion(to);
-    $("q").value = q;
-    syncSearching();
-    if (region !== UK) renderCityList(); else { renderStatus(); renderList(); }
+  // a menu's own controls: All, Food or Drinks under the search box, and the Filter sheet's chips
+  function onMenuChip(e) {
+    const b = e.target.closest("button[data-kind]");
+    if (!b || !data) return;
+    const { kind, value } = b.dataset;
+    if (kind === "restaurant") { goTo(value); return; }
+    if (kind === "course") { course = value; store.set(COURSE_KEY, course); }
+    filter = kind === "course" ? { kind: "all" } : value ? { kind, value } : { kind }; // food or drinks shows that half from its start
+    renderMenu();
     window.scrollTo({ top: 0 });
   }
+  $("course").addEventListener("click", onMenuChip);
+  $("filterChips").addEventListener("click", onMenuChip);
+  $("filterBtn").addEventListener("click", () => openDialog($("filters")));
+  // the same search, on the menus (all of them) or in a city
+  const goElsewhere = (to) => goTo(to === UK ? ALL : to, { view: { q: $("q").value } });
   // The buttons that can sit anywhere on the page (in lists, sheets and notes), one listener for all of them: each
   // data attribute names what its button does, and the attribute's value is what it does it to.
   const ACTIONS = {
@@ -2932,19 +3101,22 @@
     placeOpen: (name) => openPlaceRow(name),
     nearUk: () => nearMe(),
     nearAuto: (v) => setNearAuto(v === "on", false),
-    gonear: (rid) => { $("near").close(); select(rid); },
-    chain: (rid) => select(rid), // a UK city's chain row: its menu, under Chains
-    mapMenu: (rid) => leaveMap(() => select(rid)),
-    mapPlace: (name, b) => leaveMap(() => { setRegion(b.dataset.city); openPlaceRow(name); }), // the whole list, so the row is there
+    gonear: (rid) => goTo(rid),
+    chain: (rid) => goTo(rid), // a UK city's chain row: its menu
+    mapMenu: (rid) => goTo(rid),
+    mapPlace: (name, b) => { goTo(b.dataset.city); openPlaceRow(name); }, // a pin, or a place's row on Home, Places and Saved
     say: (n) => { const p = phrases[cardLang]; if (p && p.card[n]) say(p.card[n].text, cardLang); },
-    gotorestReq: (rid) => { $("upload").close(); select(rid); },
-    gotocityReq: (cid) => { $("upload").close(); setRegion(cid); },
+    gotorestReq: (rid) => goTo(rid),
+    gotocityReq: (cid) => goTo(cid),
+    showall: () => { showEverything(); $("filterBtn").focus({ preventScroll: true }); }, // the line it was on has gone
+    unfav: (k) => { favs.delete(k); saveFavs(); render(); focusTitle(); },
+    sharepage: () => sharePage(),
     askcity: () => openAskCity(),
     elsewhere: (to) => goElsewhere(to),
     sharefavs: () => shareFavs(),
     checknow: () => load(true),
-    // the first load failed: try again from the page itself, saying so meanwhile; then start as a first visit does
-    retry: (v, b) => { b.disabled = true; $("guideLine").textContent = "Checking…"; load(true).then(firstChooser); },
+    // the first load failed: try again from the page itself
+    retry: (v, b) => { b.disabled = true; load(true).finally(() => { b.disabled = false; }); },
     shareItem: (ref) => { const { r, i } = itemByRef(ref); if (i) shareLink("Twoo's Treat Temple", i.name + " at " + r.name, itemUrl(r, i)); },
     wrong: (ref) => { const { r, i } = itemByRef(ref); if (i) reportItem(r, i); },
     wrongPlace: (name) => { const p = city() && city().places.find((x) => x.name === name); if (p) reportPlace(p); },
@@ -2975,22 +3147,19 @@
       if (on && !star) nm.insertAdjacentHTML("afterbegin", '<span class="star"><span aria-hidden="true">★</span><span class="vh">Favourite, </span></span>');
       if (!on && star) star.remove();
     });
+    if (page === "saved") renderHeader(); // its count
     toast(on ? "Saved to favourites" : "Removed from favourites");
   }
-  function openDialog(d) { if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", ""); }
-  const NOT_LOADED = "The menus haven't loaded yet. Check your signal and try again.";
-  $("pickBtn").addEventListener("click", () => { if (!data) { toast(NOT_LOADED); return; } renderPicker(); openDialog($("picker")); });
-  $("pickList").addEventListener("click", (e) => {
-    const b = e.target.closest(".pick-opt");
-    if (!b) return;
-    e.preventDefault();
-    $("picker").close();
-    if (b.dataset.region) setRegion(b.dataset.region);
-    else select(b.dataset.r);
-  });
-  $("picker").addEventListener("close", () => { welcomeNow = false; });
+  // The sheets, in the order they were opened: a staff card can be over the order it came from
+  let sheets = [];
+  function openDialog(d) {
+    sheets = sheets.filter((x) => x !== d && x.open).concat(d);
+    if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
+  }
+  const topSheet = () => sheets.filter((d) => d.open).pop();
+  function closeSheets() { for (let d = topSheet(); d; d = topSheet()) d.close(); }
   $("appVersion").textContent = "App version " + APP_VERSION + ".";
-  // ---------- What's new: each announced release's own notes (whatsnew.json), from Help or the notification ----------
+  // ---------- What's new: each announced release's own notes (whatsnew.json), from Settings or the notification ----------
   async function openWhatsNew() {
     $("whatsNewBody").innerHTML = '<p class="empty">Loading…</p>';
     if (!$("whatsNew").open) openDialog($("whatsNew"));
@@ -3024,27 +3193,18 @@
       else toast("Couldn't copy them.");
     }
   });
-  $("infoBtn").addEventListener("click", () => { renderLastChecked(); openDialog($("info")); });
-  ["picker", "info", "gfcard", "warnings", "staff", "changes", "report", "favImport", "order", "near", "mapPage", "whatsNew"].forEach((id) => $(id).addEventListener("click", (e) => { if (e.target === $(id)) $(id).close(); }));
+  ["filters", "gfcard", "warnings", "staff", "changes", "report", "favImport", "order", "near", "whatsNew"].forEach((id) => $(id).addEventListener("click", (e) => { if (e.target === $(id)) $(id).close(); }));
   ["staff", "gfcard"].forEach((id) => $(id).addEventListener("close", () => { if (!$("staff").open && !$("gfcard").open) letGo(); }));
   $("refreshBtn").addEventListener("click", () => load(true));
-  $("shareBtn").addEventListener("click", () => {
-    const r = region === UK && byId(selected);
-    const c = city();
-    const url = appUrl() + (c ? "#" + region : r ? "#" + r.id : "");
+  const APP_LINE = "Food and drinks with no gluten ingredients at restaurants and coffee shops";
+  $("shareBtn").addEventListener("click", () => shareLink("Twoo's Treat Temple", APP_LINE, appUrl()));
+  function sharePage() {
+    const r = byId(selected), c = city();
     const text = c ? (!c.places.length ? "Eating out in " + c.name + " for coeliacs" : "Places in " + c.name + " for coeliacs, " + (isUKCity(c) ? "found through coeliac guides and listings" : "from the coeliac society's list"))
-      : r ? "Food and drinks with no gluten ingredients at " + r.name : "Food and drinks with no gluten ingredients at restaurants and coffee shops";
-    shareLink("Twoo's Treat Temple", text, url);
-  });
+      : r ? "Food and drinks with no gluten ingredients at " + r.name : APP_LINE;
+    shareLink("Twoo's Treat Temple", text, appUrl() + "#" + (c ? region : selected));
+  }
   const hashText = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return ""; } };
-  window.addEventListener("hashchange", () => {
-    const h = hashText();
-    if (h.startsWith("favs=")) { importCode = h.slice(5); history.replaceState(null, "", location.pathname); maybeImport(); return; }
-    if (h.startsWith("request=")) { history.replaceState(null, "", location.pathname); openRequestFrom(h.slice(8)); return; }
-    const [id, item] = h.split("/");
-    if (cities[id]) { if (id !== region) setRegion(id); }
-    else if (data && id && byId(id)) { if (item) showItem(id, item); else if (id !== selected || region !== UK) select(id); }
-  });
 
   // Reserve space for the floating header at its full (expanded) height.
   const topEl = document.querySelector(".top");
@@ -3055,12 +3215,14 @@
     const h = topEl.offsetHeight, tall = h > window.innerHeight / 2;
     topEl.classList.toggle("unpinned", tall);
     document.documentElement.style.setProperty("--top-h", h + "px");
+    const wide = window.matchMedia("(min-width: 1000px)").matches; // the tabs are down the side, so nothing to clear below
+    document.documentElement.style.setProperty("--tabs-h", (wide ? 0 : $("tabs").offsetHeight) + "px");
     document.documentElement.style.setProperty("--scroll-pad", tall ? "0px" : h + "px");
   };
   window.addEventListener("resize", reserve);
   if (window.ResizeObserver) new ResizeObserver(reserve).observe(topEl);
   reserve();
-  // Hide the filter rows while scrolling down the list; bring them back on scrolling up.
+  // Hide the row of controls while scrolling down the list; bring it back on scrolling up.
   let lastY = window.scrollY;
   let ticking = false;
   window.addEventListener("scroll", () => {
@@ -3159,7 +3321,7 @@
     document.addEventListener("visibilitychange", () => { if (!document.hidden) clearBadge(); });
   }
 
-  // Ask the phone not to clear this site's storage under space pressure, and say in Help whether that worked.
+  // Ask the phone not to clear this site's storage under space pressure, and say in Settings whether that worked.
   async function setUpStorage() {
     const el = $("storageState");
     if (!(navigator.storage && navigator.storage.persist && navigator.storage.persisted)) { el.hidden = true; return; }
@@ -3183,41 +3345,24 @@
   // "?whatsnew": the "Update N is live!" notification (a query, not a #, which the last release would read as a page)
   const wantNews = /(^|[?&])whatsnew(=|&|$)/.test(location.search.slice(1));
   if (wantNews) history.replaceState(null, "", location.pathname + location.hash); // a reload shouldn't open it again
-  const [hashRid, hashItem] = hashId.split("/");
   const saved = store.get(DATA_KEY);
   if (saved) {
     try { raw = JSON.parse(saved); data = shown(raw); } catch (e) { raw = data = null; }
   }
   if (data) { setLooked(data.restaurants, true); noteNewRestaurants(data.restaurants); } // the menus saved on this phone are the ones you last saw
-  // a link to a restaurant opens the UK menus; any other link (#berlin) is taken as a city until cities.json says otherwise
-  if (hashRid) region = data && byId(hashRid) ? UK : hashRid;
-  selected = (region === UK && hashRid) || store.get(SEL_KEY) || ALL;
-  render();
+  // back where you were after a reload (its entry keeps the page as it was); otherwise the page the address names, or Home
+  const entry = history.state || {};
+  at = Number.isInteger(entry.depth) ? entry.depth : 0;
+  history.replaceState({ depth: at, view: entry.view }, "");
+  show(hashId, entry.view);
   if (requestCode) openRequestFrom(requestCode); // a place asked for on another phone, passed on by link
   if (wantNews) openWhatsNew();
-  let itemPending = hashItem || "";
-  if (itemPending && data && byId(hashRid)) { showItem(hashRid, itemPending); itemPending = ""; }
-  try { // back where you were after the app reloaded itself for new code
-    const y = sessionStorage.getItem("gf-scroll");
-    if (y !== null) { sessionStorage.removeItem("gf-scroll"); window.scrollTo(0, +y); }
-  } catch (e) { /* not kept */ }
-  const fromFavLink = !!importCode;
-  // (also after Try again, when the first load failed)
-  function firstChooser() {
-    if (data && region === UK && !hashId && !fromFavLink && !requestCode && !wantNews && !store.get(SEL_KEY)) { // not over a request link's form or What's new
-      if (data.restaurants.length === 1) select(data.restaurants[0].id);
-      else { renderPicker(); openDialog($("picker")); }
-    }
-  }
   loadPhrases();
   loadCities();
   load(false).then(() => {
-    // first visit: one restaurant opens directly; several, the picker opens so you start somewhere specific
-    if (data && region === UK && hashRid && byId(hashRid)) { store.set(SEL_KEY, hashRid); store.set(LAST_KEY, hashRid); }
-    if (data && itemPending && byId(hashRid)) { showItem(hashRid, itemPending); itemPending = ""; }
     importReady.data = true;
+    settle();
     maybeImport();
-    firstChooser();
     autoNear(false); // the look around, if it's been switched on
     if (data && osmChains().length) loadBranches(); // quietly, so the map and Near me have it without signal later
   });
@@ -3225,7 +3370,7 @@
     if (document.visibilityState !== "visible") return;
     if ($("staff").open || $("gfcard").open) keepAwake();
     checkForUpdate();
-    // a look that fully succeeded within the last minute isn't repeated (Help's button always looks)
+    // a look that fully succeeded within the last minute isn't repeated (the button in Settings always looks)
     if (!offlineNow && Math.abs(Date.now() - new Date(store.get(CHECKED_KEY) || 0)) < 60000) autoNear(false);
     else load(false).then(() => autoNear(false));
     renderTzOffer();
