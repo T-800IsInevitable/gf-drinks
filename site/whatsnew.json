@@ -1,5 +1,16 @@
 [
   {
+    "version": 52,
+    "date": "2026-12-15",
+    "title": "Usual orders, one tap from a staff card",
+    "items": [
+      "Build an order, give it a name and save it. It's then on Home, with a Show staff button.",
+      "You can choose the milk for each drink in an order, and the staff card asks for it by name.",
+      "If something in a usual order moves to the Avoid list, leaves the guide or is no longer listed with your milk, its card is held back and you're told which item.",
+      "A single item's staff card quotes the restaurant's own cross-contact warning, as an order's does, where its guide has one."
+    ]
+  },
+  {
     "version": 51,
     "date": "2026-12-15",
     "title": "A new look, with tabs for Home, Places, Map and Saved",
