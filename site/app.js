@@ -3143,6 +3143,8 @@
     toast("Deleted that visit");
   });
   $("diaryAdd").addEventListener("click", () => openDiary(null));
+  $("diaryCancel").addEventListener("click", () => $("diary").close());
+  $("diary").querySelector("form").addEventListener("submit", (e) => e.preventDefault()); // return in a box would close the sheet and lose the visit
   // The backup is a file the owner keeps: the share sheet where the phone offers it, else a download
   async function backupDiary() {
     if (!diary.length) { toast("Nothing to back up yet"); return; }

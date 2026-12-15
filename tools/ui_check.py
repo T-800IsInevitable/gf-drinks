@@ -2184,8 +2184,17 @@ def check_diary_and_trip_pack(env):
     page.locator("#diarySave").click()
     if "say where" not in toast_text(page) or not page.locator("#diary").evaluate("(d) => d.open"):
         problems.append(f"diary: a visit with no place should be refused where it is: {toast_text(page)!r}")
-    page.fill("#diaryDate", "2999-01-01")
+    # return in a box must never close the sheet and lose what was typed
     page.fill("#diaryPlace", first)
+    page.fill("#diaryNote", secret)
+    for box in ("#diaryPlace", "#diaryDate"):
+        page.locator(box).press("Enter")
+        page.wait_for_timeout(150)
+        if not page.locator("#diary").evaluate("(d) => d.open"):
+            problems.append(f"diary: return in {box} closed the sheet and lost the visit")
+            page.locator("#diaryAdd").click()
+            page.fill("#diaryPlace", first)
+    page.fill("#diaryDate", "2999-01-01")
     page.locator("#diarySave").click()
     if "hasn't come yet" not in toast_text(page):
         problems.append(f"diary: a date in the future should be refused: {toast_text(page)!r}")
@@ -2366,6 +2375,15 @@ def check_diary_and_trip_pack(env):
         problems.append("trip pack: a city opened from its pack should offer to remove it")
     if "trip pack, kept" not in page.locator("#cityStale").inner_text() or page.locator("#cityStale").is_hidden():
         problems.append("trip pack: a city opened from its pack should say it is a kept copy, no longer on the list")
+    page.locator(SEARCH_BOX).fill("a")
+    page.wait_for_timeout(400)
+    if not page.locator("#cityStale").is_visible():
+        problems.append("trip pack: the kept-copy warning should stay while searching")
+    page.locator(SEARCH_BOX).fill("")
+    page.locator(CHIPS["section"]).first.click()
+    page.wait_for_timeout(300)
+    if not page.locator("#cityStale").is_visible():
+        problems.append("trip pack: the kept-copy warning should stay with a section chosen")
     open_places(page, "intl")
     if places_row(page, abroad).count():
         problems.append("trip pack: a city the live list has lost should not be listed under Places")

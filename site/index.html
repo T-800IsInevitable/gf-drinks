@@ -189,7 +189,7 @@
   <!-- What a search found, said once for VoiceOver. Outside every view, so it's never hidden with one of them -->
   <p id="resultCount" class="vh" role="status"></p>
   <div id="cityView" class="view" hidden>
-    <div id="cityStale" class="stale hide-searching" hidden></div>
+    <div id="cityStale" class="stale" hidden></div>
     <!-- One line on the first screen; how the tags work and the tips fold out, so the places start near the top -->
     <!-- after the city's first visit it folds into this one line, like a restaurant's tips -->
     <button type="button" id="cityStrip" class="strip hide-searching" hidden>
@@ -443,7 +443,7 @@
   <form method="dialog" class="sheet">
     <div class="sheet-head">
       <h2 id="diaryTitle">Add a visit</h2>
-      <button class="link-btn" value="close">Cancel</button>
+      <button type="button" id="diaryCancel" class="link-btn">Cancel</button>
     </div>
     <label class="field">Date<input id="diaryDate" type="date"></label>
     <label class="field">Place<input id="diaryPlace" type="text" maxlength="80" autocomplete="off" list="diaryPlaces" placeholder="A restaurant, shop or café"></label>
