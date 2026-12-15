@@ -2,7 +2,7 @@
   "use strict";
   // The release. tools/check.py holds it equal to the service worker's cache number (site/sw.js), and the pull request
   // check makes sure it goes up whenever the app's code changes, so phones notice the new code.
-  const APP_VERSION = 52;
+  const APP_VERSION = 53;
   document.documentElement.dataset.version = APP_VERSION;
   // Inside another site's page (there's no server, so no header can refuse that), the app shows nothing but a line
   // saying to open it directly: nothing here should be tapped through someone else's page.
@@ -96,6 +96,7 @@
   let cityFilter = "all";        // "all" | "open" | "fav" | section name
   let nearSort = false;          // city places sorted by distance from here
   let here = null;               // { lat, lon } from the phone, once asked
+  let crave = "";                // What can I have?: the craving on its page (#can/hot), "" before one is chosen
   const city = () => cities[region];
   let offlineNow = false;        // showing the copy saved on the phone because there's no signal
   // When the app last reached the menus, shown in Settings beside "Check for new menus" and, offline, on the header line
@@ -162,6 +163,7 @@
   // ---------- helpers ----------
   const byId = (id) => data && data.restaurants.find((r) => r.id === id);
   const { norm, itemKey: favKey, canOrder, optName, choices, keepItem, checkItems } = self.gfOrder; // site/order.js
+  const { CRAVINGS, OTHER, groups: canGroups, unmapped: canUnmapped } = self.gfCan; // site/can.js
   // the phone's own date, not UTC's: in summer the UK is an hour ahead
   const today = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const isStale = (r) => !!(r.guide && r.guide.validUntil && r.guide.validUntil < today());
@@ -490,7 +492,7 @@
     if (n >= 0 && el.children[n]) el.children[n].focus({ preventScroll: true });
   }
   // Which parts of the page show, and the header: one heading, a line under it, and the controls this page has
-  const TITLES = { home: "Treat Temple", places: "Places", map: "Map", saved: "Saved", settings: "Settings" };
+  const TITLES = { home: "Treat Temple", places: "Places", map: "Map", saved: "Saved", settings: "Settings", can: "What can I have?" };
   const TABS = ["home", "places", "map", "saved"];
   const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
   function renderHeader() {
@@ -503,6 +505,7 @@
     const notYet = loadFailed ? "Couldn't load menus" : "Loading…";
     $("guideLine").textContent = page === "home" ? new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + offlineTag()
       : page === "places" ? (data ? [plural(data.restaurants.length, "chain"), Object.keys(cities).length ? plural(Object.keys(cities).length, "city", "cities") : ""].filter(Boolean).join(" · ") + offlineTag() : notYet)
+      : page === "can" ? (data ? "Dishes with no gluten ingredients, across the chains" + offlineTag() : notYet)
       : page === "saved" ? (usuals.length ? plural(usuals.length, "usual order") + " · " : "") + plural(favs.size, "favourite") + " · " + plural(Object.keys(notes).length, "note") + offlineTag()
       : r ? (guideLine(r) || r.covers) + offlineTag()
       : page === "menu" ? (data ? plural(data.restaurants.length, "restaurant") + offlineTag() : notYet)
@@ -510,14 +513,14 @@
     $("guideLine").hidden = !$("guideLine").textContent;
     $("backBtn").hidden = TABS.includes(page);
     $("infoBtn").hidden = page !== "home";
-    $("searchBox").hidden = ["map", "saved", "settings"].includes(page);
+    $("searchBox").hidden = ["map", "saved", "settings", "can"].includes(page);
     $("q").placeholder = r || c ? "Search " + title : page === "places" ? "Search places" : page === "menu" ? "Search all restaurants" : "Search menus and places";
     $("region").hidden = page !== "places" || !Object.keys(cities).length;
     $("filterBtn").hidden = page !== "menu";
     if (page !== "menu") $("course").hidden = true; // shown by renderFilters
     $("tools").hidden = $("region").hidden && $("filterBtn").hidden;
     if (page !== "city") $("chips").hidden = true; // a city's own filters (renderCity)
-    const tab = TABS.includes(page) ? page : page === "settings" ? "home" : "places";
+    const tab = TABS.includes(page) ? page : page === "settings" || page === "can" ? "home" : "places";
     document.querySelectorAll("#tabs a").forEach((a) => { if (a.dataset.tab === tab) a.setAttribute("aria-current", page === tab ? "page" : "true"); else a.removeAttribute("aria-current"); });
   }
   function renderViews() {
@@ -529,6 +532,7 @@
     // the menus' rows: a menu page, Saved (the favourites) and Home's search results
     $("ukView").hidden = !data || !(page === "menu" || page === "saved" || (page === "home" && searching()));
     $("savedView").hidden = page !== "saved";
+    $("canView").hidden = page !== "can" || !data;
     $("cityView").hidden = page !== "city" || (loadFailed && !city());
     $("mapPage").hidden = page !== "map";
     $("info").hidden = page !== "settings";
@@ -1136,9 +1140,37 @@
     if (!welcomeNow && !store.get(SEL_KEY) && !store.get(WELCOME_KEY)) { welcomeNow = true; store.set(WELCOME_KEY, "1"); }
     $("pickWelcome").hidden = !welcomeNow;
     renderHomeNear();
+    $("canHome").innerHTML = data ? CRAVINGS.map(([c, label]) => '<a class="can-btn" href="#can/' + c + '">' + esc(label) + "</a>").join("") : "";
+    $("canPart").hidden = !data;
     $("recent").innerHTML = recents().map((id) => (data && byId(id) ? chainRow(byId(id)) : cities[id] ? cityRow(id) : "")).join("");
     $("recentPart").hidden = !$("recent").innerHTML;
   }
+  // What can I have?: the dishes for a craving across every chain, nearest first when the phone knows where it is, each chain
+  // folded to a row of its own with the first (nearest) open. A dish opens in its own menu, where the cross-contact warning
+  // and Show staff are, so this page is only a way in: it lists dishes with no gluten ingredients (or that need a change,
+  // tagged so), and says that the Avoid list isn't part of it.
+  let canFor = null; // the craving the list on screen is for
+  function renderCan() {
+    $("canChips").innerHTML = CRAVINGS.concat([OTHER]).map(([c, label]) => '<button type="button" data-can="' + c + '" aria-pressed="' + (c === crave) + '">' + esc(label) + "</button>").join("");
+    const near = osmChains().length && nearAnswer(), km = new Map(near ? near.rows.map((x) => [x.rid, x.km]) : []);
+    const rs = data.restaurants, closest = rs.filter((r) => km.has(r.id)).sort((a, b) => km.get(a.id) - km.get(b.id));
+    const gs = canGroups(closest.concat(chooserOrder(rs.filter((r) => !km.has(r.id)))), crave, kindOf);
+    const label = (CRAVINGS.concat([OTHER]).find((c) => c[0] === crave) || [])[1];
+    const old = canUnmapped(rs);
+    const dish = (r, i) => { const [cls, text] = tagFor(r, i); return '<a class="row can-dish" href="#' + esc(itemRef(r, i)) + '"><span class="nm">' + esc(i.name) +
+      "<small>" + esc(shortSection(i.section)) + (i.order === "modify" && i.note ? " · " + esc(i.note) : "") + '</small><span class="tag ' + cls + '">' + esc(text) + "</span></span>" + chev + "</a>"; };
+    const open = canFor === crave ? [...$("canList").querySelectorAll("details[open]")].map((d) => d.dataset.id) : null;
+    canFor = crave;
+    $("canList").innerHTML = !crave ? '<p class="empty">Choose what you fancy above.</p>'
+      : gs.length ? gs.map((g, n) => '<details class="can-chain" data-id="' + esc(g.r.id) + '"' + ((open ? open.includes(g.r.id) : n === 0) ? " open" : "") + '><summary class="pick-opt">' + logoHtml(g.r.name, g.r.logo) + '<span class="po-main"><b>' + esc(g.r.name) +
+          "</b><span>" + esc([km.has(g.r.id) ? metres(km.get(g.r.id)) : "", plural(g.items.length, "dish", "dishes")].filter(Boolean).join(" · ")) + "</span></span>" +
+          (isStale(g.r) ? '<span class="tag t-swap">Out of date</span>' : "") + chev + '</summary><div class="card">' + g.items.map((i) => dish(g.r, i)).join("") + "</div></details>").join("")
+      : '<p class="empty">Nothing for "' + esc(label) + '" in the menus on this phone.</p>';
+    $("canNote").textContent = !crave ? "" : "Only dishes with no gluten ingredients, or that need a change (tagged), are listed. Anything on a restaurant's Avoid list is left out. Open a dish for its restaurant's warnings, and tell staff when you order." +
+      (near ? "" : " Near me on Home puts the closest first.") + (old.length ? " " + old.map((r) => r.name).join(", ") + (old.length === 1 ? " is" : " are") + " from before this page, so " + (old.length === 1 ? "it shows" : "they show") + " once the phone checks for new menus." : "");
+    $("canNote").hidden = !crave;
+  }
+  $("canChips").addEventListener("click", (e) => { const b = e.target.closest("[data-can]"); if (b) goTo("can/" + b.dataset.can, { replace: true }); });
   // Saved: the favourites are the menus' own rows (renderList); under them, saved places in cities and every note
   function renderSaved() {
     const inCities = (k) => { const [head, ...name] = k.split("|"), c = head.startsWith("city:") && cities[head.slice(5)]; return c ? [head.slice(5), c.places.find((p) => p.name === name.join("|"))] : []; };
@@ -1211,6 +1243,7 @@
     else if (page === "settings") renderLastChecked();
     else if (page === "city") renderCity();
     else if (page === "saved" && data) renderSaved();
+    else if (page === "can" && data) renderCan();
     if (!data || !["home", "menu", "saved"].includes(page)) return;
     renderBanners();
     renderWarnCount();
@@ -1250,6 +1283,7 @@
     page = !id ? "home" : Object.keys(TITLES).includes(id) ? id : rid ? "menu" : "city"; // any other word is a city until settle() says not
     region = page === "city" ? id : UK;
     selected = rid || ALL;
+    crave = page === "can" && CRAVINGS.concat([OTHER]).some((c) => c[0] === item) ? item : "";
     waiting = page === "city" && !city();
     if (page === "menu") {
       store.set(REGION_KEY, UK);

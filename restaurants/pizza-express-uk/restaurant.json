@@ -27,5 +27,44 @@
     "An asterisk in the guide means an ingredient is made where gluten is present; those items are on the Avoid list here.",
     "Create Your Own and Duo Romana: the guide says it can't guarantee any allergen or dietary requirements for them."
   ],
-  "courses": {"drinks": ["Piccolo Drinks", "Cocktails", "Gin", "Champagne & Prosecco", "White Wine", "Red Wine", "Rosé Wine", "Sparkles & Juices", "Soft Drinks", "Spirits & Liqueurs", "Beer & Cider", "Coffee & Tea", "Ingredients - Drinks", "Breakfast drinks"], "food": ["Appetisers, Dough Balls & Starters", "Sides", "Salads", "Al Forno", "Pizza (Classic, Romana & Large Classic)", "Vegan Pizza (Classic, Romana & Large Classic)", "Vegan Pizza (Leggera)", "Leggera Pizza", "Heritage Pizza", "Desserts, Gelato & Sorbet", "Dolcetti (Not Including Drinks)", "Piccolo Starters", "Piccolo Pizza", "Piccolo Salad", "Piccolo Pasta", "Piccolo Desserts", "Ingredients", "Breakfast Eggs", "Cooked Breakfast", "Breakfast pancakes & Pastries", "Breakfast pizzas", "Breakfast piccolo Menu", "Breakfast ingredients"], "items": {"Dolcetti (Not Including Drinks)|Caffè Reale": "drink"}}
+  "courses": {"drinks": ["Piccolo Drinks", "Cocktails", "Gin", "Champagne & Prosecco", "White Wine", "Red Wine", "Rosé Wine", "Sparkles & Juices", "Soft Drinks", "Spirits & Liqueurs", "Beer & Cider", "Coffee & Tea", "Ingredients - Drinks", "Breakfast drinks"], "food": ["Appetisers, Dough Balls & Starters", "Sides", "Salads", "Al Forno", "Pizza (Classic, Romana & Large Classic)", "Vegan Pizza (Classic, Romana & Large Classic)", "Vegan Pizza (Leggera)", "Leggera Pizza", "Heritage Pizza", "Desserts, Gelato & Sorbet", "Dolcetti (Not Including Drinks)", "Piccolo Starters", "Piccolo Pizza", "Piccolo Salad", "Piccolo Pasta", "Piccolo Desserts", "Ingredients", "Breakfast Eggs", "Cooked Breakfast", "Breakfast pancakes & Pastries", "Breakfast pizzas", "Breakfast piccolo Menu", "Breakfast ingredients"], "items": {"Dolcetti (Not Including Drinks)|Caffè Reale": "drink"}},
+  "cravings": {
+    "sections": {
+      "Appetisers, Dough Balls & Starters": "snack",
+      "Sides": "snack",
+      "Salads": "meal",
+      "Al Forno": "meal",
+      "Pizza (Classic, Romana & Large Classic)": "meal",
+      "Vegan Pizza (Classic, Romana & Large Classic)": "meal",
+      "Heritage Pizza": "meal",
+      "Desserts, Gelato & Sorbet": "sweet",
+      "Dolcetti (Not Including Drinks)": {"food": "sweet", "drink": "hot"},
+      "Piccolo Starters": "snack",
+      "Piccolo Pizza": "meal",
+      "Piccolo Pasta": "meal",
+      "Piccolo Drinks": "cold",
+      "Piccolo Desserts": "sweet",
+      "Cocktails": "other",
+      "Gin": "other",
+      "Champagne & Prosecco": "other",
+      "White Wine": "other",
+      "Red Wine": "other",
+      "Rosé Wine": "other",
+      "Sparkles & Juices": "cold",
+      "Soft Drinks": "cold",
+      "Spirits & Liqueurs": "other",
+      "Beer & Cider": "other",
+      "Coffee & Tea": "drink",
+      "Cooked Breakfast": "breakfast",
+      "Breakfast pancakes & Pastries": "breakfast",
+      "Breakfast pizzas": "breakfast",
+      "Breakfast piccolo Menu": "breakfast",
+      "Breakfast drinks": "drink"
+    },
+    "items": {
+      "Piccolo Drinks|Bambinoccino": "hot",
+      "Breakfast drinks|Bloody Mary": "other",
+      "Breakfast drinks|Mimosa": "other"
+    }
+  }
 }

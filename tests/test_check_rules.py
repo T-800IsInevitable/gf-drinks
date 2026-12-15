@@ -33,10 +33,14 @@ def menu(**changes):
     return m
 
 
-def menu_errors(m, courses=True):
+def menu_errors(m, courses=True, cravings=True):
     if courses:  # the build gives every row food or drink (build.set_courses); these rules are about other things
         for r in m.get("items", []) + m.get("avoid", []):
             r.setdefault("course", "food")
+    if cravings:  # and every dish to order its cravings (tools/cravings.py)
+        for r in m.get("items", []):
+            if not r.get("role") and not r.get("addon"):
+                r.setdefault("cravings", ["hot"])
     with tempfile.TemporaryDirectory() as tmp:
         site = Path(tmp)
         (site / "data" / "r").mkdir(parents=True)
@@ -55,6 +59,13 @@ class MenuRules(unittest.TestCase):
         errors = menu_errors(menu(), courses=False)
         self.assertEqual(len(errors), 2, errors)
         self.assertTrue(all("neither food nor a drink" in e for e in errors))
+
+    def test_every_dish_to_order_has_cravings_from_the_known_list_and_nothing_else_has(self):
+        self.assertTrue(any("cravings" in e for e in menu_errors(menu(), cravings=False)))
+        self.assertTrue(any("cravings" in e for e in menu_errors(menu(items=[{"name": "Latte", "section": "Drinks", "order": "asis", "cravings": ["warm"]}]))))
+        self.assertTrue(any("cravings" in e for e in menu_errors(menu(avoid=[{"name": "Carrot Cake", "section": "Food", "gluten": ["WHEAT"], "cravings": ["sweet"]}]))))
+        part = {"name": "Bun", "section": "Drinks", "order": "asis", "role": "part", "cravings": ["meal"]}
+        self.assertTrue(any("cravings" in e for e in menu_errors(menu(items=[part]))))
 
     def test_a_guide_with_no_readable_end_date_fails(self):
         for bad in (None, "", "27 October 2026", "2026-02-30", "0000-00-00"):

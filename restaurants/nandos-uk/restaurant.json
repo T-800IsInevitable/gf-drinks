@@ -29,5 +29,34 @@
     "Nando's says it handles many allergens in its kitchens and can't guarantee any dish is allergen free.",
     "The dish pages list allergens by recipe. They don't say how food is cooked, such as shared grills or fryers."
   ],
-  "courses": {"drinks": ["Drinks"], "food": ["Extras & Garnish", "Sides, Extras & Garnish", "Spices & Sauces", "Chicken", "Sides", "Starters", "Nandinos", "Desserts", "Salads & Bowls", "Sweet Treats", "The Classics", "Burgers, Pittas, Wraps", "Eggs", "Breakfast Rolls", "The Works"], "addons": ["Extras & Garnish", "Spices & Sauces"], "items": {"Nandinos|Kids Pip Organic": "drink", "Nandinos|Semi-skimmed Milk": "drink"}}
+  "courses": {"drinks": ["Drinks"], "food": ["Extras & Garnish", "Sides, Extras & Garnish", "Spices & Sauces", "Chicken", "Sides", "Starters", "Nandinos", "Desserts", "Salads & Bowls", "Sweet Treats", "The Classics", "Burgers, Pittas, Wraps", "Eggs", "Breakfast Rolls", "The Works"], "addons": ["Extras & Garnish", "Spices & Sauces"], "items": {"Nandinos|Kids Pip Organic": "drink", "Nandinos|Semi-skimmed Milk": "drink"}},
+  "cravings": {
+    "sections": {
+      "Chicken": "meal",
+      "Salads & Bowls": "meal",
+      "Sides": "snack",
+      "Starters": "snack",
+      "Sides, Extras & Garnish": "snack",
+      "Desserts": "sweet",
+      "Drinks": "drink",
+      "Nandinos": {"food": "meal", "drink": "cold"}
+    },
+    "items": {
+      "Drinks|Bombay Sapphire Gin & Tonic Can": "other",
+      "Drinks|Frozen Cocktails": "other",
+      "Drinks|Mimosa": "other",
+      "Drinks|Portuguese Sparkling": "other",
+      "Drinks|Sxollie Cider": "other",
+      "Drinks|Pickle House Bloody": "other",
+      "Drinks|Wines": "other",
+      "Nandinos|Bottomless Soft Swirl": "sweet",
+      "Nandinos|Cucumber Sticks": "snack",
+      "Nandinos|Nandino Chips": "snack",
+      "Nandinos|Corn on the Cob": "snack",
+      "Nandinos|Nandino Spicy Rice": "snack",
+      "Drinks|Bottomless Rubro": "cold",
+      "Drinks|Soft Drinks": "cold",
+      "Drinks|Karma Drinks Gingerella": "cold"
+    }
+  }
 }

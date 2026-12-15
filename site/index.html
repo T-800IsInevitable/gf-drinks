@@ -94,6 +94,10 @@
       <div id="homeNear" class="pick-list"></div>
       <p><button type="button" id="nearBtn" class="pill" data-near-uk>Near me</button></p>
     </section>
+    <section id="canPart" class="home-part hide-searching" aria-labelledby="canHead" hidden>
+      <h2 id="canHead" class="group-h">What can I have?</h2>
+      <div id="canHome" class="can-grid"></div>
+    </section>
     <section id="recentPart" class="home-part hide-searching" aria-labelledby="recentHead" hidden>
       <h2 id="recentHead" class="group-h">Recent places</h2>
       <div id="recent" class="pick-list"></div>
@@ -139,6 +143,12 @@
   </details>
   <!-- Where else to look, when nothing with no gluten ingredients matched: under the Avoid matches, which come first -->
   <div id="listExtras" class="empty-links" hidden></div>
+  </div>
+  <!-- What can I have?: a craving's dishes across the chains (renderCan) -->
+  <div id="canView" class="view" hidden>
+    <div id="canChips" class="chips wrap" role="group" aria-label="What you fancy"></div>
+    <p id="canNote" class="pick-note" hidden></p>
+    <div id="canList" class="pick-list"></div>
   </div>
   <div id="savedView" class="view" hidden>
     <section id="savedPlacesPart" class="home-part" aria-labelledby="savedPlacesHead" hidden>
@@ -534,6 +544,7 @@
 <div id="toast" class="toast" role="status"></div>
 <script src="compare.js"></script>
 <script src="order.js"></script>
+<script src="can.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

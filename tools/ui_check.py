@@ -2035,6 +2035,129 @@ def check_usual_orders(env):
     return problems
 
 
+def check_what_can_i_have(env):
+    """What can I have?: Home offers six cravings, each a page of the dishes for it across every chain. Only dishes to order
+    (never the Avoid list, a part of a dish, an add-on or an ingredient), each opening in its own menu; a menu saved before
+    the page existed is named, and a craving nothing matches says so. Counts are checked against the built menus."""
+    base, browser, ids = env.base, env.browser, env.ids
+    problems = []
+    orders = ("asis", "any", "except", "swap", "modify")
+
+    def expected(c):
+        out = {}
+        for rid in ids:
+            n = sum(1 for i in menu_of(rid)["items"] if not i.get("role") and not i.get("addon") and c in (i.get("cravings") or []) and i["order"] in orders)
+            if n:
+                out[rid] = n
+        return out
+
+    chains = "() => [...document.querySelectorAll('.can-chain')].map((d) => [d.dataset.id, d.querySelectorAll('.can-dish').length, d.open])"
+    ctx, page, errors = visit(browser, base, wait="#canHome a")
+    homes = page.evaluate("() => [...document.querySelectorAll('#canHome a')].map((a) => [a.getAttribute('href'), Math.round(a.getBoundingClientRect().height)])")
+    if [h for h, _ in homes] != [f"#can/{c}" for c in ("hot", "cold", "breakfast", "sweet", "meal", "snack")]:
+        problems.append(f"what can I have: Home offers {homes}")
+    if any(h < 44 for _, h in homes):
+        problems.append(f"what can I have: a button on Home is under 44px tall: {homes}")
+    # one tap from Home, and the whole page agrees with the built menus
+    page.locator('#canHome a[href="#can/hot"]').click()
+    page.wait_for_selector(".can-chain")
+    got = page.evaluate(chains)
+    if dict((r, n) for r, n, _ in got) != expected("hot"):
+        problems.append(f"what can I have: hot drinks per chain are {got}, the menus say {expected('hot')}")
+    if [o for _, _, o in got] != [True] + [False] * (len(got) - 1):
+        problems.append(f"what can I have: only the first chain should start open: {got}")
+    if page.evaluate("[document.body.dataset.page, location.hash, document.querySelector('#pickName').textContent]") != ["can", "#can/hot", "What can I have?"]:
+        problems.append("what can I have: the page isn't named or addressed as expected")
+    if page.locator("#searchBox").is_visible() or page.locator("#filterBtn").is_visible():
+        problems.append("what can I have: the page shows a search box or Filter, which do nothing here")
+    note = norm_ws(page.locator("#canNote").inner_text())
+    if "Avoid list" not in note or "gluten free" in note.lower() or "certified" in note.lower():
+        problems.append(f"what can I have: the note should say the Avoid list is left out, and make no claim of its own: {note!r}")
+    # a chip changes the craving in place: one Back still leaves the page
+    depth = page.evaluate("history.length")
+    page.locator('#canChips [data-can="sweet"]').click()
+    page.wait_for_timeout(300)
+    if page.evaluate("[history.length, location.hash]") != [depth, "#can/sweet"]:
+        problems.append(f"what can I have: a chip should replace the address, not add one: {page.evaluate('[history.length, location.hash]')}")
+    if dict((r, n) for r, n, _ in page.evaluate(chains)) != expected("sweet"):
+        problems.append("what can I have: something sweet doesn't match the menus")
+    if page.locator("#canChips [aria-pressed='true']").count() != 1:
+        problems.append("what can I have: exactly one chip should be pressed")
+    # no dish is ever a way round the menu: it opens in its own, with that dish's row open
+    dish = page.locator(".can-chain[open] .can-dish").first
+    name, href = norm_ws(dish.locator(".nm").evaluate("(e) => e.firstChild.textContent")), dish.get_attribute("href")
+    dish.click()
+    page.wait_for_selector("#list details.row[open]")
+    if page.evaluate("document.body.dataset.page") != "menu" or name not in norm_ws(page.locator("#list details.row[open] .nm").first.inner_text()):
+        problems.append(f"what can I have: {name!r} ({href}) didn't open in its menu")
+    page.go_back()
+    page.wait_for_selector(".can-chain")
+    if page.evaluate("location.hash") != "#can/sweet":
+        problems.append(f"what can I have: Back from a dish should return to the craving, not {page.evaluate('location.hash')}")
+    page.go_back()
+    page.wait_for_selector("#canHome a")
+    if page.evaluate("document.body.dataset.page") != "home":
+        problems.append("what can I have: Back from the page should reach Home")
+    ctx.close()
+    if errors:
+        problems.append(f"what can I have: {errors[:2]}")
+
+    # an address with no craving, or one that isn't one, offers the choice and lists nothing
+    for tag in ("#can", "#can/nonsense"):
+        ctx, page, errors = visit(browser, base + tag, wait="#canChips")
+        page.wait_for_timeout(300)
+        if page.locator(".can-chain").count() or "Choose" not in page.locator("#canList").inner_text():
+            problems.append(f"what can I have: {tag} should offer the choice and list nothing")
+        ctx.close()
+
+    # a menu saved before the page existed (no cravings on its dishes) is named, never silently empty
+    rid = ids[0]
+    old = {k: v for k, v in menu_of(rid).items()}
+    old["items"] = [{k: v for k, v in i.items() if k != "cravings"} for i in old["items"]]
+    ctx = browser.new_context(color_scheme="light", service_workers="block", **IPHONE)
+    ctx.route(f"**/data/r/{rid}.json", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(old)))
+    page = ctx.new_page()
+    page.goto(base + "#can/hot")
+    page.wait_for_selector(".can-chain")
+    note = norm_ws(page.locator("#canNote").inner_text())
+    name_of = {r["id"]: r["name"] for r in env.index["restaurants"]}
+    if name_of[rid] not in note or "before this page" not in note or rid in [r for r, _, _ in page.evaluate(chains)]:
+        problems.append(f"what can I have: a menu from before the page should be named in the note and not listed: {note!r}")
+    ctx.close()
+
+    # nothing sideways at 320px, or at the largest text, on the page or on Home's buttons
+    for where, tag in (("page", "#can/cold"), ("Home", "")):
+        ctx, page, errors = visit(browser, base + tag, wait=".can-chain" if tag else "#canHome a")
+        add_css(page, WIDE_FONT)
+        for width, px in ((320, 0), (393, 40)):
+            page.set_viewport_size({"width": width, "height": 800})
+            big = add_css(page, f"html {{ font-size: {px}px !important; }}") if px else None
+            page.wait_for_timeout(300)
+            wide = page.evaluate(WIDE_JS)
+            if wide:
+                problems.append(f"what can I have: {where} at {width}px with {f'{px}px text' if px else 'normal text'} runs sideways: {wide}")
+            if big:
+                big.remove()
+        ctx.close()
+
+    # a craving nothing matches says so (every dish removed from the menus served)
+    ctx = browser.new_context(color_scheme="light", service_workers="block", **IPHONE)
+    for r in ids:
+        m = json.loads(json.dumps(menu_of(r)))
+        for i in m["items"]:
+            if "cravings" in i:
+                i["cravings"] = [c for c in i["cravings"] if c != "breakfast"]
+        ctx.route(f"**/data/r/{r}.json", lambda route, request, m=m: route.fulfill(status=200, content_type="application/json", body=json.dumps(m)))
+    page = ctx.new_page()
+    page.goto(base + "#can/breakfast")
+    page.wait_for_selector("#canList .empty")
+    if "Nothing for" not in page.locator("#canList").inner_text():
+        problems.append("what can I have: a craving nothing matches should say so")
+    ctx.close()
+    print(f"what can I have: six cravings from Home; hot and sweet agree with the menus; dishes open in their menus; Back returns")
+    return problems
+
+
 def check_logos(env):
     base, index, browser = env.base, env.index, env.browser
     problems = []
@@ -5466,6 +5589,7 @@ CHECKS = [
     ("c4_city_cold_start", check_c4_city_cold_start),
     ("c5_fields_and_saves", check_c5_fields_and_saves),
     ("every_page", check_every_page),
+    ("what_can_i_have", check_what_can_i_have),
     ("e_review", check_e_review),
     ("the_berlin_page_in_light", check_the_berlin_page_in_light),
     ("uk_cities", check_uk_cities),
