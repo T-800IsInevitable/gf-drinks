@@ -236,6 +236,8 @@ Detail that only one kind of task needs. `CLAUDE.md` holds the rules and points 
 
 - One function per check, registered in `CHECKS` (`--list`; `--only NAME` runs one).
 - What a check expects comes from the built menus and `cities.json` where it can (`expected_today` reads a place's hours the way the app does), so upkeep of a menu or a city doesn't break an unrelated check. Don't write a place, an item or a season into a check by name.
+- A check works the header (search, chips, status buttons, sections, the chooser, Help) through the helpers under "the header's controls", so a header that moves is changed there and not in the checks. Only a check of the header's own layout names its parts.
+- `check_old_phone` holds an update to what's already on people's phones: every saved `gf-*` key, in the form older releases wrote it, and every kind of link. A new key fails it until it's added to the check's list. One taken out of the app fails it too. Don't change an old form there to make it pass: the app has to read it.
 - It runs everything in Chromium, then loads every page and uploads again in WebKit (the iPhone's engine).
 - Upload checks run against `FakeGitHub`, an in-memory Git Data API, with the service worker blocked (in WebKit, requests from a page it controls get past `page.route`).
 - Playwright's `wait_for_function` uses `eval`, which the content security policy blocks. Use `wait_for_selector`.
