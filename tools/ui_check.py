@@ -2158,6 +2158,299 @@ def check_what_can_i_have(env):
     return problems
 
 
+def check_diary_and_trip_pack(env):
+    """The visit diary (Saved) and trip packs (a city's page). The diary is health information: it is added, edited and deleted
+    on the phone, backed up to a file and restored from one (a file is data: nothing in it is run), and it is never in the
+    favourites link or the error details. A kept city opens from its pack when the live list has lost it, with its card."""
+    base, browser, cities = env.base, env.browser, env.cities
+    problems = []
+    first = env.index["restaurants"][0]["name"]
+    secret = "zzdiary-secret-words"
+    abroad = next(c for c in cities if cities[c].get("group") != "uk" and any(l.get("lat") is not None for p in cities[c]["places"] for l in p["locations"]))
+    name = cities[abroad]["name"]
+    stored = lambda page, k: json.loads(page.evaluate("(k) => localStorage.getItem(k)", k) or "null")  # noqa: E731
+    toast_text = lambda page: (page.wait_for_timeout(350), norm_ws(page.locator("#toast").inner_text()))[1]  # noqa: E731  (the words arrive a moment after the tap)
+    rows = "#diaryList .pick-opt"
+
+    ctx, page, errors = visit(browser, base + "#saved", wait="#diaryList .pick-note")
+    if "never changes a tag" not in norm_ws(page.locator("#diaryPart").inner_text()):
+        problems.append("diary: the part should say it never changes a tag")
+    # 1. add a visit
+    page.locator("#diaryAdd").click()
+    page.wait_for_selector("#diary[open]")
+    here = page.evaluate("() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }")
+    if page.locator("#diaryDate").input_value() != here or page.locator("#diaryDate").get_attribute("max") != here:
+        problems.append("diary: a new visit should start today, and not run past it")
+    page.locator("#diarySave").click()
+    if "say where" not in toast_text(page) or not page.locator("#diary").evaluate("(d) => d.open"):
+        problems.append(f"diary: a visit with no place should be refused where it is: {toast_text(page)!r}")
+    # return in a box must never close the sheet and lose what was typed
+    page.fill("#diaryPlace", first)
+    page.fill("#diaryNote", secret)
+    for box in ("#diaryPlace", "#diaryDate"):
+        page.locator(box).press("Enter")
+        page.wait_for_timeout(150)
+        if not page.locator("#diary").evaluate("(d) => d.open"):
+            problems.append(f"diary: return in {box} closed the sheet and lost the visit")
+            page.locator("#diaryAdd").click()
+            page.fill("#diaryPlace", first)
+    page.fill("#diaryDate", "2999-01-01")
+    page.locator("#diarySave").click()
+    if "hasn't come yet" not in toast_text(page):
+        problems.append(f"diary: a date in the future should be refused: {toast_text(page)!r}")
+    page.fill("#diaryDate", "2026-11-02")
+    page.locator('#diary [data-care="very"]').click()
+    page.locator('#diary [data-back="yes"]').click()
+    page.fill("#diaryNote", secret)
+    page.locator("#diarySave").click()
+    page.wait_for_selector(rows)
+    text = norm_ws(page.locator(rows).first.inner_text())
+    if page.locator(rows).count() != 1 or not all(w in text for w in (first, "2 Nov 2026", "Very careful", "Go back? Yes", secret)):
+        problems.append(f"diary: the new visit reads {text!r}")
+    saved = stored(page, "gf-diary")
+    if len(saved) != 1 or {k: saved[0][k] for k in ("date", "place", "care", "back", "note")} != {"date": "2026-11-02", "place": first, "care": "very", "back": "yes", "note": secret}:
+        problems.append(f"diary: what was kept is {saved}")
+    # 2. edit it: a second tap on a chosen answer takes it back
+    page.locator(rows).first.click()
+    page.wait_for_selector("#diary[open]")
+    if page.locator('#diary [data-care="very"]').get_attribute("aria-pressed") != "true" or page.locator("#diaryDelete").is_hidden():
+        problems.append("diary: an edited visit should show what was chosen, and offer Delete")
+    page.locator('#diary [data-care="very"]').click()
+    page.locator('#diary [data-care="fairly"]').click()
+    page.locator('#diary [data-back="yes"]').click()
+    pressed = page.locator("#diary .chips [aria-pressed='true']").evaluate_all("(bs) => bs.map((b) => b.textContent)")
+    if pressed != ["Fairly careful"]:
+        problems.append(f"diary: the chosen answers read {pressed}")
+    page.locator("#diarySave").click()
+    page.wait_for_selector("#diary:not([open])", state="attached")
+    text = norm_ws(page.locator(rows).first.inner_text())
+    if page.locator(rows).count() != 1 or "Fairly careful" not in text or "Go back?" in text:
+        problems.append(f"diary: the edited visit reads {text!r}")
+    # 3. never anywhere else: the favourites link and the error details leave it out
+    page.evaluate("""() => { window.__out = []; Object.defineProperty(navigator, 'share', { value: async (d) => { window.__out.push(d); }, configurable: true });
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.__out.push({ text: t }); } }, configurable: true }); }""")
+    open_settings(page)
+    page.locator("#copyDetails").click()
+    page.wait_for_timeout(200)
+    out = json.dumps(page.evaluate("window.__out"))
+    if "Treat Temple, app version" not in out or secret in out:
+        problems.append("diary: the error details were not copied, or hold the diary")
+    ctx.close()
+    ctx = browser.new_context(color_scheme="light", **IPHONE)
+    ctx.add_init_script(SHARE_MOCK + f"localStorage.setItem('gf-selected', 'all'); localStorage.setItem('gf-diary', JSON.stringify([{{id: 'a', date: '2026-11-02', place: 'X', care: 'very', back: 'yes', note: '{secret}'}}]));"
+                        f"localStorage.setItem('gf-notes', JSON.stringify({{'k|s|n': 'plain note'}})); localStorage.setItem('gf-favourites', JSON.stringify(['city:{abroad}|x']));")
+    page = ctx.new_page()
+    page.goto(base + "#saved")
+    page.wait_for_selector("#diaryList .pick-opt")
+    page.locator("#list [data-sharefavs]").first.click()
+    page.wait_for_timeout(200)
+    url = (page.evaluate("window.__shared") or {}).get("url", "")
+    code = url.split("#favs=", 1)[-1]
+    body = base64.urlsafe_b64decode(code + "=" * (-len(code) % 4)).decode("utf-8", "replace") if "#favs=" in url else ""
+    if "#favs=" not in url or secret in body or secret in url or "diary" in body.lower():
+        problems.append(f"diary: the favourites link {url[:70]!r} should hold none of the diary: {body[:120]!r}")
+    ctx.close()
+
+    # 4. back it up (a download where there is no share sheet, the share sheet where there is), delete, restore
+    ctx = browser.new_context(color_scheme="light", accept_downloads=True, **IPHONE)
+    ctx.add_init_script("Object.defineProperty(navigator, 'canShare', { value: undefined }); Object.defineProperty(navigator, 'share', { value: undefined });"
+                        "if (!localStorage.getItem('gf-diary')) localStorage.setItem('gf-diary', JSON.stringify([{id: 'a', date: '2026-11-02', place: 'Somewhere', care: 'very', back: 'yes', note: 'Asked for clean tongs'}, {id: 'b', date: '2026-12-01', place: 'Elsewhere', care: '', back: 'maybe', note: ''}]));")
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(f"page error: {e}"))
+    page.on("console", lambda m: errors.append(f"console {m.type}: {m.text}") if m.type in ("error", "warning") else None)
+    page.goto(base + "#saved")
+    page.wait_for_selector(rows)
+    if "Not backed up yet" not in page.locator("#diaryBacked").inner_text():
+        problems.append(f"diary: before a backup it should say so: {page.locator('#diaryBacked').inner_text()!r}")
+    order = page.locator(rows).evaluate_all("(bs) => bs.map((b) => b.querySelector('b').textContent)")
+    if order != ["Elsewhere", "Somewhere"]:
+        problems.append(f"diary: newest visit first expected, got {order}")
+    with page.expect_download() as dl:
+        page.locator("#diaryBackup").click()
+    path = dl.value.path()
+    fname = dl.value.suggested_filename
+    backup = json.loads(open(path, encoding="utf-8").read())
+    if not re.fullmatch(r"treat-temple-diary-\d{4}-\d{2}-\d{2}\.json", fname) or backup.get("app") != "treat-temple-diary" or len(backup.get("entries", [])) != 2:
+        problems.append(f"diary: the backup file {fname!r} holds {str(backup)[:100]}")
+    page.wait_for_selector("#diaryBacked:has-text('Last backed up')")
+    if page.evaluate("localStorage.getItem('gf-diary-backup')") != here_of(page):
+        problems.append("diary: the date of the backup wasn't kept")
+    raw = open(path, "rb").read()
+    # delete both, then restore from the file
+    for _ in range(2):
+        page.locator(rows).first.click()
+        page.wait_for_selector("#diary[open]")
+        page.locator("#diaryDelete").click()
+        if page.locator("#diaryDelete").inner_text() != "Delete it?" or not page.evaluate("document.getElementById('diary').open"):
+            problems.append("diary: Delete should ask a second time before it deletes")
+        page.locator("#diaryDelete").click()
+        page.wait_for_selector("#diary:not([open])", state="attached")
+    if page.locator(rows).count() != 0 or stored(page, "gf-diary") != []:
+        problems.append("diary: Delete didn't remove the visits")
+    page.set_input_files("#diaryFile", files=[{"name": fname, "mimeType": "application/json", "buffer": raw}])
+    page.wait_for_selector(rows)
+    if page.locator(rows).count() != 2 or "Added 2 visits" not in toast_text(page):
+        problems.append(f"diary: restoring should bring both back: {page.locator(rows).count()}, {toast_text(page)!r}")
+    page.set_input_files("#diaryFile", files=[{"name": fname, "mimeType": "application/json", "buffer": raw}])
+    page.wait_for_timeout(400)
+    if page.locator(rows).count() != 2 or "2 already here" not in toast_text(page):
+        problems.append(f"diary: restoring the same file again should add nothing: {toast_text(page)!r}")
+    page.set_input_files("#diaryFile", files=[{"name": "x.json", "mimeType": "application/json", "buffer": b'{"hello": 1}'}])
+    page.wait_for_timeout(400)
+    if "isn't a diary backup" not in toast_text(page) or page.locator(rows).count() != 2:
+        problems.append(f"diary: a file that isn't a backup should be refused: {toast_text(page)!r}")
+    # a file is data: markup in it shows as words, a damaged entry is skipped, a changed copy of a visit already here is ignored
+    evil = {"app": "treat-temple-diary", "v": 1, "saved": "x", "entries": [
+        {"id": "e1", "date": "2026-10-01", "place": "<img src=x onerror=alert(1)>", "care": "<b>", "back": "yes", "note": "<script>alert(1)</script>"},
+        {"id": "e2", "date": "not a date", "place": "Bad"}, {"id": "a", "date": "2026-01-01", "place": "Changed", "care": "not"}, 7]}
+    page.set_input_files("#diaryFile", files=[{"name": "e.json", "mimeType": "application/json", "buffer": json.dumps(evil).encode()}])
+    page.wait_for_timeout(400)
+    if page.locator("#diaryList img[onerror], #diaryList script, #diaryList b b").count() or "<img src=x" not in page.locator("#diaryList").inner_text():
+        problems.append("diary: text from a file should show as words and run nothing")
+    if not toast_text(page).startswith("Added 1 visit, 1 already here, 2 skipped"):
+        problems.append(f"diary: the restore summary reads {toast_text(page)!r}")
+    problems += [f"diary: {e}" for e in errors]
+    ctx.close()
+
+    # the share sheet where the phone has one: the file goes to it
+    ctx = browser.new_context(color_scheme="light", **IPHONE)
+    ctx.add_init_script("window.__got = null; Object.defineProperty(navigator, 'canShare', { value: () => true });"
+                        "Object.defineProperty(navigator, 'share', { value: async (d) => { window.__got = { n: d.files[0].name, t: await d.files[0].text() }; } });"
+                        "localStorage.setItem('gf-diary', JSON.stringify([{id: 'a', date: '2026-11-02', place: 'Somewhere', care: 'very', back: 'yes', note: ''}]));")
+    page = ctx.new_page()
+    page.goto(base + "#saved")
+    page.wait_for_selector(rows)
+    page.locator("#diaryBackup").click()
+    page.wait_for_timeout(300)
+    got = page.evaluate("window.__got")
+    if not got or json.loads(got["t"]).get("app") != "treat-temple-diary" or not got["n"].endswith(".json"):
+        problems.append(f"diary: the share sheet should be offered the backup file: {got}")
+    ctx.close()
+
+    # damaged saved data: opened without a word, as an empty diary
+    for bad in ("{not json", "[null, 3, {\"id\": \"x\"}]", "\"text\""):
+        ctx, page, errors = visit(browser, base + "#saved", init=f"localStorage.setItem('gf-diary', {json.dumps(bad)}); localStorage.setItem('gf-trips', {json.dumps(bad)});", wait="#diaryList .pick-note")
+        if page.locator(rows).count() or errors or page.locator("#savedTripsPart").is_visible():
+            problems.append(f"diary: damaged saved data {bad!r} should open as an empty diary and no packs: {errors[:2]}")
+        ctx.close()
+
+    # 5. trip pack: keep a city, see it on Saved, remove it
+    ctx, page, errors = visit(browser, base + "#" + abroad, wait=CITY_READY)
+    btn = page.locator("#cityFoot [data-trip]")
+    if norm_ws(btn.inner_text()) != f"Keep {name} for the trip":
+        problems.append(f"trip pack: the button reads {btn.inner_text()!r}")
+    btn.click()
+    page.wait_for_timeout(200)
+    pack = stored(page, "gf-trips")
+    if list(pack or {}) != [abroad] or pack[abroad]["city"]["places"] != cities[abroad]["places"] or pack[abroad]["saved"] != here_of(page) or not pack[abroad]["card"]:
+        problems.append(f"trip pack: what was kept is {str(pack)[:160]}")
+    if norm_ws(btn.inner_text()) != f"Remove the {name} trip pack" or "kept for the trip" not in toast_text(page):
+        problems.append(f"trip pack: after keeping, the button reads {btn.inner_text()!r}, the notice {toast_text(page)!r}")
+    tab(page, "saved").click()
+    page.wait_for_selector("#savedTrips .pick-opt")
+    line = norm_ws(page.locator("#savedTrips .pick-opt").first.inner_text())
+    if not all(w in line for w in (name, "checked", "card", "tips", "kept")) or "OpenStreetMap" not in page.locator("#savedTripsPart").inner_text():
+        problems.append(f"trip pack: Saved lists {line!r}")
+    page.locator("#savedTrips [data-trip]").click()
+    page.wait_for_timeout(200)
+    if page.locator("#savedTripsPart").is_visible() or stored(page, "gf-trips") != {}:
+        problems.append("trip pack: Remove should take the pack away")
+    problems += [f"trip pack: {e}" for e in errors]
+    ctx.close()
+
+    # 6. the live list has lost the city: it opens from its pack, with its card, and says so
+    held = {abroad: {"saved": "2026-11-10", "city": cities[abroad], "card": {"language": "Test", "intro": "x", "card": []}}}
+    ctx = browser.new_context(color_scheme="light", service_workers="block", **IPHONE)
+    ctx.add_init_script("if (!sessionStorage.getItem('once')) { sessionStorage.setItem('once', '1'); localStorage.setItem('gf-trips', " + json.dumps(json.dumps(held)) + "); }")
+    ctx.route("**/cities.json", lambda route, request: route.fulfill(status=200, content_type="application/json", body=json.dumps({k: v for k, v in cities.items() if k != abroad})))
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(f"page error: {e}"))
+    page.goto(base + "#" + abroad)
+    page.wait_for_selector(CITY_READY)
+    if page.locator("#cityList .row").count() != len(cities[abroad]["places"]):
+        problems.append("trip pack: a kept city should open from its pack when the live list has lost it")
+    if norm_ws(page.locator("#cityFoot [data-trip]").inner_text()) != f"Remove the {name} trip pack":
+        problems.append("trip pack: a city opened from its pack should offer to remove it")
+    if "trip pack, kept" not in page.locator("#cityStale").inner_text() or page.locator("#cityStale").is_hidden():
+        problems.append("trip pack: a city opened from its pack should say it is a kept copy, no longer on the list")
+    page.locator(SEARCH_BOX).fill("a")
+    page.wait_for_timeout(400)
+    if not page.locator("#cityStale").is_visible():
+        problems.append("trip pack: the kept-copy warning should stay while searching")
+    page.locator(SEARCH_BOX).fill("")
+    page.locator(CHIPS["section"]).first.click()
+    page.wait_for_timeout(300)
+    if not page.locator("#cityStale").is_visible():
+        problems.append("trip pack: the kept-copy warning should stay with a section chosen")
+    open_places(page, "intl")
+    if places_row(page, abroad).count():
+        problems.append("trip pack: a city the live list has lost should not be listed under Places")
+    page.goto(base + "#" + abroad)
+    page.wait_for_selector(CITY_READY)
+    tab(page, "saved").click()
+    page.wait_for_selector("#savedTrips .pick-opt")
+    if "no longer on the live list" not in page.locator("#savedTrips").inner_text():
+        problems.append("trip pack: Saved should say a pack's city has left the live list")
+    page.locator("#savedTrips .pick-opt").first.click()
+    page.wait_for_selector(CITY_READY)
+    page.locator("#cityFoot [data-trip]").click()
+    page.wait_for_timeout(500)
+    if page.evaluate("document.body.dataset.page") == "city" or stored(page, "gf-trips") != {}:
+        problems.append("trip pack: removing a pack of a city the live list lost should leave the page")
+    problems += [f"trip pack: {e}" for e in errors]
+    ctx.close()
+
+    # 7. offline, the map says its streets didn't come, and the pins are there
+    ctx = browser.new_context(color_scheme="light", **IPHONE)
+    ctx.route("https://tile.openstreetmap.org/**", lambda route: route.abort())
+    page = ctx.new_page()
+    page.goto(base + "#" + abroad)
+    page.wait_for_selector(CITY_READY)
+    page.locator(CHIPS["map"]).click()
+    page.wait_for_selector("#cityMap path.leaflet-interactive")
+    page.wait_for_selector("#toast.show, #toast:not(:empty)")
+    page.wait_for_timeout(500)
+    if "streets couldn't load" not in toast_text(page):
+        problems.append(f"offline map: the notice reads {toast_text(page)!r}")
+    ctx.close()
+
+    # 8. nothing sideways at 320px or the largest text, with long words, and a finger-sized target for every control
+    long_entry = {"id": "L", "date": "2026-11-02", "place": "A" * 40 + " " + "Longplacenamewithoutbreaks" * 3, "care": "very", "back": "maybe", "note": "A long note " * 30}
+    held = {abroad: {"saved": "2026-11-10", "city": cities[abroad], "card": None}}
+    ctx, page, errors = visit(browser, base + "#saved", wait="#diaryList .pick-opt",
+                              init=f"localStorage.setItem('gf-diary', {json.dumps(json.dumps([long_entry, dict(long_entry, id='M', place='Short')]))}); localStorage.setItem('gf-trips', {json.dumps(json.dumps(held))});")
+    add_css(page, WIDE_FONT)
+    for width, px in ((320, 0), (393, 40)):
+        page.set_viewport_size({"width": width, "height": 800})
+        big = add_css(page, f"html {{ font-size: {px}px !important; }}") if px else None
+        page.wait_for_timeout(300)
+        wide = page.evaluate(WIDE_JS)
+        small = page.evaluate("""() => ['#diaryAdd', '#diaryBackup', '#diaryRestore', '#diaryList .pick-opt', '#savedTrips .pick-opt', '#savedTrips [data-trip]']
+            .flatMap((s) => [...document.querySelectorAll(s)]).filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.id || e.className)""")
+        if wide or small:
+            problems.append(f"diary: Saved at {width}px with {px or 'normal'} text runs sideways {wide} or has small targets {small}")
+        page.locator("#diaryAdd").click()
+        page.wait_for_selector("#diary[open]")
+        sheet = page.evaluate("""() => { const d = document.getElementById('diary'), w = d.clientWidth;
+            return { side: d.scrollWidth > w + 1, small: [...d.querySelectorAll('button, input, textarea')].filter((e) => e.getBoundingClientRect().width && e.getBoundingClientRect().height < 44).map((e) => e.id || e.dataset.care || e.dataset.back) }; }""")
+        if sheet["side"] or sheet["small"]:
+            problems.append(f"diary: the sheet at {width}px with {px or 'normal'} text runs sideways or has small targets: {sheet}")
+        page.locator("#diary .sheet-head .link-btn").click()
+        page.wait_for_selector("#diary:not([open])", state="attached")
+        if big:
+            big.remove()
+    problems += [f"diary: {e}" for e in errors]
+    ctx.close()
+    print("diary and trip pack: add, edit, delete; backup and restore; kept out of the favourites link and error details; a kept city opens from its pack")
+    return problems
+
+
+def here_of(page):
+    return page.evaluate("() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }")
+
+
 def check_logos(env):
     base, index, browser = env.base, env.index, env.browser
     problems = []
@@ -4912,7 +5205,7 @@ def check_c2_odd_links(env):
 
 # The saved keys a phone holds that the app writes again for itself on every load, so a test can't expect them back as they
 # were (the time zone last asked about moves on once a trip is over, so the next one is offered)
-REWRITTEN = {"gf-data-v2", "gf-cities", "gf-phrases", "gf-last-checked", "gf-looked", "gf-tz-asked"}
+REWRITTEN = {"gf-data-v2", "gf-cities", "gf-phrases", "gf-last-checked", "gf-looked", "gf-tz-asked", "gf-trips"}  # a trip pack follows the live city and card
 
 
 def first_release_menu(r):
@@ -5022,7 +5315,9 @@ def check_old_phone(env):
                             {"kind": "city", "name": "Atlantis", "area": "Greece", "url": "", "at": day, "how": "filed"}],
             "gf-errors": [{"at": day, "v": 30, "msg": "An old error", "where": "app.js:1"}], "gf-tz-asked": "Europe/Berlin",
             "gf-near": {"when": day, "rows": [], "at": [51.5, -0.1], "fetched": "2026-11-01"}, "gf-near-auto": "off", "gf-near-granted": "1",
-            "gf-github-key": "k", "gf-push": {"endpoint": "https://push.example/old"}, "gf-push-key": "k"}
+            "gf-github-key": "k", "gf-push": {"endpoint": "https://push.example/old"}, "gf-push-key": "k",
+            "gf-diary": [{"id": "old1", "date": "2026-11-02", "place": "Any place", "care": "very", "back": "yes", "note": "Asked for a clean board"}], "gf-diary-backup": "2026-11-10",
+            "gf-trips": {abroad: {"saved": "2026-11-10", "city": cities[abroad], "card": None}}}
     # a key added to the app belongs in this list, and one taken out of the app has been lost from somebody's phone
     code = "".join(f.read_text(encoding="utf-8") for f in SITE.glob("*.js") if f.name != "sw.js")
     used = set(re.findall(r'"(gf-[a-z0-9-]+)"', code)) - {"gf-drinks"}  # the repository's name
@@ -5033,6 +5328,9 @@ def check_old_phone(env):
         now = page.evaluate("(k) => localStorage.getItem(k)", k)
         if now is None or (k not in REWRITTEN and now != (v if isinstance(v, str) else json.dumps(v)) and json.loads(now) != v):
             problems.append(f"saved data: opening the app changed {k} from {str(v)[:80]} to {str(now)[:80]}")
+    pack = json.loads(page.evaluate("localStorage.getItem('gf-trips')")).get(abroad) or {}
+    if pack.get("saved") != "2026-11-10" or pack.get("city", {}).get("name") != cities[abroad]["name"]:
+        problems.append(f"saved data: the trip pack kept before this release lost its date or its city: {str(pack)[:100]}")
     mirrored = page.evaluate("""() => new Promise((ok) => { setTimeout(() => ok("no answer"), 3000);
         const o = indexedDB.open("gf", 1); o.onerror = () => ok("no copy"); o.onupgradeneeded = () => { o.transaction.abort(); ok("no copy"); };
         o.onsuccess = () => { const g = o.result.transaction("kv").objectStore("kv").get("favs"); g.onsuccess = () => ok(g.result || "no copy"); }; })""")
@@ -5590,6 +5888,7 @@ CHECKS = [
     ("c5_fields_and_saves", check_c5_fields_and_saves),
     ("every_page", check_every_page),
     ("what_can_i_have", check_what_can_i_have),
+    ("diary_and_trip_pack", check_diary_and_trip_pack),
     ("e_review", check_e_review),
     ("the_berlin_page_in_light", check_the_berlin_page_in_light),
     ("uk_cities", check_uk_cities),

@@ -151,6 +151,23 @@
     <div id="canList" class="pick-list"></div>
   </div>
   <div id="savedView" class="view" hidden>
+    <section id="diaryPart" class="home-part" aria-labelledby="diaryHead">
+      <h2 id="diaryHead" class="group-h">Visit diary</h2>
+      <p class="pick-note">Your own record, kept on this phone only. It never changes a tag on any menu, and it is left out of shared links, reports and uploads.</p>
+      <div id="diaryList" class="pick-list"></div>
+      <div class="diary-tools">
+        <button type="button" id="diaryAdd" class="pill-btn">Add a visit</button>
+        <button type="button" id="diaryBackup" class="link-btn">Save a backup file</button>
+        <button type="button" id="diaryRestore" class="link-btn">Restore from a file</button>
+        <input type="file" id="diaryFile" accept="application/json,.json" hidden>
+      </div>
+      <p id="diaryBacked" class="pick-note"></p>
+    </section>
+    <section id="savedTripsPart" class="home-part" aria-labelledby="savedTripsHead" hidden>
+      <h2 id="savedTripsHead" class="group-h">Trip packs</h2>
+      <div id="savedTrips" class="pick-list"></div>
+      <p class="pick-note">Kept on this phone: the places, their opening hours, the coeliac card and the tips. With no signal the map shows the pins without the streets, because OpenStreetMap doesn't allow its map pictures to be saved in bulk.</p>
+    </section>
     <section id="savedPlacesPart" class="home-part" aria-labelledby="savedPlacesHead" hidden>
       <h2 id="savedPlacesHead" class="group-h">Places in cities</h2>
       <div id="savedPlaces" class="pick-list"></div>
@@ -160,17 +177,19 @@
       <div id="savedNotes" class="pick-list"></div>
     </section>
     <details class="more">
-      <summary>About usual orders, favourites and notes</summary>
+      <summary>About usual orders, the diary, trip packs, favourites and notes</summary>
       <p>To keep a <b>usual order</b>, build an order on a restaurant's page, name it and tap <b>Save</b>. If a new guide changes something in it, its staff card is held back until you've checked it.</p>
       <p>Open any item and tap <b>☆ Save</b>. Favourites stay on this phone. If a new guide puts a favourite on the Avoid list, or drops it, you'll see a warning at the top until you remove it.</p>
       <p>Every opened item and city place has a <b>Your note</b> box ("ask for a clean jug", "staff at King's Cross were careful"). Notes stay on this phone, and rows with one show ✎.</p>
-      <p><b>Share my favourites</b> makes a link holding them all, notes included but not usual orders: keep it as a backup, or open it on another phone to add them there. Anything that has since gone, or is now on the Avoid list, isn't added.</p>
+      <p>The <b>visit diary</b> is yours alone: where you went, how careful the staff were and whether you would go back. It stays on this phone and never changes a tag. Because an iPhone can clear a web app's storage, <b>Save a backup file</b> now and then, and <b>Restore from a file</b> to add its visits back.</p>
+      <p>On a city's page, <b>Keep for the trip</b> saves its places, opening hours, coeliac card and tips as a <b>trip pack</b>, with the date they were checked.</p>
+      <p><b>Share my favourites</b> makes a link holding them all, notes included but not usual orders or the diary: keep it as a backup, or open it on another phone to add them there. Anything that has since gone, or is now on the Avoid list, isn't added.</p>
     </details>
   </div>
   <!-- What a search found, said once for VoiceOver. Outside every view, so it's never hidden with one of them -->
   <p id="resultCount" class="vh" role="status"></p>
   <div id="cityView" class="view" hidden>
-    <div id="cityStale" class="stale hide-searching" hidden></div>
+    <div id="cityStale" class="stale" hidden></div>
     <!-- One line on the first screen; how the tags work and the tips fold out, so the places start near the top -->
     <!-- after the city's first visit it folds into this one line, like a restaurant's tips -->
     <button type="button" id="cityStrip" class="strip hide-searching" hidden>
@@ -420,6 +439,26 @@
   </form>
 </dialog>
 
+<dialog id="diary" class="full" aria-labelledby="diaryTitle">
+  <form method="dialog" class="sheet">
+    <div class="sheet-head">
+      <h2 id="diaryTitle">Add a visit</h2>
+      <button type="button" id="diaryCancel" class="link-btn">Cancel</button>
+    </div>
+    <label class="field">Date<input id="diaryDate" type="date"></label>
+    <label class="field">Place<input id="diaryPlace" type="text" maxlength="80" autocomplete="off" list="diaryPlaces" placeholder="A restaurant, shop or café"></label>
+    <datalist id="diaryPlaces"></datalist>
+    <div class="field" role="group" aria-labelledby="diaryCareH"><span id="diaryCareH">How careful were the staff?</span><div id="diaryCare" class="chips wrap"></div></div>
+    <div class="field" role="group" aria-labelledby="diaryBackH"><span id="diaryBackH">Would you go back?</span><div id="diaryBack" class="chips wrap"></div></div>
+    <label class="field">A few words<textarea id="diaryNote" rows="3" maxlength="400" placeholder="What you had, who you spoke to"></textarea></label>
+    <p class="pick-note">Only on this phone. It never changes a tag.</p>
+    <div class="order-foot">
+      <button type="button" id="diaryDelete" class="link-btn" hidden>Delete</button>
+      <button type="button" id="diarySave" class="pill-btn">Save</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="changes" class="full" aria-labelledby="changesTitle">
   <form method="dialog" class="sheet">
     <div class="sheet-head">
@@ -545,6 +584,8 @@
 <script src="compare.js"></script>
 <script src="order.js"></script>
 <script src="can.js"></script>
+<script src="diary.js"></script>
+<script src="trips.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -512,6 +512,11 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .order-foot .pill-btn { margin-left: auto; }
 .usual { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 12px 14px; }
 .u-main { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; flex: 1 1 11.5rem; min-width: min(11.5rem, 100%); min-height: 44px; border: 0; background: none; padding: 0; text-align: left; color: inherit; cursor: pointer; }
+/* the visit diary on Saved, and its sheet */
+.d-note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.diary-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 10px; }
+.diary-tools .link-btn { text-align: center; }
+#savedTrips .link-btn { align-self: flex-start; }
 /* themes in Settings: a swatch per theme, no inline styles */
 .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-top: 6px; }
 .themes button {
