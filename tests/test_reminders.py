@@ -52,6 +52,19 @@ class Reminders(unittest.TestCase):
         patcher = mock.patch.dict(os.environ, env)
         patcher.start()
         self.addCleanup(patcher.stop)
+        # the real city lists, with their check dates fixed a day apart: what's due must not move as re-checks merge
+        # (the monthly re-check and "list ends" reminders both name a city, and their windows depend on how far apart
+        # the real dates are)
+        cities = json.loads((ROOT / "site" / "cities.json").read_text(encoding="utf-8"))
+        for n, c in enumerate(cities.values()):
+            c["checked"] = date.fromordinal(date(2026, 10, 25).toordinal() + n).isoformat()
+            c.pop("recheckDays", None)  # 90 days, whatever a city's own setting
+        folder = Path(tempfile.mkdtemp())
+        self.cities = cities
+        (folder / "cities.json").write_text(json.dumps(cities), encoding="utf-8")
+        patcher = mock.patch.object(reminders, "CITIES", folder / "cities.json")
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.index = Path(tempfile.mkdtemp()) / "restaurants.json"
         self.index.write_text(json.dumps({"built": "2026-10-26T00:00:00Z", "restaurants": [
             {"id": "pret-uk", "name": "Pret A Manger", "source": "pret.pdf", "guide": {"validUntil": "2026-11-10"}},
@@ -76,7 +89,7 @@ class Reminders(unittest.TestCase):
         self.assertEqual(len(FakeGitHub.issues), before)
 
     def test_cities_are_rechecked_monthly_one_a_day(self):
-        cities = json.loads((ROOT / "site" / "cities.json").read_text(encoding="utf-8"))
+        cities = self.cities
         newest = max(date.fromisoformat(c["checked"]) for c in cities.values())
         oldest = sorted(cities.values(), key=lambda c: c["checked"])
         day = newest.fromordinal(newest.toordinal() + reminders.CITY_EVERY)  # every city a month old
