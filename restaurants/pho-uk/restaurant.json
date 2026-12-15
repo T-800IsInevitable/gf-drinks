@@ -34,5 +34,56 @@
     "Daura Damm is a beer made from barley malt with the gluten removed. The guide names barley without its usual mark, so it's on the Avoid list here.",
     "Pho says staff can make mistakes and that all allergens are present in its kitchens."
   ],
-  "courses": {"drinks": ["Beer & Cider", "Wine & Sparkling", "Cocktails", "Spirits & Mixers", "Booze-Free", "TRIP Functional drinks", "Fresh juices & Soft drinks", "Teas & Coffees"], "food": ["Table sauces", "Starters & Sides", "Vietnamese salads", "Vietnamese noodle soup", "Curry noodle soup", "Curry", "Rice bowls", "Wok fried rice", "Wok fried noodles", "Vermicelli noodles", "Desserts", "Kids Noodles", "Kids Noodle soup", "Kids Rice", "Kids Skewers"], "addons": ["Table sauces"]}
+  "courses": {"drinks": ["Beer & Cider", "Wine & Sparkling", "Cocktails", "Spirits & Mixers", "Booze-Free", "TRIP Functional drinks", "Fresh juices & Soft drinks", "Teas & Coffees"], "food": ["Table sauces", "Starters & Sides", "Vietnamese salads", "Vietnamese noodle soup", "Curry noodle soup", "Curry", "Rice bowls", "Wok fried rice", "Wok fried noodles", "Vermicelli noodles", "Desserts", "Kids Noodles", "Kids Noodle soup", "Kids Rice", "Kids Skewers"], "addons": ["Table sauces"]},
+  "cravings": {
+    "sections": {
+      "Starters & Sides": "snack",
+      "Vietnamese salads": "meal",
+      "Vietnamese noodle soup": "meal",
+      "Curry noodle soup": "meal",
+      "Curry": "meal",
+      "Rice bowls": "meal",
+      "Wok fried rice": "meal",
+      "Wok fried noodles": "meal",
+      "Vermicelli noodles": "meal",
+      "Desserts": "sweet",
+      "Kids Noodles": "meal",
+      "Kids Noodle soup": "meal",
+      "Kids Rice": "meal",
+      "Kids Skewers": "meal",
+      "Beer & Cider": "other",
+      "Wine & Sparkling": "other",
+      "Cocktails": "other",
+      "Spirits & Mixers": "other",
+      "Booze-Free": "cold",
+      "TRIP Functional drinks": "cold",
+      "Fresh juices & Soft drinks": "cold",
+      "Teas & Coffees": "drink"
+    },
+    "items": {
+      "Spirits & Mixers|Fever Tree tonic": "cold",
+      "Starters & Sides|Nước chấm": "none",
+      "Starters & Sides|Nước chấm chay": "none",
+      "Starters & Sides|Peanut sauce": "none",
+      "Starters & Sides|Sweet chilli": "none",
+      "Starters & Sides|Sriracha": "none",
+      "Starters & Sides|Ginger soy": "none",
+      "Vietnamese salads|Chef’s dressing on chicken & veggie salads": "none",
+      "Vietnamese salads|Ginger dressing on side of chicken & veggie salads": "none",
+      "Vietnamese noodle soup|Omelette added to Crab noodle soup": "none",
+      "Vietnamese noodle soup|Chicken stock - alone": "none",
+      "Vietnamese noodle soup|Beef stock - alone": "none",
+      "Vietnamese noodle soup|Veggie stock - alone": "none",
+      "Vietnamese noodle soup|Spicy stock - alone": "none",
+      "Vermicelli noodles|Nước chấm": "none",
+      "Vermicelli noodles|Nước chấm chay": "none",
+      "Vermicelli noodles|Sweet chilli (bún dish only)": "none",
+      "Vermicelli noodles|Ginger soy": "none",
+      "Kids Skewers|+ peanut sauce served with pork balls": "none",
+      "Kids Skewers|+ sauce served with nuggets": "none",
+      "Kids Skewers|+ tomato ketchup, if served with nuggets": "none",
+      "Kids Noodles|Nước chấm sauce for bún": "none",
+      "Kids Noodles|with dipping sauce": "none"
+    }
+  }
 }

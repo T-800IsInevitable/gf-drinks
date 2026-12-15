@@ -21,5 +21,49 @@
     "A tick means a product contains an allergen. There's no column for 'may contain' or traces.",
     "Branded products (packaged snacks and drinks made by other companies) aren't listed. Check the packet."
   ],
-  "courses": {"drinks": ["Cold Drinks", "Barista Prepared Drinks"], "food": ["Fruit & Pots", "Breakfast", "Salads", "Sweet Treats", "Pret's Hot", "Snacks", "Platters", "Baguettes & Sandwiches", "Rolls & Wraps"]}
+  "courses": {"drinks": ["Cold Drinks", "Barista Prepared Drinks"], "food": ["Fruit & Pots", "Breakfast", "Salads", "Sweet Treats", "Pret's Hot", "Snacks", "Platters", "Baguettes & Sandwiches", "Rolls & Wraps"]},
+  "cravings": {
+    "sections": {
+      "Fruit & Pots": "snack",
+      "Breakfast": "breakfast",
+      "Cold Drinks": "cold",
+      "Salads": "meal",
+      "Sweet Treats": "sweet",
+      "Pret's Hot": "meal",
+      "Snacks": "snack",
+      "Platters": "meal",
+      "Barista Prepared Drinks": "drink"
+    },
+    "items": {
+      "Barista Prepared Drinks|Semi Skimmed milk cup": "none",
+      "Barista Prepared Drinks|Skimmed milk cup": "none",
+      "Barista Prepared Drinks|Coconut (instead of milk) cup": "none",
+      "Barista Prepared Drinks|Soya (instead of milk) cup": "none",
+      "Barista Prepared Drinks|All Syrups": "none",
+      "Barista Prepared Drinks|Chocolate Cream": "none",
+      "Barista Prepared Drinks|Marshmallow Cream": "none",
+      "Barista Prepared Drinks|Whipped Cream": "none",
+      "Salads|Balsamic Dressing": "none",
+      "Salads|Chilli & Lime Dressing": "none",
+      "Salads|French Dressing": "none",
+      "Salads|Green Dressing": "none",
+      "Salads|Miso & Orange Dressing": "none",
+      "Salads|Tamari & Ginger Dressing": "none",
+      "Salads|Classic Green Side Salad": "snack",
+      "Salads|Crunchy Slaw Side Salad": "snack",
+      "Salads|Butternut & Humous Side Salad": "snack",
+      "Breakfast|Banana & Cinnamon Butter Topping": "none",
+      "Breakfast|Cranberry Seed Topper": "none",
+      "Breakfast|Five Berry Compote Topping": "none",
+      "Breakfast|Fresh Berry Topping": "none",
+      "Breakfast|Honey Topping": "none",
+      "Platters|Pret's Fruit Pot Platter": "snack",
+      "Platters|Pret's Crisp Platter": "snack",
+      "Platters|Pret's Popcorn Platter": "snack",
+      "Platters|Pret's Snack Platter": "snack",
+      "Cold Drinks|Reusable Aluminium Water Bottle": "none",
+      "Pret's Hot|Crispy Potato Bites": "snack",
+      "Barista Prepared Drinks|Breakfast (add milk or milk alternative if White)": "hot"
+    }
+  }
 }

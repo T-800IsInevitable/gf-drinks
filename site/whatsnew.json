@@ -1,5 +1,15 @@
 [
   {
+    "version": 53,
+    "date": "2026-12-15",
+    "title": "What can I have?",
+    "items": [
+      "Home has a new part, What can I have?, with a hot drink, a cold drink, breakfast, something sweet, a proper meal and a snack.",
+      "Each one lists the dishes with no gluten ingredients (or that need a change, tagged) across every chain, with the nearest chain first once Near me has found you.",
+      "A dish opens in its own menu, with that restaurant's warnings and the Show staff button. Anything on an Avoid list is never listed."
+    ]
+  },
+  {
     "version": 52,
     "date": "2026-12-15",
     "title": "Usual orders, one tap from a staff card",

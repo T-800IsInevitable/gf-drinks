@@ -36,6 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import changes  # noqa: E402  (needs the path above)
+import cravings  # noqa: E402
 from adapters.common import MONTHS, valid_until  # noqa: E402
 
 # what the index (site/data/restaurants.json) says about each restaurant: enough to list it and find its file.
@@ -193,6 +194,7 @@ def build_one(folder):
     data = merge(parts)
     apply_config(data, config, folder.name)
     set_courses(data, config, folder.name)
+    cravings.set_cravings(data, config, folder.name)
     # "order": the order builder's words and which sections come first (parts of dishes). A section it names that
     # the guide no longer has stops the build, like a role that matches nothing.
     order = config.get("order")

@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build import CAPS_WORDS  # noqa: E402  (needs the path above)
+from cravings import CRAVINGS  # noqa: E402
 from adapters.common import CEREAL, cereal_code  # noqa: E402
 from check_release import app_number, cache_number  # noqa: E402
 
@@ -200,6 +201,11 @@ def check_restaurant(r, err):
             err(f"{rid}: {i['name']!r} is neither food nor a drink (course {i.get('course')!r})")
         if i.get("role") not in (None, "part", "ingredient"):
             err(f"{rid}: {i['name']!r} has an unknown role {i['role']!r}")
+        if i in d["avoid"] or i.get("role") or i.get("addon"):  # What can I have? lists only dishes to order as they are
+            if "cravings" in i:
+                err(f"{rid}: {i['name']!r} is not a dish to order but has cravings {i['cravings']!r}")
+        elif not isinstance(i.get("cravings"), list) or not set(i["cravings"]) <= set(CRAVINGS):
+            err(f"{rid}: {i['name']!r} has cravings {i.get('cravings')!r}; each must be one of {', '.join(CRAVINGS)} (tools/cravings.py)")
         shout = [w for w in re.findall(r"\b[A-Z]{3,}\b", i["name"]) if w not in CAPS_WORDS]
         if shout:
             err(f"{rid}: {i['name']!r} has {shout} in capitals; the build tidies these (tools/build.py CAPS_WORDS lists the real ones)")
