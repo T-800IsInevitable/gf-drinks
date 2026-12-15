@@ -164,7 +164,7 @@ def test_message(now=None):
 
 
 def code(sub):
-    """A phone's check code: the start of a hash of its address, which the app shows too (Help, Tell me about new
+    """A phone's check code: the start of a hash of its address, which the app shows too (Settings, Tell me about new
     menus), so the owner can match a line of the secret to a phone without the address going in the public log."""
     return hashlib.sha256(str((sub or {}).get("endpoint") or "").encode("utf-8")).hexdigest()[:8]
 
@@ -241,7 +241,7 @@ def send(msg, subs, private_key, claim):
         except WebPushException as e:
             status = getattr(getattr(e, "response", None), "status_code", None)
             if status in (404, 410):
-                lines.append(f"{who}: gone. Its subscription has expired: open Help on that phone and tap Tell me about new menus again, then save the new one.")
+                lines.append(f"{who}: gone. Its subscription has expired: open Settings on that phone and tap Tell me about new menus again, then save the new one.")
             else:
                 lines.append(f"{who}: failed ({status or e})")
         except Exception as e:  # a malformed line or key: say so for this phone and carry on with the others

@@ -199,7 +199,7 @@ def build_one(folder):
     for s in (order or {}).get("first", []):
         if s not in data["sections"]:
             raise SystemExit(f"ERROR: {folder.name}/restaurant.json: order.first names {s!r}, which isn't a section in the guide. Check the guide, then update it.")
-    # the chain's own mark for the chooser (tools/fetch_logos.py), copied in with the data
+    # the chain's own mark, shown under Places and on its menu (tools/fetch_logos.py), copied in with the data
     logo = folder / "logo.png"
     if logo.exists():
         (ROOT / "site" / "data" / "logos").mkdir(parents=True, exist_ok=True)

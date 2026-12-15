@@ -8,19 +8,19 @@ For every restaurant page and the "All restaurants" page it checks:
   * nothing wider than the screen (no sideways scrolling)
   * the list shows items
 the same for each city page in cities.json (every place shown and opened), then
-the three sections above the title (Chains, UK cities, Abroad):
-UK -> International (search, coeliac card, reload) -> UK, each section's
-chooser listing its own cities, each section remembering its city; each UK city
+every kind of address, the Back button and the four tabs (Home, Places, Map,
+Saved) with Settings; how much of a menu the first screen shows; Places' three
+sections (Chains, UK cities, Abroad) and their order; each UK city
 listing the chains with branches there, a row opening the menu; the order builder (parts
 tickable, Avoid items blocked, dropped items named, one card with the chain's
-cross-contact warning); each chain's logo in the chooser; Berlin on a
+cross-contact warning); each chain's logo; Berlin on a
 Sunday evening (open today, near me, saving); the staff card, German card and
-offline header; the tags under item names, even status buttons, the lighter header, Help in sections, the
-cross-contact-first warnings, the chooser's order and first-run welcome, the photo button, the folded Avoid
+offline header; the tags under item names, even status buttons, the Filter sheet, the
+cross-contact-first warnings, the first-run welcome, the photo button, the folded Avoid
 list and amber used only for items needing a change (contrast in all five themes); accessibility (Larger Text, 44pt taps, contrast, VoiceOver
-labels); the first visit; search staying above the keyboard; and on one
-restaurant it taps through: opening an item, the Show staff card, a status
-button and saving a favourite.
+labels); the first visit; a phone holding what older releases saved; search staying above the keyboard; and on one
+restaurant it taps through: opening an item, the Show staff card, the Filter
+sheet and saving a favourite.
 
 Each check is one function registered in CHECKS, so one can be run on its own while working on it. What a check
 expects comes from the built menus and cities.json where it can (which place is open when, which name repeats),
@@ -47,6 +47,7 @@ import unicodedata
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from playwright.sync_api import TimeoutError as PlaywrightTimeout
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -56,10 +57,10 @@ SITE = Path(__file__).resolve().parent.parent / "site"
 IPHONE = {"viewport": {"width": 393, "height": 852}, "device_scale_factor": 3, "is_mobile": True, "has_touch": True}
 # Berlin row tags by who makes the claim (cities.json "claim"; "place-part" uses the place's own claimLabel)
 CLAIM_TAGS = {"place-all": "Says all gluten free", "list-all": "Listed as all gluten free", "separate": "Separate kitchen"}
-# visible buttons in the header and lists (and place links) smaller than Apple's 44pt minimum
+# visible buttons in the header, lists, tabs and order bar (and place links) smaller than Apple's 44pt minimum
 TAPS_JS = """() => {
     const out = [];
-    for (const el of document.querySelectorAll('.top button, main button, .place-links a, .locs a')) {
+    for (const el of document.querySelectorAll('.top button, .top a, main button, main a.pick-opt, main a.pill, main a.pill-btn, #tabs a, #orderBar button, .place-links a, .locs a')) {
         const r = el.getBoundingClientRect();
         if (!r.width || el.closest('[hidden]') || getComputedStyle(el).visibility === 'hidden') continue;
         if (r.height < 43.5 || r.width < 43.5) out.push((el.id || el.className || el.tagName) + ' ' + JSON.stringify(el.textContent.trim().slice(0, 20)) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
@@ -88,7 +89,7 @@ CONTRAST_JS = r"""(sel) => {
 WIDE_JS = """() => {
     const w = document.documentElement.clientWidth, out = [];
     if (document.documentElement.scrollWidth > w + 1) out.push('page ' + document.documentElement.scrollWidth + 'px wide');
-    for (const el of document.querySelectorAll('main *, .top *')) {
+    for (const el of document.querySelectorAll('main *, .top *, #tabs *, #orderBar *')) {
         const r = el.getBoundingClientRect();
         if (r.width && r.right > w + 1 && !el.closest('.chips') && getComputedStyle(el).visibility !== 'hidden')
             out.push(el.tagName.toLowerCase() + '.' + el.className + ' ends at ' + Math.round(r.right) + 'px');
@@ -185,16 +186,19 @@ class Css:
 add_css = Css
 
 
-# ---------- the header's controls ----------
-# Every check that works the app through its header goes through these, so a header that changes is changed here and not
-# in the checks. Each does just the taps it names. A check of the header's own layout (what order its parts come in, how
-# tall they are) still names the parts itself.
-SEARCH_BOX, HELP_BUTTON, TITLE_BUTTON, MAP_BUTTON = "#q", "#infoBtn", "#pickBtn", "#mapBtn"
-CHOOSER_OPEN = "#picker[open]"
+# ---------- the header, the tabs and the pages ----------
+# Every check that moves about the app goes through these, so a layout that changes is changed here and not in the checks.
+# Each does just the taps it names. A check of the layout itself (what order its parts come in, how tall they are) still
+# names the parts itself.
+SEARCH_BOX, SETTINGS_BUTTON, BACK_BUTTON = "#q", "#infoBtn", "#backBtn"
+HOME_OPEN, PLACES_OPEN, MAP_OPEN, SETTINGS_OPEN = ("#%s:not([hidden])" % v for v in ("homeView", "placesView", "mapPage", "info"))
 HEADER_SHOWN = ".top:not(.collapsed)"  # not folded away by scrolling
-CHIPS = {"card": "#chips [data-card]", "open now": "#chips [data-nearopen]", "near me": "#chips [data-near-uk]", "map": "#chips [data-map]",
-         "order": "#chips [data-order-open]", "all": '#chips [data-kind="all"]', "favourites": '#chips [data-kind="fav"]',
-         "section": '#chips [data-kind="section"]', "course": '#chips [data-kind="course"]'}
+# a city's filters and shortcuts under its search box, Near me on Home, and a menu's Food and Drinks
+CHIPS = {"card": "#chips [data-card]", "open now": "#chips [data-nearopen]", "map": "#chips [data-map]", "all": '#chips [data-kind="all"]',
+         "favourites": '#chips [data-kind="fav"]', "section": '#chips [data-kind="section"]', "near me": "#nearBtn", "course": "#course button"}
+# a menu's filters are in a sheet
+FILTERS = {"all": '#filterChips [data-kind="all"]', "favourites": '#filterChips [data-kind="fav"]', "section": '#filterChips [data-kind="section"]',
+           "restaurant": '#filterChips [data-kind="restaurant"]', "status": "#status button"}
 CHIP_ON = '[aria-pressed="true"]'  # after a chip's selector: it's the one chosen
 
 
@@ -207,8 +211,16 @@ def search_for(page, text):
     search_box(page).fill(text)
 
 
-def open_help(page):
-    page.locator(HELP_BUTTON).click()
+def tab(page, name):
+    """One of the four tabs: "home", "places", "map" or "saved"."""
+    return page.locator(f'#tabs [data-tab="{name}"]')
+
+
+def open_settings(page):
+    """Settings, from any page: the gear on Home."""
+    tab(page, "home").click()
+    page.locator(SETTINGS_BUTTON).click()
+    page.wait_for_selector(SETTINGS_OPEN)
 
 
 def chip(page, name):
@@ -217,17 +229,55 @@ def chip(page, name):
 
 
 def course_chip(page, k):
-    """Food ("food") or Drinks ("drink")."""
+    """All ("all"), Food ("food") or Drinks ("drink")."""
     return page.locator(CHIPS["course"] + f'[data-value="{k}"]')
 
 
+def filter_chip(page, name, value=None):
+    """A chip in a menu's Filter sheet, by its name in FILTERS and, where there are several, its value."""
+    return page.locator(FILTERS[name] + (f'[data-value="{value}"]' if value else "")).first
+
+
 def status_button(page, k):
-    """The filter for one kind of item: "straight", "change" or "gluten" (the Avoid list)."""
+    """The Filter sheet's button for one kind of item: "straight", "change" or "gluten" (the Avoid list)."""
     return page.locator(f'#status [data-k="{k}"]')
 
 
+def open_filters(page):
+    page.evaluate("window.scrollTo(0, 0)")  # scrolling down a menu folds its controls away
+    page.wait_for_selector(HEADER_SHOWN)
+    page.locator("#filterBtn").click()
+    page.wait_for_selector("#filters[open]")
+
+
+def close_sheet(page, sid):
+    """The sheet's Done button."""
+    page.locator(f"#{sid} .sheet-head .link-btn").click()
+    page.wait_for_selector(f"#{sid}", state="hidden")
+
+
+def set_filter(page, name, value=None):
+    """Open the Filter sheet, tap one chip (a status button: "straight", "change" or "gluten") and tap Done."""
+    open_filters(page)
+    (status_button(page, name) if name in ("straight", "change", "gluten") else filter_chip(page, name, value)).click()
+    close_sheet(page, "filters")
+
+
+def open_order(page):
+    """Build an order, from Tips and warnings."""
+    page.locator("#openStrip:visible, #openWarnings:visible").first.click()
+    page.locator("#warnBody [data-order-open]").click()
+    page.wait_for_selector("#order[open]")
+
+
+def order_bar(page):
+    """What the bar of an order being built says, "" when there's none."""
+    bar = page.locator("#orderBarCount")
+    return bar.inner_text() if bar.is_visible() else ""
+
+
 def page_title(page):
-    """The restaurant or city the header names."""
+    """The page's name in the header: a restaurant, a city, or one of the app's own pages."""
     return page.locator("#pickName")
 
 
@@ -237,7 +287,7 @@ def guide_line(page):
 
 
 def go_section(page, s):
-    """Chains ("uk"), UK cities ("ukcity") or Abroad ("intl")."""
+    """On Places: Chains ("uk"), UK cities ("ukcity") or Abroad ("intl")."""
     page.locator(f'#region [data-region="{s}"]').click()
 
 
@@ -249,30 +299,23 @@ def section_pressed(page):
     return page.evaluate("[...document.querySelectorAll('#region [aria-pressed=\"true\"]')].map((b) => b.dataset.region)")
 
 
-def open_chooser(page, ready=CHOOSER_OPEN):
-    """Tap the title and wait for the chooser (ready=None: don't wait)."""
-    page.locator(TITLE_BUTTON).click()
-    if ready:
-        page.wait_for_selector(ready)
+def open_places(page, section=None):
+    """Places, from any page, and one of its sections."""
+    tab(page, "places").click()
+    page.wait_for_selector(PLACES_OPEN)
+    if section:
+        go_section(page, section)
 
 
-def close_chooser(page):
-    page.locator("#picker .sheet-head .link-btn").click()
-
-
-def chooser_option(page, rid):
-    """A restaurant in the chooser, or "all"."""
-    return page.locator(f'#pickList [data-r="{rid}"]')
-
-
-def city_option(page, cid):
-    return page.locator(f'#pickList [data-region="{cid}"]')
+def places_row(page, rid):
+    """A row of Places: a restaurant, "all", or a city."""
+    return page.locator(f'#pickList a[href="#{rid}"]')
 
 
 def open_restaurant(page, rid):
-    """From any page of the menus to a restaurant's, or to "all", through the chooser."""
-    open_chooser(page, ready=None)
-    chooser_option(page, rid).click()
+    """From any page to a restaurant's, or to "all", through Places."""
+    open_places(page, "uk")
+    places_row(page, rid).click()
 
 
 # ---------- the app's reading of cities.json, in Python, so what a place's row says can be checked against its data ----------
@@ -450,7 +493,7 @@ def upload_checks(browser, base, engine):
         page.route("https://api.github.com/**", fake.handle)
         page.goto(base + "#knoops-uk")
         page.wait_for_selector("#list .row")
-        open_help(page)
+        open_settings(page)
         page.locator("#openUpload").click()
         page.wait_for_selector("#upload[open]")
         return ctx, page
@@ -546,18 +589,17 @@ def upload_checks(browser, base, engine):
     return problems
 
 
-def webkit_checks(p, base, ids, cid):
-    """The iPhone runs WebKit: every page loads without errors (a content security policy violation is one),
-    the sheets open and close, and uploads work, in Playwright's WebKit."""
+def webkit_checks(env):
+    """The iPhone runs WebKit: every page loads without errors (a content security policy violation is one), the sheets
+    open and close, every address and Back work, and uploads work, in Playwright's WebKit."""
+    base, ids, cid = env.base, env.ids, env.cid
     try:
-        browser = p.webkit.launch()
+        browser = env.p.webkit.launch()
     except Exception as e:
         return [f"WebKit isn't installed for Playwright (run: python -m playwright install webkit): {e}"]
     problems = []
-    for url in [""] + [f"#{r}" for r in ids] + [f"#{cid}"]:
+    for url in ["#all"] + [f"#{r}" for r in ids] + [f"#{cid}"]:
         ctx = browser.new_context(color_scheme="light", **IPHONE)
-        if not url:
-            ctx.add_init_script("localStorage.setItem('gf-selected', 'all')")
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e, errors=errors: errors.append(f"page error: {e}"))
@@ -571,15 +613,15 @@ def webkit_checks(p, base, ids, cid):
             row.locator(".staff-btn").click()
             page.wait_for_selector("#staff[open]")
             page.locator("#staff .link-btn").click()
-            open_help(page)
-            page.wait_for_selector("#info[open]")
-            page.locator("#info .link-btn").first.click()
+            open_filters(page)
+            page.locator("#filters .link-btn").first.click()
             page.wait_for_timeout(300)
             if page.locator("dialog[open]").count():
                 problems.append("WebKit: a Done button didn't close its sheet")
-        problems += [f"WebKit {url or 'all restaurants'}: {e}" for e in errors]
+        problems += [f"WebKit {url}: {e}" for e in errors]
         ctx.close()
     print(f"WebKit: {len(ids) + 2} pages loaded, sheets open and close")
+    problems += [f"WebKit: {x}" for x in check_pages_and_back(Env(**dict(env.__dict__, browser=browser)))]
     problems += upload_checks(browser, base, "WebKit")
     browser.close()
     return problems
@@ -637,8 +679,7 @@ def check_every_page(env):
     # difference to any of that; the themes are checked by u13)
     for rid in [None] + ids:
         where = rid or "all restaurants"
-        ctx, page, errors = visit(browser, base + (f"#{rid}" if rid else ""), init="" if rid else "localStorage.setItem('gf-selected', 'all')",
-                                  wait="#list .row, #list .empty")
+        ctx, page, errors = visit(browser, base + f"#{rid or 'all'}", wait="#list .row, #list .empty")
         page.wait_for_timeout(300)
         rows = page.locator("#list .row").count()
         wide = page.evaluate(WIDE_JS)
@@ -650,6 +691,197 @@ def check_every_page(env):
             page.screenshot(path=str(args.shots / f"{rid or 'all'}.png"))
         print(f"{where}: {rows} rows, {len(errors)} errors, {len(wide)} too wide")
         ctx.close()
+    return problems
+
+
+def check_pages_and_back(env):
+    base, ids, cid, cities, browser, args = env.base, env.ids, env.cid, env.cities, env.browser, env.args
+    problems = []
+    # the pages, their addresses and Back (site/app.js, "pages, their addresses, and Back")
+    rid = ids[0]
+    name_of = {r["id"]: r["name"] for r in env.index["restaurants"]}
+    where = "() => [document.body.dataset.page, document.querySelector('#pickName').textContent, location.hash]"
+    seen_intro = "localStorage.setItem('gf-intro-seen', JSON.stringify(['menus', %s]));" % ", ".join(json.dumps(c) for c in cities)
+
+    def expect(page, what, kind, title, tag):
+        """The page is of this kind, named this, at this address."""
+        try:
+            page.wait_for_selector(f'body[data-page="{kind}"]', timeout=5000)
+        except PlaywrightTimeout:
+            pass
+        page.wait_for_timeout(150)
+        got = page.evaluate(where)
+        if got != [kind, title, tag]:
+            problems.append(f"pages: {what} gave {got}, wanted {[kind, title, tag]}")
+
+    # 1. every kind of address opens its own page from cold, with one heading, one tab marked and nothing in the console
+    pages = [("", "home", "Treat Temple"), ("#places", "places", "Places"), ("#saved", "saved", "Saved"), ("#settings", "settings", "Settings"), ("#map", "map", "Map"),
+             ("#all", "menu", "All restaurants"), (f"#{rid}", "menu", name_of[rid]), (f"#{cid}", "city", cities[cid]["name"])]
+    tab_of = {"home": "home", "settings": "home", "places": "places", "menu": "places", "city": "places", "map": "map", "saved": "saved"}
+    for tag, kind, title in pages:
+        ctx, page, errors = visit(browser, base + tag, init=seen_intro, wait=f'body[data-page="{kind}"]')
+        expect(page, f"a link to {tag or 'the app'}", kind, title, tag)
+        marked = page.evaluate("[...document.querySelectorAll('#tabs a[aria-current]')].map((a) => a.dataset.tab)")
+        heads = page.evaluate("[...document.querySelectorAll('h1')].filter((h) => h.offsetParent).length")
+        if marked != [tab_of[kind]] or heads != 1:
+            problems.append(f"pages: {title} marks the tabs {marked} and has {heads} main headings")
+        # 2. the Back button of a page opened from a link goes up to the page it's listed on; a tab has none
+        back = page.locator("#backBtn")
+        if back.is_visible() != (kind in ("settings", "menu", "city")):
+            problems.append(f"pages: the back button is {'shown' if back.is_visible() else 'missing'} on {title}")
+        elif back.is_visible():
+            back.click()
+            expect(page, f"Back from a link to {title}", *(("home", "Treat Temple", "") if kind == "settings" else ("places", "Places", "#places")))
+            if kind == "city" and section_pressed(page) != ["uk" if not cities[cid] else ("ukcity" if cities[cid].get("group") == "uk" else "intl")]:
+                problems.append(f"pages: Back from {title} shows the section {section_pressed(page)}")
+        if errors:
+            problems.append(f"pages: {title}: {errors[:2]}")
+        ctx.close()
+
+    # 3. Back through a visit finds each page as it was left: the scroll, the open row, the part of the menu, the section
+    ctx, page, errors = visit(browser, base, init=seen_intro, wait="#homeView:not([hidden])")
+    tab(page, "places").click()
+    go_section(page, "intl")
+    go_section(page, "uk")
+    places_row(page, rid).click()
+    expect(page, "a restaurant's row", "menu", name_of[rid], f"#{rid}")
+    part = menu_of(rid)["items"][-1]["section"]  # a part of the menu with something to order in it
+    set_filter(page, "section", part)
+    row = page.locator("#list details.row").last
+    row.locator("summary").click()
+    page.evaluate("window.scrollTo(0, 300)")
+    page.wait_for_timeout(200)
+    left = page.evaluate("() => [scrollY, document.querySelectorAll('#list .row').length, document.querySelectorAll('#list .row[open]').length]")
+    tab(page, "saved").click()
+    expect(page, "the Saved tab", "saved", "Saved", "#saved")
+    if page.evaluate("scrollY") != 0:
+        problems.append("pages: a new page doesn't start at its top")
+    if not page.evaluate("document.activeElement === document.querySelector('#pickName')"):
+        problems.append("pages: the focus doesn't go to the new page's name")
+    page.go_back()
+    expect(page, "Back from Saved", "menu", name_of[rid], f"#{rid}")
+    now = page.evaluate("() => [scrollY, document.querySelectorAll('#list .row').length, document.querySelectorAll('#list .row[open]').length]")
+    if now != left or not left[0] or left[2] != 1:
+        problems.append(f"pages: Back found the menu at {now} (scroll, rows, open rows), left at {left}")
+    # 4. Back with a sheet open closes the sheet and stays; so a swipe can't take a card away from under the staff
+    page.locator("#openStrip").evaluate("(b) => b.click()")
+    page.wait_for_selector("#warnings[open]")
+    page.go_back()
+    page.wait_for_timeout(400)
+    if page.locator("#warnings[open]").count():
+        problems.append("pages: Back leaves a sheet open")
+    expect(page, "Back with a sheet open", "menu", name_of[rid], f"#{rid}")
+    # the page under it never goes away, however many sheets are open: one Back closes one sheet
+    ctx2, under, errors2 = visit(browser, base, init=seen_intro, wait=HOME_OPEN)
+    open_restaurant(under, rid)
+    under.wait_for_selector("#list .row")
+    under.locator("#list details.row").nth(1).locator("summary").click()
+    under.evaluate("window.scrollTo(0, 120)")
+    under.wait_for_timeout(200)
+    under.evaluate("window.__drawn = new Set(); new MutationObserver(() => window.__drawn.add(document.body.dataset.page)).observe(document.body, { attributes: true, attributeFilter: ['data-page'] })")
+    state = "() => [Math.round(scrollY), document.querySelectorAll('#list .row[open]').length, location.hash]"
+    before = under.evaluate(state)
+    under.locator("#openStrip").evaluate("(b) => b.click()")
+    under.locator("#warnBody [data-order-open]").click()
+    under.wait_for_selector("#order[open]")
+    under.locator("#orderBody input[data-key]").first.click()
+    under.locator("#orderCard").click()
+    under.wait_for_selector("#staff[open]")
+    for n in range(under.locator("dialog[open]").count() - 1, -1, -1):
+        under.go_back()
+        under.wait_for_timeout(500)
+        if under.locator("dialog[open]").count() != n or under.evaluate(state) != before:
+            problems.append(f"pages: Back over a sheet left {under.locator('dialog[open]').count()} sheets open, expected {n}, and the page at {under.evaluate(state)}, was {before}")
+    if under.evaluate("[...window.__drawn]") not in ([], ["menu"]):
+        problems.append(f"pages: while Back closed the sheets, the app drew {under.evaluate('[...window.__drawn]')}")
+    under.go_back()
+    expect(under, "Back once the sheets are closed", "places", "Places", "#places")
+    problems += [f"pages: {e}" for e in errors2]
+    ctx2.close()
+    # 5. a reload (as after an update) comes back to the same place
+    page.evaluate("window.scrollTo(0, 300)")
+    page.reload()
+    page.wait_for_selector("#list .row")
+    page.wait_for_timeout(400)
+    again = page.evaluate("() => [scrollY, document.querySelectorAll('#list .row').length]")
+    if again != left[:2]:
+        problems.append(f"pages: a reload came back at {again} (scroll, rows), was at {left[:2]}")
+    page.go_back()
+    expect(page, "Back to Places", "places", "Places", "#places")
+    page.go_back()
+    expect(page, "Back to Home", "home", "Treat Temple", "")
+    if page.locator("#recent .pick-opt").count() != 1:
+        problems.append("pages: the restaurant just opened isn't under Recent places")
+    page.go_forward()
+    expect(page, "Forward", "places", "Places", "#places")
+    # 6. a search is kept too, and a tab tapped again starts afresh
+    search_for(page, name_of[rid])
+    page.wait_for_selector(f'#pickList a[href="#{rid}"]')
+    places_row(page, rid).click()
+    expect(page, "a search result", "menu", name_of[rid], f"#{rid}")
+    page.locator("#backBtn").click()
+    expect(page, "the back button", "places", "Places", "#places")
+    if search_box(page).input_value() != name_of[rid]:
+        problems.append("pages: Back to Places lost its search")
+    tab(page, "places").click()
+    if search_box(page).input_value():
+        problems.append("pages: the Places tab tapped again doesn't start afresh")
+    # 7. an address that arrives while the app is open (a notification): its page, over whatever sheet was open
+    page.evaluate("document.querySelector('[data-addmenu]').click()")
+    page.wait_for_selector("#upload[open]")
+    page.evaluate("(id) => { location.hash = '#' + id; }", cid)
+    expect(page, "an address from a notification", "city", cities[cid]["name"], f"#{cid}")
+    if page.locator("dialog[open]").count():
+        problems.append("pages: a sheet stayed open over the page a notification opened")
+    page.go_back()
+    expect(page, "Back from it", "places", "Places", "#places")
+    if errors:
+        problems.append(f"pages: errors along the way: {errors[:3]}")
+    ctx.close()
+
+    # 8. the first screen of a menu on a later visit (390 x 844): the first dish no lower than 260 px, where it was 444,
+    # and for most menus seven whole dishes clear of the tabs, under two rows of controls. A guide past its end date has
+    # its warning first, whatever it costs
+    size = dict(IPHONE, viewport={"width": 390, "height": 844})
+    whole = []
+    for r in ids:
+        ctx = browser.new_context(**size)
+        ctx.add_init_script(seen_intro)
+        page = ctx.new_page()
+        page.goto(base + f"#{r}")
+        page.wait_for_selector("#list .row")
+        page.evaluate("document.fonts.ready")
+        page.wait_for_timeout(200)
+        m = page.evaluate("""() => { const box = (e) => e.getBoundingClientRect(), tabs = box(document.querySelector('#tabs')).top;
+            const rows = [...document.querySelectorAll('#list .row')].map(box);
+            return { first: Math.round(rows[0].top), whole: rows.filter((b) => b.bottom <= tabs).length, stale: !document.querySelector('#stale').hidden,
+                     controls: [...document.querySelectorAll('.top .search, .top .tools, .top .chips')].filter((e) => e.offsetParent).length }; }""")
+        whole.append(m["whole"])
+        if (m["first"] > 260 and not m["stale"]) or m["controls"] > 2 or m["whole"] < 5:
+            problems.append(f"first screen: {name_of[r]}: first dish at {m['first']} px, {m['whole']} whole dishes, {m['controls']} rows of controls")
+        ctx.close()
+    if sorted(whole)[len(whole) // 2] < 7:
+        problems.append(f"first screen: whole dishes on each menu's first screen: {whole}; most should show 7")
+
+    # 9. a wide window: the tabs go down the side, and no page runs under them
+    for width, side in ((768, False), (1024, True), (1440, True)):
+        ctx = browser.new_context(viewport={"width": width, "height": 900})
+        ctx.add_init_script(seen_intro)
+        page = ctx.new_page()
+        for tag, kind, title in pages:
+            page.goto(base + tag)
+            page.wait_for_selector(f'body[data-page="{kind}"]')
+            page.wait_for_timeout(250)
+            b = page.evaluate("""() => { const box = (s) => document.querySelector(s).getBoundingClientRect(), t = box('#tabs');
+                return { tabs: [t.left, t.right, t.top, t.bottom], main: box('main').left, head: box('.titlebar').left, wide: document.documentElement.scrollWidth - innerWidth }; }""")
+            beside = b["tabs"][1] < width / 2 and b["tabs"][2] == 0
+            if beside != side or b["wide"] > 0 or (side and (b["main"] < b["tabs"][1] or b["head"] < b["tabs"][1])):
+                problems.append(f"pages: {title} at {width} px: {b}")
+        if args.shots:
+            page.screenshot(path=str(args.shots / f"wide-{width}.png"))
+        ctx.close()
+    print(f"pages: {len(pages)} kinds of address open their page; Back finds each page as it was left and closes a sheet first; "
+          f"whole dishes on a menu's first screen: {whole}; tabs at the side from 1000 px")
     return problems
 
 
@@ -696,12 +928,23 @@ def check_uk_cities(env):
         if chip(page, "card").count():
             problems.append(f"{cid}: a UK city shows a coeliac card chip")
         problems += [f"{cid}: {x}" for x in errors]
-        if got:  # a chain's row opens its menu, under UK franchises
+        if got:  # a chain's row opens its menu, and Back comes back to the city
+            place = None
+            if page.locator("#cityList details.row").count():
+                page.locator("#cityList details.row").last.locator("summary").click()
+                place = page.locator("#cityList details.row").last.get_attribute("data-place")
             page.locator(f'.chains-here [data-chain="{got[0][0]}"]').click()
             page.wait_for_selector("#list .row")
-            pressed = section_pressed(page)
-            if pressed != ["uk"] or page.evaluate("location.hash") != "#" + got[0][0]:
-                problems.append(f"{cid}: the {got[0][0]} row went to {page.evaluate('location.hash')!r} with {pressed} pressed")
+            at = page.evaluate("location.hash"), page_title(page).inner_text()
+            if at != ("#" + got[0][0], names[got[0][0]]):
+                problems.append(f"{cid}: the {got[0][0]} row went to {at}")
+            page.locator(BACK_BUTTON).click()
+            page.wait_for_selector(CITY_READY)
+            if page_title(page).inner_text() != c["name"]:
+                problems.append(f"{cid}: Back from a chain's menu went to {page_title(page).inner_text()!r}")
+            still = page.locator("#cityList details.row[open]").evaluate_all("(ds) => ds.map((d) => d.dataset.place)")
+            if place and still != [place]:
+                problems.append(f"{cid}: Back from a chain's menu finds {still} open, {place!r} was being read")
         done += 1
         ctx.close()
     print(f"uk cities: {done} cities, each listing its chains with their counts, a row opening the chain's menu")
@@ -746,24 +989,42 @@ def check_the_berlin_page_in_light(env):
             print(f"{where}: {rows} places, {len(errors)} errors, {len(wide)} too wide")
             ctx.close()
     ctx = browser.new_context(color_scheme="light", **IPHONE)
-    ctx.add_init_script("localStorage.setItem('gf-selected', 'all')")
     page = ctx.new_page()
-    page.goto(base)
-    page.wait_for_selector("#list .row")
+    page.goto(base + "#places")
+    page.wait_for_selector("#region button")
     intl = [c for c, city in cities.items() if city.get("group") != "uk"]
     ukc = [c for c, city in cities.items() if city.get("group") == "uk"]
-    # the sections sit on their own row above the title (the chooser) and the search box, in this order
+    # the sections sit on one row under the title and the search box, in this order
     labels = section_names(page)
     if labels != want_sections(cities):
         problems.append(f"the sections read {labels}")
-    order = page.evaluate("[...document.querySelector('.top').children].map((el) => el.id || el.className)")
-    if order[:3] != ["region", "titlebar", "search"]:
-        problems.append(f"the header's rows are {order[:3]}, expected the sections, then the title, then the search box")
+    order = page.evaluate("[...document.querySelector('.top').children].filter((el) => el.offsetParent).map((el) => el.id || el.className)")
+    if order != ["titlebar", "searchBox", "tools"]:
+        problems.append(f"the header's rows are {order}, expected the title, then the search box, then the sections")
+    # each section lists its own: the restaurants, the UK cities, the cities abroad with their country
+    listed = lambda: page.evaluate("[...document.querySelectorAll('#pickList a.pick-opt')].map((a) => a.hash.slice(1))")  # noqa: E731
+    page.wait_for_selector(f'#pickList a[href="#{env.ids[0]}"]')
+    if sorted(listed()) != sorted(["all"] + env.ids):
+        problems.append(f"Chains lists {listed()}")
+    for section, ids in (("intl", intl), ("ukcity", ukc)):
+        if not ids:
+            continue
+        go_section(page, section)
+        if listed() != ids:
+            problems.append(f"the {section} section lists {listed()}, expected {ids}")
+        for c in ids:
+            row = places_row(page, c).inner_text()
+            if cities[c]["name"] not in row or (section == "intl" and cities[c]["country"] not in row):
+                problems.append(f"the {section} section's row for {c} reads {row!r}")
+        if section_pressed(page) != [section]:
+            problems.append(f"after tapping {section} the pressed section is {section_pressed(page)}")
+    # a city's page: its search, its card, a reload, and Back to the section it's listed under
     cid = intl[0]
-    go_section(page, "intl")  # International: the first city, nothing having been looked at yet
+    go_section(page, "intl")
+    places_row(page, cid).click()
     page.wait_for_selector("#cityList .row")
     if page_title(page).inner_text().strip() != cities[cid]["name"]:
-        problems.append(f"International went to {page_title(page).inner_text()!r}, expected the first city, {cities[cid]['name']}")
+        problems.append(f"{cid}'s row went to {page_title(page).inner_text()!r}")
     search_for(page, cities[cid]["places"][0]["name"])
     if page.locator("#cityList .row").count() < 1:
         problems.append(f"{cid}: searching for the first place found nothing")
@@ -772,46 +1033,14 @@ def check_the_berlin_page_in_light(env):
     search_for(page, "")
     chip(page, "card").click()  # the coeliac card is a chip, so it's on the first screen
     page.wait_for_selector("#gfcard[open]")
-    page.locator("#gfcard .link-btn").click()
+    close_sheet(page, "gfcard")
     page.reload()
-    page.wait_for_selector("#cityList .row")  # the choice is remembered
-    go_section(page, "uk")
-    page.wait_for_selector("#list .row")
-    if not page.locator("#cityView").is_hidden():
-        problems.append(f"switching back to UK left {cid} showing")
-    # UK franchises' chooser lists the restaurants only; each city section's chooser lists its own cities
-    open_chooser(page)
-    if page.locator("#pickList [data-region]").count():
-        problems.append("UK franchises' chooser lists cities too")
-    close_chooser(page)
-    for section, ids in (("intl", intl), ("ukcity", ukc)):
-        if not ids:
-            continue
-        go_section(page, section)
-        page.wait_for_selector(CITY_READY)
-        open_chooser(page)
-        listed = page.evaluate("[...document.querySelectorAll('#pickList [data-region]')].map((b) => b.dataset.region)")
-        if listed != ids:
-            problems.append(f"the {section} chooser lists {listed}, expected {ids}")
-        for c in ids:  # International by its country, a UK city by its name
-            want = cities[c]["name"] if section == "ukcity" else cities[c]["country"]
-            if want not in city_option(page, c).locator("b").inner_text():
-                problems.append(f"the {section} chooser doesn't name {c} as {want}")
-        city_option(page, ids[-1]).click()  # each section then remembers its own city
-        page.wait_for_selector(CITY_READY)
-    for section, ids in (("intl", intl), ("ukcity", ukc)):
-        if not ids:
-            continue
-        go_section(page, "uk")
-        page.wait_for_selector("#list .row")
-        go_section(page, section)
-        page.wait_for_selector(CITY_READY)
-        if page_title(page).inner_text().strip() != cities[ids[-1]]["name"]:
-            problems.append(f"{section} went to {page_title(page).inner_text()!r}, not the city last looked at there ({cities[ids[-1]]['name']})")
-        pressed = section_pressed(page)
-        if pressed != [section]:
-            problems.append(f"on {ids[-1]} the pressed section is {pressed}, expected {section}")
-    print(f"switch: three sections above the title; UK -> {cid} (search, card, reload) -> UK; each chooser lists its own section; each section remembers its city")
+    page.wait_for_selector("#cityList .row")
+    page.locator(BACK_BUTTON).click()
+    page.wait_for_selector(PLACES_OPEN)
+    if not page.locator("#cityView").is_hidden() or section_pressed(page) != ["intl"]:
+        problems.append(f"Back from {cid} left it showing, or went to the section {section_pressed(page)}")
+    print(f"places: {labels}, each listing its own; {cid}: search, card, reload, Back to its section")
     ctx.close()
     return problems
 
@@ -915,9 +1144,8 @@ def check_final_review(env):
         if not sec or sec == name:
             problems.append(f"{rid}: the staff card for {name!r} doesn't say which dish ({sec!r})")
         page.locator("#staff .link-btn").click()
-    page.goto(base)
+    page.goto(base + "#all")
     page.wait_for_selector("#list .row")
-    open_restaurant(page, "all")
     if page.locator("#cardLaunch").is_visible():
         problems.append("UK all restaurants: shows a coeliac card button")
     ctx.close()
@@ -993,7 +1221,7 @@ def check_add_a_menu_without_a(env):
     else:
         page.goto(base + f"#{env.ids[0]}")
         page.wait_for_selector("#list .row")
-    open_help(page)
+    open_settings(page)
     page.locator("#openUpload").click()
     page.wait_for_selector("#upload[open]")
     if not page.locator("#shareSend").is_visible():
@@ -1057,17 +1285,19 @@ def check_accessibility(env):
         page.goto(base + url)
         page.wait_for_selector(rows)
         page.locator(rows).first.locator("summary").click()
-        if url == "#starbucks-uk":
-            status_button(page, "straight").click()  # the other two buttons are now unselected
         small = page.evaluate(TAPS_JS)
         problems += [f"{url}: tap target too small: {s}" for s in small]
         if url == "#starbucks-uk":
+            open_filters(page)
+            status_button(page, "straight").click()  # the other two buttons are now unselected
             ratio = page.evaluate(CONTRAST_JS, '#status button[aria-pressed="false"]')["worst"]
             if ratio < 4.5:
                 problems.append(f"{url}: unselected status buttons have contrast {ratio:.2f}:1, under 4.5:1")
-            label = page.locator(TITLE_BUTTON).get_attribute("aria-label") or ""
-            if "Starbucks" not in label:
-                problems.append(f"{url}: the title button's VoiceOver label {label!r} doesn't say which restaurant")
+            low = page.evaluate("[...document.querySelectorAll('#filters button')].filter((b) => b.getBoundingClientRect().height < 43.5).map((b) => b.textContent.trim())")
+            if low:
+                problems.append(f"{url}: these buttons in the Filter sheet are under 44pt: {low[:5]}")
+            status_button(page, "straight").click()
+            close_sheet(page, "filters")
             if page.locator(".milk.no").count() and "not" not in page.locator(".milk.no").first.text_content():
                 problems.append(f"{url}: a crossed-out milk isn't read as 'not' by VoiceOver")
         before = page.evaluate(f"parseFloat(getComputedStyle(document.querySelector('{rows} .nm')).fontSize)")
@@ -1196,10 +1426,13 @@ def accessibility_audit(env):
     search_for(page, "")
     page.goto(base + f"#{rid}")
     page.wait_for_selector("#list .row")
-    # 1.3.1: the title button's label doesn't hide the line under it (which guide, or that it's a saved copy)
-    line = page.evaluate("(() => { const d = document.getElementById(pickBtn.getAttribute('aria-describedby') || ''); return d ? d.textContent.trim() : ''; })()")
-    if not line:
-        problems.append("the title button doesn't describe itself with the guide line, so VoiceOver never reads it")
+    # 1.3.1: the page is named by its heading, with the line under it (which guide, or that it's a saved copy) as text
+    if next(r["name"] for r in env.index["restaurants"] if r["id"] == rid) != page.locator("h1").inner_text() or not guide_line(page).inner_text().strip():
+        problems.append(f"the heading reads {page.locator('h1').inner_text()!r} and the line under it {guide_line(page).inner_text()!r}")
+    # 4.1.2: controls that are only a picture have a name
+    unnamed = page.evaluate("[...document.querySelectorAll('button, a')].filter((b) => !b.textContent.trim() && !b.getAttribute('aria-label')).map((b) => b.id || b.className)")
+    if unnamed:
+        problems.append(f"controls with no name: {unnamed[:5]}")
     # 1.3.1: one h1, and no heading skips a level, on the page and in the warnings sheet
     skips = "(root) => { let last = 0; const out = []; for (const h of root.querySelectorAll('h1,h2,h3,h4,h5')) { if (h.closest('[hidden]')) continue; const n = +h.tagName[1]; if (last && n > last + 1) out.push(h.tagName + ' ' + h.textContent.trim().slice(0, 24)); last = n; } return out; }"
     if page.locator("h1").count() != 1:
@@ -1213,13 +1446,12 @@ def accessibility_audit(env):
     if jumped:
         problems.append(f"headings skip a level: {jumped[:3]}")
     page.locator("#warnings .link-btn").first.click()
-    # 1.4.1: Help says where a map pin's colour is given in words
-    open_help(page)
-    if "Nothing is told by colour alone" not in page.locator("#info").text_content():
-        problems.append("Help doesn't say that the map's colours are also given in words")
+    # 1.4.1: the map page says where a pin's colour is given in words
+    if "Nothing is told by colour alone" not in page.locator("#mapPage").text_content():
+        problems.append("the map page doesn't say that its colours are also given in words")
     ctx.close()
 
-    # 1.4.10 and very large text: Help doesn't scroll sideways, and a header over half the screen stops floating
+    # 1.4.10 and very large text: no page or sheet scrolls sideways, and a header over half the screen stops floating
     ctx, page = themed()
     pinned = page.evaluate("getComputedStyle(document.querySelector('.top')).position")
     add_css(page, "html { font-size: 40px !important; }")
@@ -1228,13 +1460,25 @@ def accessibility_audit(env):
     floating = page.evaluate("getComputedStyle(document.querySelector('.top')).position")
     if pinned != "fixed" or (share > 0.5 and floating == "fixed"):
         problems.append(f"header: {pinned} at normal size; at 40px text it takes {share:.0%} of the screen and is {floating}")
-    for sheet, opener in (("info", HELP_BUTTON), ("warnings", "#openWarnings:visible, #openStrip:visible"), ("picker", TITLE_BUTTON)):
+    torn = page.evaluate("""() => [...document.querySelectorAll('.top button:not([hidden])')].filter((b) => b.offsetParent && b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent.trim())
+        .concat([...document.querySelectorAll('.top .seg, .top .tools')].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map((e) => e.id))""")
+    if torn:
+        problems.append(f"header at 40px text: these don't fit their own edges: {torn}")
+    for sheet, opener in (("warnings", "#openWarnings:visible, #openStrip:visible"), ("filters", "#filterBtn")):
+        page.evaluate("window.scrollTo(0, 0)")
+        page.wait_for_timeout(400)
         page.locator(opener).first.click()
         page.wait_for_selector(f"#{sheet}[open]")
         wide = page.evaluate("(id) => { const d = document.getElementById(id); return d.scrollWidth - d.clientWidth; }", sheet)
         if wide > 1:
             problems.append(f"the {sheet} sheet at 40px text scrolls sideways by {wide}px")
         page.evaluate("(id) => document.getElementById(id).close()", sheet)
+    for go in (lambda: tab(page, "home").click(), lambda: open_places(page), lambda: tab(page, "saved").click(), lambda: open_settings(page)):
+        go()
+        page.wait_for_timeout(200)
+        wide = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        if wide > 1:
+            problems.append(f"{page_title(page).inner_text()} at 40px text scrolls sideways by {wide}px")
     ctx.close()
 
     # 2.5.8 and the app's own 44pt rule: a place's addresses are full-height taps (TAPS_JS covers them on the city page)
@@ -1252,29 +1496,26 @@ def accessibility_audit(env):
 
 
 def check_help_wording(env):
-    """Help and the Avoid heading say what's true of every row and every city, without a list kept by hand."""
+    """What the app says about itself is where the thing is, and true of every row and every city, without a list kept
+    by hand: the sections under Places, the tags and the Avoid list in the Filter sheet."""
     base, ids, cities, browser = env.base, env.ids, env.cities, env.browser
     problems = []
     ctx = browser.new_context(color_scheme="light", **IPHONE)
     page = ctx.new_page()
     page.goto(base + f"#{ids[0]}")
     page.wait_for_selector("#list .row")
-    page.wait_for_selector("#helpUk:not(:empty)", state="attached")
-    said = page.locator("#info").text_content()
-    missing = [c["name"] for c in cities.values() if c["name"] not in " ".join(page.locator("#helpUk, #helpAbroad").all_text_contents())]
+    about = page.locator("#placesView details").text_content()
+    missing = [s for s in want_sections(cities) if s not in about]
     if missing:
-        problems.append(f"Help's Chains, UK cities and Abroad doesn't name {missing}")
-    uk = [c["name"] for c in cities.values() if c.get("group") == "uk"]
-    if any(n not in (page.locator("#helpUk").text_content() or "") for n in uk) or any(n in (page.locator("#helpAbroad").text_content() or "") for n in uk):
-        problems.append(f"Help lists a UK city under the wrong section ({page.locator('#helpUk').text_content()!r}, {page.locator('#helpAbroad').text_content()!r})")
+        problems.append(f"About these lists under Places doesn't explain {missing}")
     # the Avoid heading covers every reason a row is there (the app's own doubts and may-contain rows too), so it
     # can't say the restaurant calls them all unsuitable
     heading = page.locator("#avoidTitle").text_content() or ""
     if "restaurant says" in heading or "may contain" not in heading:
         problems.append(f"the Avoid heading {heading!r} speaks for the restaurant, or leaves out may-contain rows")
-    if "the app has a doubt of its own" not in said:
-        problems.append("Help's Show or hide doesn't say the Avoid list also holds the app's own doubts")
-    print(f"help wording: {len(cities)} cities named from the list ({page.locator('#helpUk').text_content().strip()}), Avoid heading {heading[:40]!r}")
+    if "the app has a doubt of its own" not in page.locator("#filters").text_content():
+        problems.append("the Filter sheet doesn't say the Avoid list also holds the app's own doubts")
+    print(f"help wording: Places explains {want_sections(cities)}; Avoid heading {heading[:40]!r}")
     ctx.close()
     return problems
 
@@ -1282,34 +1523,32 @@ def check_help_wording(env):
 def check_first_visit(env):
     base, ids, cid, browser = env.base, env.ids, env.cid, env.browser
     problems = []
-    # first visit: no "what changed" banner (nothing has changed for a new user); the chooser lists the restaurants and
-    # its welcome points to the sections switch, which reaches the cities
+    # first visit: Home says what the app is and where the cities are, with no "what changed" banner (nothing has changed
+    # for a new user), and its button goes to Places
     ctx = browser.new_context(color_scheme="light", **IPHONE)
     page = ctx.new_page()
     page.goto(base)
-    page.wait_for_selector(CHOOSER_OPEN)
-    if page.locator("#news").is_visible():
-        problems.append("first visit: the 'what changed' banner shows for a new user")
-    if page.locator("#pickList [data-region]").count() or "UK cities" not in page.locator("#pickWelcome").inner_text():
-        problems.append("first visit: the chooser lists cities, or its welcome doesn't point to UK cities")
-    close_chooser(page)
+    page.wait_for_selector("#pickWelcome:not([hidden])")
+    page.wait_for_timeout(500)
+    if page.locator("#news").is_visible() or page.locator("#recentPart").is_visible() or page.locator("#list .row").count():
+        problems.append("first visit: Home shows a 'what changed' banner, recent places or a menu's rows to a new user")
+    if any(s not in page.locator("#pickWelcome").inner_text() for s in ("UK cities", "Abroad", "Places")):
+        problems.append("first visit: the welcome doesn't point to the cities under Places")
+    page.locator('#pickWelcome a[href="#places"]').click()
+    page.wait_for_selector(PLACES_OPEN)
     go_section(page, "intl")
+    places_row(page, cid).click()
     page.wait_for_selector("#cityList .row")
-    if page.locator(CHOOSER_OPEN).count():
-        problems.append("first visit: International left the chooser open")
-    open_chooser(page)
-    if city_option(page, cid).get_attribute("aria-pressed") != "true":
-        problems.append("from Berlin, the chooser doesn't show Berlin as chosen")
-    close_chooser(page)
-    go_section(page, "uk")
-    page.wait_for_selector("#list .row")
+    tab(page, "home").click()
+    page.wait_for_selector(HOME_OPEN)
+    if not page.locator("#pickWelcome").is_visible() or not page.locator(f'#recent a[href="#{cid}"]').count():
+        problems.append("first visit: back on Home the welcome has gone before the visit is over, or the city isn't under Recent places")
     open_restaurant(page, ids[0])
     page.wait_for_selector("#list .row")
     # wording: the guides do call some (avoided) items gluten free, so don't say they never use the words
     if "don't claim their food is gluten free" in (page.locator("#certText").text_content() or ""):
         problems.append("certified note says the restaurants don't claim their food is gluten free")
-    # the first visit to the menus: the restaurant chosen from the welcome has the card in full, though All was
-    # drawn behind the chooser first
+    # the first menu opened has the card in full
     if not page.locator("#certNote").is_visible():
         problems.append("first visit: the restaurant chosen first doesn't show the certified-or-not card in full")
         page.locator("#openStrip").click()
@@ -1318,7 +1557,13 @@ def check_first_visit(env):
     page.wait_for_selector("#warnings[open]")
     if "none of these guides use" in page.locator("#warnBody").inner_text():
         problems.append("warnings intro says none of the guides use the words gluten free")
-    print("first visit: the chooser's welcome points to the sections, International then Berlin, no changes banner; wording checked")
+    page.goto(base + "#home")
+    page.reload()
+    page.wait_for_selector(HOME_OPEN)
+    page.wait_for_timeout(300)
+    if page.locator("#pickWelcome").is_visible():
+        problems.append("second visit: Home still shows the welcome")
+    print("first visit: Home's welcome points to Places, a city then a restaurant from there, no changes banner, gone next time; wording checked")
     ctx.close()
     return problems
 
@@ -1347,7 +1592,33 @@ def check_search(env):
         problems.append("search 'oat milk latte': no note explaining oat milk")
     if not page.locator("#list .row").count():
         problems.append("search 'oat milk latte': no lattes listed")
-    print(f"search: results above the keyboard; 'oat milk latte' -> {page.locator('#list .row').count()} rows")
+    # what it finds on the Avoid list is never left for later: alone, it's the first thing under the box (above the
+    # keyboard), and beside other matches a line above the results says so and goes there. On Home too
+    rid, menu = ids[1], menu_of(ids[1])
+    names = lambda k: [i["name"].lower() for i in menu[k]]
+    only = next(a["name"] for a in menu["avoid"] if not any(a["name"].lower() in n for n in names("items")))
+    both = next(w for a in names("avoid") for w in a.split() if len(w) > 4 and w.isalpha() and any(w in n.split() for n in names("items")))
+    for where in (f"#{rid}", ""):
+        page.goto(base + "#places")
+        page.goto(base + where)
+        page.wait_for_selector("#list .row" if where else HOME_OPEN)
+        search_for(page, only)
+        page.wait_for_timeout(300)
+        row = page.locator("#avoid .row").first
+        if not row.is_visible() or (where and row.bounding_box()["y"] > IPHONE["viewport"]["height"] - 340 - 50):
+            problems.append(f"search {only!r} on {where or 'Home'}: its Avoid match isn't above the keyboard ({row.bounding_box()})")
+        search_for(page, both)
+        page.wait_for_timeout(300)
+        line = page.locator("#avoidNote")
+        if not line.is_visible() or "on the Avoid list too" not in line.inner_text() or line.bounding_box()["y"] > page.locator("#list .row").first.bounding_box()["y"]:
+            problems.append(f"search {both!r} on {where or 'Home'}: nothing above the results says it's on the Avoid list too")
+            continue
+        line.click()
+        page.wait_for_timeout(300)
+        y = page.locator("#avoid .row").first.bounding_box()["y"]
+        if not 0 < y < IPHONE["viewport"]["height"] - 80 or not page.evaluate("!!document.activeElement.closest('#avoidWrap')"):
+            problems.append(f"search {both!r} on {where or 'Home'}: See them leaves the Avoid list at y={y:.0f}, the focus on {page.evaluate('document.activeElement.tagName')}")
+    print(f"search: results above the keyboard; 'oat milk latte' explained; {only!r} and {both!r} shown as on the Avoid list at once")
     ctx.close()
     return problems
 
@@ -1407,18 +1678,31 @@ def check_f13_build_an_order(env):
         avoid_names = {a["name"] for a in built["avoid"]}
         saved = [key(tickable[0]), key(built["avoid"][0]), f"{rid}|Nowhere|Nothing of the sort"]
         ctx = browser.new_context(color_scheme="light", **IPHONE)
-        ctx.add_init_script(f"localStorage.setItem('gf-order', {json.dumps(json.dumps({rid: saved}))})")
+        ctx.add_init_script(f"if (!sessionStorage.getItem('once')) {{ sessionStorage.setItem('once', '1'); localStorage.setItem('gf-order', {json.dumps(json.dumps({rid: saved}))}); }}")
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e, errors=errors: errors.append(f"page error: {e}"))
         page.goto(base + f"#{rid}")
         page.wait_for_selector("#list .row")
-        launch = chip(page, "order")
-        launch_text = launch.inner_text() if launch.count() else ""
-        if "Your order (1)" not in launch_text:
-            problems.append(f"{rid}: the order pill says {launch_text!r}, expected 'Your order (1)' once the Avoid item and the unknown one are dropped")
-        launch.click()
+        # the bar names what was taken out, and its button goes by way of the builder's note: never straight to a card
+        # that is quietly one item short. A reload before it's been read doesn't lose it
+        for when in ("on opening", "after a reload"):
+            said = order_bar(page), page.locator("#orderBarItems").inner_text()
+            if said[0] != "Your order · 1 item, 2 taken out" or built["avoid"][0]["name"] not in said[1]:
+                problems.append(f"{rid}: {when} the order bar says {said}, expected 1 item, 2 taken out and their names")
+            if when == "on opening":
+                page.reload()
+                page.wait_for_selector("#list .row")
+        page.locator("#orderBarCard").click()
+        page.wait_for_timeout(300)
+        if page.locator("#staff[open]").count() or not page.locator("#order[open]").count():
+            problems.append(f"{rid}: with items taken out of the order, the bar's button opens the staff card without saying so")
+            close_sheet(page, "staff")
+            page.locator("#orderBar [data-order-open]").click()
         page.wait_for_selector("#order[open]")
+        cut = page.evaluate("Math.round(document.querySelector('#orderCard').getBoundingClientRect().bottom - window.innerHeight)")
+        if cut > 0:
+            problems.append(f"{rid}: the builder's Show staff button runs {cut}px off the bottom of the screen")
         keys = page.evaluate("[...document.querySelectorAll('#orderBody input[data-key]')].map((b) => b.dataset.key)")
         if sorted(keys) != sorted(key(i) for i in tickable):
             problems.append(f"{rid}: the builder offers {len(keys)} items, expected the {len(tickable)} with no gluten ingredients (parts in, ingredients out)")
@@ -1460,13 +1744,29 @@ def check_f13_build_an_order(env):
         if page.locator("#orderBody input:checked").count() or not page.locator("#orderCard").is_disabled():
             problems.append(f"{rid}: Clear left items ticked, or Show staff enabled with nothing ticked")
         page.keyboard.press("Escape")
-        # the button in an opened item adds it, and the pill follows
+        page.wait_for_timeout(100)
+        if page.locator("#orderBar").is_visible():
+            problems.append(f"{rid}: the order bar stays with nothing in the order, and what was taken out read")
+        # the button in an opened item adds it, and the bar follows, with the staff card one tap away; another page has no bar
         row = page.locator("#list .row", has=page.locator(f'.order-btn[data-order="{key(tickable[0])}"]')).first
         row.locator("summary").click()
         row.locator(".order-btn").click()
         page.wait_for_timeout(100)
-        if row.locator(".order-btn").get_attribute("aria-pressed") != "true" or "Your order (1)" not in chip(page, "order").inner_text():
-            problems.append(f"{rid}: Add to order in an opened item didn't add it ({row.locator('.order-btn').inner_text()!r}, pill {chip(page, 'order').inner_text()!r})")
+        if row.locator(".order-btn").get_attribute("aria-pressed") != "true" or order_bar(page) != "Your order · 1 item":
+            problems.append(f"{rid}: Add to order in an opened item didn't add it ({row.locator('.order-btn').inner_text()!r}, bar {order_bar(page)!r})")
+        over = page.evaluate("""() => { const t = document.getElementById('toast').getBoundingClientRect(), b = document.getElementById('orderBar').getBoundingClientRect();
+            return document.getElementById('toast').classList.contains('show') ? Math.round(t.bottom - b.top) : 'no notice'; }""")
+        if over == "no notice" or over > 0:
+            problems.append(f"{rid}: the notice that it was added covers the order bar ({over} px)")
+        page.locator("#orderBarCard").click()
+        page.wait_for_selector("#staff[open]")
+        if page.locator("#staffBody .staff-list li b").all_inner_texts() != [tickable[0]["name"]]:
+            problems.append(f"{rid}: the order bar's staff card lists {page.locator('#staffBody .staff-list li b').all_inner_texts()}")
+        close_sheet(page, "staff")
+        tab(page, "saved").click()
+        page.wait_for_timeout(200)
+        if page.locator("#orderBar").is_visible():
+            problems.append(f"{rid}: the order bar shows on Saved")
         problems += [f"{rid} order: {e}" for e in errors]
         print(f"{rid}: order builder offers {len(keys)}, blocks {blocked}; dropped items named; card lists {len(listed)} with the cross-contact warning")
         ctx.close()
@@ -1476,30 +1776,29 @@ def check_f13_build_an_order(env):
 def check_logos(env):
     base, index, browser = env.base, env.index, env.browser
     problems = []
-    # logos: each restaurant's own mark in the chooser and the title, a lettered badge where there's none
+    # logos: each restaurant's own mark under Places and in the title, a lettered badge where there's none
     ctx = browser.new_context(color_scheme="light", **IPHONE)
     ctx.add_init_script("localStorage.setItem('gf-selected', 'all')")
     page = ctx.new_page()
-    page.goto(base)
+    page.goto(base + "#all")
     page.wait_for_selector("#list .row")
-    open_chooser(page)
+    open_places(page)
     page.wait_for_timeout(500)
-    marks = page.evaluate("""() => [...document.querySelectorAll('#pickList [data-r]')].map((b) => {
+    marks = page.evaluate("""() => [...document.querySelectorAll('#pickList a.pick-opt')].map((b) => {
         const w = b.querySelector('.logo-wrap'), img = w && w.querySelector('img');
-        return { id: b.dataset.r, wrap: !!w, img: !!img, loaded: !!img && img.complete && img.naturalWidth > 0, badge: w && w.querySelector('.mono') && getComputedStyle(w.querySelector('.mono')).display !== 'none' };
+        return { id: b.hash.slice(1), wrap: !!w, img: !!img, loaded: !!img && img.complete && img.naturalWidth > 0, badge: w && w.querySelector('.mono') && getComputedStyle(w.querySelector('.mono')).display !== 'none' };
     })""")
     with_logo = {r["id"] for r in index["restaurants"] if r.get("logo")}
     for m in marks:
         if not m["wrap"]:
-            problems.append(f"chooser: {m['id']} has no mark")
+            problems.append(f"Places: {m['id']} has no mark")
         elif m["id"] in with_logo and not m["loaded"]:
-            problems.append(f"chooser: {m['id']}'s logo didn't load")
+            problems.append(f"Places: {m['id']}'s logo didn't load")
         elif m["id"] not in with_logo and m["id"] != "all" and not m["badge"]:
-            problems.append(f"chooser: {m['id']} has no logo and no lettered badge")
-    page.keyboard.press("Escape")
+            problems.append(f"Places: {m['id']} has no logo and no lettered badge")
     page.goto(base + f"#{sorted(with_logo)[0]}")
     page.wait_for_selector("#list .row")
-    if not page.evaluate("(() => { const i = document.querySelector('#pickName .logo-wrap img'); return i && i.complete && i.naturalWidth > 0; })()"):
+    if not page.evaluate("(() => { const i = document.querySelector('#pageLogo .logo-wrap img'); return i && i.complete && i.naturalWidth > 0; })()"):
         problems.append("the title doesn't show the chosen restaurant's logo")
     print(f"logos: {len(with_logo)} restaurants with their own mark, {len(marks) - 1 - len(with_logo)} with a lettered badge; title shows the logo")
     ctx.close()
@@ -1514,18 +1813,21 @@ def check_wording(env):
     ctx.add_init_script("localStorage.setItem('gf-selected', 'all')")
     page = ctx.new_page()
     found = set()
-    for url in [""] + [f"#{rid}" for rid in ids] + [f"#{c}" for c in cities]:
+    for url in ["#home", "#places", "#saved", "#settings", "#all"] + [f"#{rid}" for rid in ids] + [f"#{c}" for c in cities]:
         page.goto(base + url)
-        page.wait_for_selector(CITY_READY if url[1:] in cities else "#list .row")
-        if not url:  # the warnings and the chooser are only filled in once opened
-            page.locator("#openWarnings").click()
-            page.wait_for_selector("#warnings[open]")
-            page.keyboard.press("Escape")
-            open_chooser(page)
-            page.keyboard.press("Escape")
-        elif url[1:] in ids:  # the order builder too, with its own words for this restaurant
-            chip(page, "order").click()
-            page.wait_for_selector("#order[open]")
+        page.wait_for_selector("#sources:not(:empty)", state="attached")  # the menus are here
+        page.wait_for_selector(CITY_READY if url[1:] in cities else "main")
+        if url == "#places":  # each section has its own words
+            for s in ("ukcity", "intl"):
+                go_section(page, s)
+                found |= set(page.evaluate(WORDING_JS))
+        elif url == "#all" or url[1:] in ids:  # the warnings are only filled in once opened, and the order builder, with its own words for this restaurant
+            page.wait_for_selector("#list .row")
+            if url == "#all":
+                page.locator("#openWarnings:visible, #openStrip:visible").first.click()
+            else:
+                open_order(page)
+            found |= set(page.evaluate(WORDING_JS))
             page.keyboard.press("Escape")
         found |= set(page.evaluate(WORDING_JS))
     problems += [f"calls something gluten free in the app's own voice: {s!r}" for s in sorted(found)]
@@ -1547,22 +1849,22 @@ def check_u1_content_first(env):
     page = ctx.new_page()
     found = set()
     norm_ws = lambda s: " ".join(s.split())
-    for url in [""] + [f"#{rid}" for rid in ids] + [f"#{c}" for c in cities]:
-        where = url[1:] or "all restaurants"
-        in_city = url[1:] in cities
+    for url in ["#all"] + [f"#{rid}" for rid in ids] + [f"#{c}" for c in cities]:
+        where = url[1:]
+        in_city = where in cities
         page.goto(base + url)
         if in_city:
             page.reload()  # a hash change keeps the last city's folds open
         page.wait_for_selector(CITY_READY if in_city else "#list .row")
         if not in_city:
-            if not url:  # the first menu page ever: the card in full, with at most one tip above it
+            if where == "all":  # the first menu page ever: the card in full, with at most one tip above it
                 if not page.locator("#certNote").is_visible() or page.locator("#openStrip").is_visible() or page.locator("#tips > div").count() > 1:
                     problems.append(f"{where}: the first menu page doesn't show the full card with at most one tip")
                 page.reload()  # the second visit: folded
                 page.wait_for_selector("#list .row")
             if page.locator("#certNote").is_visible() or page.locator("#tips").is_visible() or not page.locator("#openStrip").is_visible():
                 problems.append(f"{where}: the card and tips don't fold into one line (on a restaurant's first visit too)")
-            if not url and page.locator("#stale").is_visible():
+            if where == "all" and page.locator("#stale").is_visible():
                 problems.append("all restaurants: an out-of-date guide shows as a banner, not in the folded line")
         page.wait_for_timeout(300)
         m = page.evaluate(FIRST_SCREEN_JS, "#cityList" if in_city else "#list")
@@ -1586,7 +1888,7 @@ def check_u1_content_first(env):
             if not page.locator("#cityTips").is_visible() or not page.locator("#cityTips > div").count():
                 problems.append(f"{where}: Before you go doesn't open to the tips")
             continue
-        built = json.loads((SITE / "data" / "r" / f"{url[1:]}.json").read_text(encoding="utf-8")) if url else None
+        built = json.loads((SITE / "data" / "r" / f"{where}.json").read_text(encoding="utf-8")) if where != "all" else None
         strip = page.locator("#openStrip").inner_text()
         if built and built.get("headline") and built["headline"] not in strip:
             problems.append(f"{where}: the folded line {strip!r} doesn't lead with its headline {built['headline']!r}")
@@ -1616,7 +1918,7 @@ def check_u14(env):
     base, ids, browser = env.base, env.ids, env.browser
     problems = []
     # U14: an item the app decided for itself (the guide wasn't plain) says how, on the item and in the sheet;
-    # Help has no separate list of notes
+    # Settings has no separate list of notes
     ctx = browser.new_context(color_scheme="light", **IPHONE)
     page = ctx.new_page()
     shown = 0
@@ -1645,11 +1947,10 @@ def check_u14(env):
         if "How the app decided some items" not in page.locator("#warnBody").text_content():  # not inner_text: h4s are in capitals
             problems.append(f"{rid}: the sheet doesn't list how the app decided some items")
         page.keyboard.press("Escape")
-    open_help(page)
-    page.wait_for_selector("#info[open]")
+    open_settings(page)
     if re.search(r"classified from ingredients|Notes from the last update", page.locator("#info").inner_text()):
-        problems.append("Help still has the separate list of reading notes")
-    print(f"how items were decided: {shown} items say so on the item and in the sheet; none left in Help")
+        problems.append("Settings still has the separate list of reading notes")
+    print(f"how items were decided: {shown} items say so on the item and in the sheet; none left in Settings")
     ctx.close()
     return problems
 
@@ -1671,20 +1972,22 @@ def check_u2_and_u3(env):
     ctx.add_init_script("localStorage.setItem('gf-selected', 'all')")
     page = ctx.new_page()
     checked_tags = 0
-    for url in [""] + [f"#{rid}" for rid in ids]:
-        where = url[1:] or "all restaurants"
+    for url in ["#all"] + [f"#{rid}" for rid in ids]:
+        where = url[1:]
         page.goto(base + url)
         page.wait_for_selector("#list .row")
         page.evaluate("document.getElementById('avoidWrap').open = true")  # the Avoid list is folded until wanted
         for label, css in (("", None), (" in a wide font", '* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }')):
             style = add_css(page, css) if css else None
             page.wait_for_timeout(150)
-            found = page.evaluate(tags_js, "#list .tag, #avoid .tag")
+            found = page.evaluate(tags_js, "#list .row .tag, #avoid .row .tag")
             checked_tags += len(found)
             bad = [t for t in found if t["lines"] > 1 or not t["under"] or t["wide"]]
             if bad:
                 problems.append(f"{where}{label}: {len(bad)} tags wrap or aren't under the name, such as {bad[0]['text']!r}")
+            page.evaluate("document.getElementById('filters').showModal()")  # the status buttons are in the Filter sheet
             buttons = page.evaluate(status_js)
+            page.evaluate("document.getElementById('filters').close()")
             hs, dots, cnts = [b["h"] for b in buttons], {b["dot"] for b in buttons}, {b["cnt"] for b in buttons}
             # two when "Needs a change" has nothing in it (it isn't shown); the dot sits beside the count, each in a line
             if len(buttons) not in (2, 3) or max(hs) - min(hs) > 1 or max(hs) > 64 or len(dots) > 1 or len(cnts) > 1:
@@ -1697,85 +2000,89 @@ def check_u2_and_u3(env):
 
 
 def check_u4_and_u5(env):
+    """An out-of-date guide is a tag under Places, a line on Home, a few words in All's folded line and the full banner on
+    its own page. The header is light: a title, a full-width search box and one row of controls; checking for new menus
+    and sharing the app are in Settings, and each menu page shares itself from its foot."""
     base, browser = env.base, env.browser
     problems = []
-    # U4 and U5: on All an out-of-date guide is the chooser's tag and a few words in the folded line (the full banner stays on its page), and the
-    # header is lighter: the UK / Berlin switch is in the title row, the search box has the full width, share is in
-    # the chooser and refresh in Help beside when it last worked
     ctx = browser.new_context(color_scheme="light", **IPHONE)
-    ctx.add_init_script("localStorage.setItem('gf-selected', 'all'); Object.defineProperty(navigator, 'share', { value: undefined })")  # no share sheet: the link is copied
+    ctx.add_init_script("Object.defineProperty(navigator, 'share', { value: undefined })")  # no share sheet: the link is copied
     page = ctx.new_page()
-    page.goto(base)
+    page.goto(base + "#all")
     page.wait_for_selector("#list .row")
-    # an out-of-date guide isn't a banner on All: it's the chooser's Out of date tag, a few words in the folded line,
-    # and the full banner on its own page
     page.reload()  # the second visit: the card folded into its line
     page.wait_for_selector("#list .row")
-    open_chooser(page)
-    stale_ids = page.evaluate("[...document.querySelectorAll('#pickList .pick-opt[data-r]')].filter((b) => /Out of date/.test(b.textContent)).map((b) => b.dataset.r)")
-    page.keyboard.press("Escape")
+    today = time.strftime("%Y-%m-%d")
+    stale_ids = [r["id"] for r in env.index["restaurants"] if (r.get("guide") or {}).get("validUntil", "9") < today]
     if stale_ids:
         if page.locator("#stale").is_visible():
             problems.append("all restaurants: an out-of-date guide shows as a banner")
         if "may be out of date" not in page.locator("#stripText").inner_text():
             problems.append("all restaurants: the folded line doesn't say a guide may be out of date")
-        page.goto(base + "#" + stale_ids[0])
+        open_places(page, "uk")
+        if any("Out of date" not in places_row(page, rid).inner_text() for rid in stale_ids):
+            problems.append(f"Places: {stale_ids} aren't all tagged Out of date")
+        tab(page, "home").click()
+        # a search on Home mixes every menu, with that line stepped aside: the menu's own heading says it there
+        search_for(page, next(i["name"] for i in menu_of(stale_ids[0])["items"] if not i.get("role")))
+        head = page.locator("#list .rest-h", has_text=next(r["name"] for r in env.index["restaurants"] if r["id"] == stale_ids[0]))
+        if "Out of date" not in head.first.inner_text():
+            problems.append(f"{stale_ids[0]}: a search on Home lists its items with no word that its guide is out of date")
+        search_for(page, "")
+        page.locator(f'#stale [data-gotorest="{stale_ids[0]}"]').click()  # Home's line opens its page
         page.wait_for_selector("#list .row")
-        if "It covered up to" not in page.locator("#stale").inner_text():
-            problems.append(f"{stale_ids[0]}: its own page doesn't have the full out-of-date banner")
-    stale_text = ", ".join(stale_ids)
-    page.goto(base)
+        if "It covered up to" not in page.locator("#stale").inner_text() or page.evaluate("location.hash") != f"#{stale_ids[0]}":
+            problems.append(f"{stale_ids[0]}: Home's line doesn't open its page with the full out-of-date banner")
+    page.goto(base + "#all")
     page.wait_for_selector("#list .row")
-    if page.locator("#shareBtn").is_visible() or page.locator("#refreshBtn").is_visible():
-        problems.append("the header still has share or refresh buttons")
-    if page.locator(".titlebar #region").count() or not page.locator(".top > #region").count():
-        problems.append("the sections aren't a row of their own above the title")
-    if section_names(page) != want_sections(env.cities):
-        problems.append(f"the sections read {section_names(page)}, expected {want_sections(env.cities)}")
+    rows = page.evaluate("[...document.querySelector('.top').children].filter((e) => e.offsetParent).map((e) => e.id || e.className)")
+    if rows != ["titlebar", "searchBox", "tools"]:
+        problems.append(f"a menu's header rows are {rows}")
     search = page.locator(".search").bounding_box()
     if search["width"] < IPHONE["viewport"]["width"] - 40:
         problems.append(f"the search box is {search['width']:.0f}pt wide, not the full width")
-    open_chooser(page)
+    page.locator("#menuFoot [data-sharepage]").click()
+    page.wait_for_selector("#toast.show")  # no share sheet in the test browser: the link is copied or shown
+    open_settings(page)
     if not page.locator("#shareBtn").is_visible():
-        problems.append("the chooser has no Share button")
-    else:
-        page.locator("#shareBtn").click()
-        page.wait_for_selector("#toast.show")  # no share sheet in the test browser: the link is copied or shown
-    page.keyboard.press("Escape")
-    open_help(page)
-    page.wait_for_selector("#info[open]")
-    page.locator("#info summary", has_text="Staying up to date").click()
+        problems.append("Settings has no Share this app")
     page.locator("#refreshBtn").click()
     page.wait_for_selector("#refreshBtn:not([disabled])")
     if not page.locator("#lastChecked").inner_text().startswith("Last checked today at"):
-        problems.append(f"Help: after Check for new menus it says {page.locator('#lastChecked').inner_text()!r}")
-    print(f"header: the sections on a row above the title, search {search['width']:.0f}pt wide; out-of-date guides tagged in the chooser and named in All's folded line; share in the chooser; refresh in Help")
+        problems.append(f"Settings: after Check for new menus it says {page.locator('#lastChecked').inner_text()!r}")
+    print(f"header: title, search {search['width']:.0f}pt wide and one row of controls; {len(stale_ids)} out-of-date guides on Home, under Places and in All's folded line; refresh and share in Settings")
     ctx.close()
     return problems
 
 
 def check_u6(env):
+    """Settings is a page of headed sections, each with its control showing and its longer help folded; the install steps
+    go once the app is on the Home Screen."""
     base, browser = env.base, env.browser
     problems = []
-    # U6: Help puts Warnings and Add a menu first, then the tags; the rest folds; the install steps go once it's on the Home Screen
     for standalone in (False, True):
         ctx = browser.new_context(color_scheme="light", **IPHONE)
-        ctx.add_init_script("localStorage.setItem('gf-selected', 'all')")
         if standalone:
             ctx.add_init_script("Object.defineProperty(navigator, 'standalone', { get: () => true })")
         page = ctx.new_page()
-        page.goto(base)
-        page.wait_for_selector("#list .row")
-        open_help(page)
-        page.wait_for_selector("#info[open]")
-        heads = page.locator("#info > form > h3").all_text_contents()
-        folds = page.locator("#info details.more > summary").all_text_contents()
-        if heads[:3] != ["Warnings", "Add a menu", "Reading the tags"] or len(folds) < 7:
-            problems.append(f"Help: sections are {heads} with folds {folds}")
+        page.goto(base + "#settings")
+        page.wait_for_selector(SETTINGS_OPEN)
+        page.wait_for_selector("#themes button")
+        heads = [h for h in page.locator("#info h2").all_inner_texts() if h]
+        want = ["Appearance", "New menus", "Location", "Favourites and notes", "Warnings", "Add a menu", "Good to know", "About"]
+        if [h for h in heads if h in want] != want or page.locator("#info details[open]").count():
+            problems.append(f"Settings: the sections are {heads}, expected {want} with their help folded")
+        hidden = [b for b in ("#themes button", "#refreshBtn", "#nearAutoBtn", "#info [data-sharefavs]", "#openWarnings2", "#openUpload", "#whatsNewBtn", "#shareBtn", "#copyDetails")
+                  if not page.locator(b).first.is_visible()]
+        if hidden:
+            problems.append(f"Settings: {hidden} aren't showing without opening a fold")
+        page.evaluate("document.querySelectorAll('#info details').forEach((d) => { d.open = true; })")
         if page.locator("#installHelp").is_visible() == standalone:
-            problems.append(f"Help: the install steps are {'shown' if standalone else 'missing'} when the app is {'on the Home Screen' if standalone else 'in the browser'}")
+            problems.append(f"Settings: the install steps are {'shown' if standalone else 'missing'} when the app is {'on the Home Screen' if standalone else 'in the browser'}")
+        page.locator("#openWarnings2").click()
+        page.wait_for_selector("#warnings[open]")
         ctx.close()
-    print("help: warnings and add a menu first, the rest folded, install steps hidden on the Home Screen")
+    print(f"settings: {len(want)} sections with their controls showing and help folded, install steps hidden on the Home Screen")
     return problems
 
 
@@ -1808,25 +2115,25 @@ def check_u8(env):
 def check_u9(env):
     base, ids, index, browser = env.base, env.ids, env.index, env.browser
     problems = []
-    # U9: the chooser lists the last used restaurant first, then those with favourites, then A to Z; guide dates are month and year
+    # U9: Places lists the last used restaurant first, then those with favourites, then A to Z; guide dates are month and year
     ctx = browser.new_context(color_scheme="light", **IPHONE)
-    ctx.add_init_script("localStorage.setItem('gf-selected', 'all'); localStorage.setItem('gf-last-restaurant', 'pret-uk'); "
+    ctx.add_init_script("localStorage.setItem('gf-last-restaurant', 'pret-uk'); "
                         "localStorage.setItem('gf-favourites', JSON.stringify(['starbucks-uk|S|N']))")
     page = ctx.new_page()
-    page.goto(base)
+    page.goto(base + "#all")
     page.wait_for_selector("#list .row")
-    open_chooser(page)
-    order = page.evaluate("[...document.querySelectorAll('#pickList [data-r]')].map((b) => b.dataset.r)")
+    open_places(page)
+    order = page.evaluate("[...document.querySelectorAll('#pickList a.pick-opt')].map((a) => a.hash.slice(1))")
     names = {r["id"]: r["name"] for r in index["restaurants"]}
     rest = sorted((i for i in ids if i not in ("pret-uk", "starbucks-uk")), key=lambda i: names[i])
     if order != ["all", "pret-uk", "starbucks-uk"] + rest:
-        problems.append(f"chooser order is {order}, expected last used, then favourites, then A to Z")
+        problems.append(f"Places' order is {order}, expected last used, then favourites, then A to Z")
     lines = page.locator("#pickList .po-main span").all_text_contents()
     if any(re.search(r"\b\d{1,2} [A-Z][a-z]{2} \d{4}\b", t) for t in lines):
-        problems.append(f"chooser: a guide date still has the day in it: {[t for t in lines if re.search(r'[0-9] [A-Z][a-z]{2} [0-9]{4}', t)]}")
+        problems.append(f"Places: a guide date still has the day in it: {[t for t in lines if re.search(r'[0-9] [A-Z][a-z]{2} [0-9]{4}', t)]}")
     if not any("Last used" in t for t in lines):
-        problems.append("chooser: the last used restaurant isn't marked")
-    print(f"chooser order: {order[:3]}, dates are month and year")
+        problems.append("Places: the last used restaurant isn't marked")
+    print(f"Places' order: {order[:3]}, dates are month and year")
     ctx.close()
     return problems
 
@@ -1839,7 +2146,7 @@ def check_u10(env):
     page = ctx.new_page()
     page.goto(base + "#knoops-uk")
     page.wait_for_selector("#list .row")
-    open_help(page)
+    open_settings(page)
     page.locator("#openUpload").click()
     page.wait_for_selector("#upload[open]")
     btn = page.locator("#keySetup .photo-btn")
@@ -1891,42 +2198,40 @@ def check_u11(env):
     if page.locator("#avoidWrap").evaluate("el => el.open"):
         problems.append(f"{rid}: the Avoid list stays open after the search is cleared")
     page.evaluate("window.scrollTo(0, 0)")
-    status_button(page, "gluten").click()
-    if not page.locator("#avoid .row").first.is_visible():
-        problems.append(f"{rid}: choosing the Avoid button doesn't open the Avoid list")
+    set_filter(page, "gluten")
+    if not page.locator("#avoid .row").first.is_visible() or page.locator("#list .row").count():
+        problems.append(f"{rid}: choosing Avoid in the Filter sheet doesn't open the Avoid list on its own")
+    if "Avoid" not in page.locator("#filterNote").inner_text() or not page.locator("#filterOn").is_visible():
+        problems.append(f"{rid}: with a filter on, the page doesn't say what it's narrowed to ({page.locator('#filterNote').inner_text()!r})")
+    page.locator("#filterNote [data-showall]").click()
+    if page.locator("#filterNote").is_visible() or not page.locator("#list .row").count():
+        problems.append(f"{rid}: Show everything doesn't clear the filter")
+    if page.evaluate("document.activeElement.id") != "filterBtn":
+        problems.append(f"{rid}: Show everything leaves the focus on {page.evaluate('document.activeElement.tagName')}, not Filter")
     print(f"avoid list ({rid}): folded, counts {len(bs['avoid'])}, opens on a tap, a search and the Avoid button; repeats say which: {small[:2]}")
     ctx.close()
     return problems
 
 
 def check_u12(env):
-    base, ids, cid, browser = env.base, env.ids, env.cid, env.browser
+    """The first visit's welcome on Home: what the app is, that nothing is certified, and where the cities are, in a few
+    short paragraphs with its button clear of the tabs on the first screen."""
+    base, browser = env.base, env.browser
     problems = []
-    # U12: the first run's chooser says what the app is and that nothing is certified, in two short paragraphs (the
-    # colours are on the count buttons and in Help), with its pointer to the sections switch (the way to the cities)
-    # and All restaurants on the first screen; once left, it doesn't come back
     ctx = browser.new_context(color_scheme="light", **IPHONE)
     page = ctx.new_page()
     page.goto(base)
-    page.wait_for_selector(CHOOSER_OPEN)
-    welcome = norm_ws(page.locator("#pickWelcome").inner_text()) if page.locator("#pickWelcome").is_visible() else ""
-    if "Nothing here is certified gluten free" not in welcome or page.locator("#pickWelcome p").count() > 2:
+    page.wait_for_selector("#pickWelcome:not([hidden])")
+    page.wait_for_timeout(500)
+    welcome = norm_ws(page.locator("#pickWelcome").inner_text())
+    if "Nothing here is certified gluten free" not in welcome or page.locator("#pickWelcome p").count() > 3:
         problems.append(f"first run: the welcome is {welcome!r}")
-    all_opt = chooser_option(page, "all").bounding_box()
-    if all_opt["y"] + all_opt["height"] > IPHONE["viewport"]["height"]:
-        problems.append(f"first run: All restaurants ends at {all_opt['y'] + all_opt['height']:.0f}pt, below the first screen")
     for s in page.evaluate(WORDING_JS):
         problems.append(f"first run welcome calls something gluten free in the app's own voice: {s!r}")
-    berlin = page.locator("#pickWelcome p").last.bounding_box()  # the line about UK cities and International
-    sheet_box = page.locator("#picker").bounding_box()
-    if berlin["y"] + berlin["height"] > min(sheet_box["y"] + sheet_box["height"], IPHONE["viewport"]["height"]):
-        problems.append(f"first run: the line about the cities sits at {berlin['y'] + berlin['height']:.0f}pt, below the first screen of the chooser")
-    chooser_option(page, ids[0]).click()
-    page.wait_for_selector("#list .row")
-    open_chooser(page)
-    if page.locator("#pickWelcome").is_visible():
-        problems.append("the welcome shows again once a restaurant has been chosen")
-    print(f"first run: a two-paragraph welcome, its line about the cities ending at {berlin['y'] + berlin['height']:.0f}pt, All restaurants on the first screen")
+    button, tabs = page.locator("#pickWelcome a").bounding_box(), page.locator("#tabs").bounding_box()
+    if button["y"] + button["height"] > tabs["y"]:
+        problems.append(f"first run: the welcome's button ends at {button['y'] + button['height']:.0f}pt, under the tabs at {tabs['y']:.0f}pt")
+    print(f"first run: a short welcome, its button ending at {button['y'] + button['height']:.0f}pt, clear of the tabs")
     ctx.close()
     return problems
 
@@ -1944,8 +2249,8 @@ def check_u13(env):
     ctx = browser.new_context(color_scheme="light", **IPHONE)
     page = ctx.new_page()
     for theme in ("auto", "light", "dark", "pink-light", "pink-dark"):
-        looks = [("#starbucks-uk", ".tag, .pill-warn, .fav-btn, .certnote p, .status button, .detail, .more summary, .group-h small", True),
-                 ("#knoops-uk", ".stale, .stale a, .strip, .stale-line .link-btn", False),
+        looks = [("#starbucks-uk", ".tag, .pill-warn, .fav-btn, .certnote p, .detail, .more summary, .group-h small, #tabs span, .top button, .guide, .ob-main b, .ob-main small", True),
+                 ("#knoops-uk", ".stale, .stale a, .note-line, .note-line em, .filter-note span, .filter-note button, #filters p, #filters h3, #filters button, #filters li", False),
                  ("#blank-street-uk", ".tag", False)]
         for url, sel, open_row in looks:
             page.goto(base + url)
@@ -1955,7 +2260,11 @@ def check_u13(env):
                 page.locator("#list .row").first.locator("summary").click()
                 page.locator("#list .row").first.locator(".fav-btn").click()  # also checks the saved look
                 page.evaluate("document.getElementById('avoidWrap').open = true")
+            if url == "#knoops-uk":  # a filter on, and the sheet it was chosen in
+                open_filters(page)
+                status_button(page, "straight").click()
             if url == "#starbucks-uk":
+                page.locator("#list .row").first.locator(".order-btn").click()  # the order bar
                 search_for(page, "oat milk latte")
                 page.wait_for_timeout(250)
                 sel += ", .search-note, .t-bad"
@@ -1966,13 +2275,16 @@ def check_u13(env):
             if amber:
                 problems.append(f"{theme} theme, {url[1:]}: {amber} are amber, which is for items that need a change")
             page.evaluate("localStorage.clear()")
-    page.goto(base + f"#{cid}")
-    page.wait_for_selector("#cityList .row")
-    for theme in ("auto", "light", "dark", "pink-light", "pink-dark"):
-        page.evaluate("(t) => (t === 'auto' ? document.documentElement.removeAttribute('data-theme') : document.documentElement.setAttribute('data-theme', t))", theme)
-        got = page.evaluate(CONTRAST_JS, ".tag, .city-intro p, .more summary, .stale, .chg")
-        if got["worst"] < 4.5:
-            problems.append(f"{theme} theme, {cid}: contrast {got['worst']:.2f}:1 on {got['who']}")
+    for where, ready, sel in ((cid, "#cityList .row", ".tag, .city-intro p, .more summary, .stale, .chg"), ("home", "#recent .pick-opt", ".pick-opt b, .pick-opt span, .group-h, .pill, .guide, .stale-line"),
+                              ("places", "#pickList .tag, #pickList .pick-opt", ".pick-opt b, .pick-opt span, .tag, .seg button, .link-btn"), ("settings", SETTINGS_OPEN, ".settings p, .settings h2, .settings button, .settings summary"),
+                              ("map", MAP_OPEN, ".map-key span, .more summary, #mapStatus")):
+        page.goto(base + f"#{where}")
+        page.wait_for_selector(ready)
+        for theme in ("auto", "light", "dark", "pink-light", "pink-dark"):
+            page.evaluate("(t) => (t === 'auto' ? document.documentElement.removeAttribute('data-theme') : document.documentElement.setAttribute('data-theme', t))", theme)
+            got = page.evaluate(CONTRAST_JS, sel)
+            if got["worst"] < 4.5:
+                problems.append(f"{theme} theme, {where}: contrast {got['worst']:.2f}:1 on {got['who']}")
     print("contrast and amber: tags, buttons and notes in all five themes")
     ctx.close()
     return problems
@@ -2002,10 +2314,10 @@ def check_s1(env):
     if any(h.startswith("Your usuals") for h in page.locator("#list .group-h").all_inner_texts()):
         problems.append("Starbucks: Your usuals still shows while searching")
     search_for(page, "")
-    chip(page, "section").first.click()  # a section chip (Food and Drinks come before them)
+    set_filter(page, "section")
     if any(h.startswith("Your usuals") for h in page.locator("#list .group-h").all_inner_texts()):
         problems.append("Starbucks: Your usuals shows on a section chip")
-    page.goto(base)
+    page.goto(base + "#all")
     page.reload()
     page.wait_for_selector("#list .row")
     subs = page.evaluate("[...document.querySelectorAll('#list > *')].slice(0, 5).map((e) => e.className + ':' + e.textContent.slice(0, 14))")
@@ -2018,7 +2330,7 @@ def check_s1(env):
 
 
 def check_food_and_drinks(env):
-    """Food and Drinks chips: each shows only its half of the menu (list, sections, status counts and Avoid rows); All
+    """Food and Drinks: each shows only its half of the menu (list, sections, status counts and Avoid rows); All
     shows both; a search covers everything; a restaurant with only one half shows everything whatever was chosen; a shared
     link to an item in the other half still opens it; a menu with no food or drink data (an older saved copy) is never
     hidden. Expected numbers come from the built menus."""
@@ -2034,10 +2346,10 @@ def check_food_and_drinks(env):
     page = ctx.new_page()
     page.goto(base + "#pizza-express-uk")
     page.wait_for_selector("#list .row")
-    labels = page.locator("#chips button").all_inner_texts()[:3]
+    labels = chip(page, "course").all_inner_texts()
     if labels != ["All", "Food", "Drinks"]:
-        problems.append(f"PizzaExpress: the chips start {labels}, expected All, Food, Drinks")
-    count = lambda k: int(status_button(page, k).locator(".cnt").inner_text()) if status_button(page, k).count() else 0
+        problems.append(f"PizzaExpress: the control under the search box reads {labels}, expected All, Food, Drinks")
+    count = lambda k: int(status_button(page, k).locator(".cnt").text_content()) if status_button(page, k).count() else 0
     slugs = {}
     for k in ("food", "drink"):
         course_chip(page, k).click()
@@ -2058,26 +2370,26 @@ def check_food_and_drinks(env):
         problems.append("PizzaExpress: a link to a food Avoid row didn't open it while Drinks was chosen")
     search_for(page, "pizza")
     if chip(page, "course").first.is_visible() or page.locator("#list .row").count() <= 20:
-        problems.append("PizzaExpress: a search should hide the chips and cover food and drinks")
+        problems.append("PizzaExpress: a search should hide the control and cover food and drinks")
     search_for(page, "")
-    chip(page, "all").click()
+    course_chip(page, "all").click()
     if page.locator("#list .row").count() < listed["food"] + listed["drink"]:
         problems.append("PizzaExpress: All should show food and drinks together")
     # All restaurants: some purely food and some purely drinks across them, so the choice is offered there too
     page.evaluate("localStorage.setItem('gf-selected', 'all')")
-    page.goto(base)
+    page.goto(base + "#all")
     page.reload()
     page.wait_for_selector("#list .row")
-    if chip(page, "course").count() != 2:
-        problems.append("All restaurants should offer Food and Drinks chips")
-    # Blank Street lists drinks only: with Food remembered it shows everything, and offers no chips
+    if chip(page, "course").count() != 3:
+        problems.append("All restaurants should offer Food and Drinks")
+    # Blank Street lists drinks only: with Food remembered it shows everything, and offers no choice
     page.evaluate("localStorage.setItem('gf-course', 'food')")
     page.goto(base + "#blank-street-uk")
     page.reload()  # a hash change alone keeps the choice in memory; opening the app reads the remembered one
     page.wait_for_selector("#list .row, #avoid .row")
     bs = menu_of("blank-street-uk")
     if chip(page, "course").count() or count("gluten") != len(bs["avoid"]):
-        problems.append("Blank Street lists drinks only, so it should offer no chips and show its whole Avoid list")
+        problems.append("Blank Street lists drinks only, so it should offer no choice and show its whole Avoid list")
     # a remembered value that isn't food or drink (a corrupted or renamed one) shows everything
     page.evaluate("localStorage.setItem('gf-course', 'drinks')")
     page.goto(base + "#pizza-express-uk")
@@ -2097,7 +2409,7 @@ def check_food_and_drinks(env):
                         "localStorage.setItem('gf-selected', 'all');")
     ctx.route("**/data/r/greggs-uk.json", lambda route: route.fulfill(content_type="application/json", body=json.dumps(old)))
     page = ctx.new_page()
-    page.goto(base)
+    page.goto(base + "#all")
     page.wait_for_selector("#list .row")
     # on All, Drinks narrows the other restaurants, but every Greggs row (food ones included) has no course, so all show
     greggs_avoid = page.evaluate("""() => { const h = [...document.querySelectorAll('#avoid .sub-h')].find((e) => e.textContent.trim() === 'Greggs');
@@ -2116,7 +2428,7 @@ def check_food_and_drinks(env):
     page.goto(base + "#pizza-express-uk")
     page.wait_for_selector("#list .row")
     if chip(page, "course").count() or "only" in page.locator("#avoidTitle").inner_text():
-        problems.append("PizzaExpress with every row under both: it should offer no Food and Drinks chips and say nothing is 'only'")
+        problems.append("PizzaExpress with every row under both: it should offer no Food and Drinks and say nothing is 'only'")
     print(f"food and drinks: PizzaExpress {listed['food']} food and {listed['drink']} drinks listed, Avoid split too; "
           "links, search, one-sided and older menus show everything")
     ctx.close()
@@ -2187,9 +2499,8 @@ def check_f1(env):
     page.wait_for_timeout(100)
     if wl()["released"] != 2:
         problems.append(f"Show staff: the screen lock isn't let go of when the card closes ({wl()})")
-    page.evaluate("window.scrollTo(0, 0)")  # opening the item scrolled the page, which folds the sections away
-    page.wait_for_selector(HEADER_SHOWN)
-    go_section(page, "intl")
+    open_places(page, "intl")
+    places_row(page, env.cid).click()
     page.wait_for_selector("#cityList .row")
     chip(page, "card").click()
     page.wait_for_selector("#gfcard[open]")
@@ -2314,7 +2625,7 @@ def check_s2(env):
         return c
     ctx = tz_ctx("Europe/Berlin")
     page = ctx.new_page()
-    page.goto(base)
+    page.goto(base + "#all")
     page.wait_for_selector("#tzOffer:not([hidden])")
     if "You're on Berlin time" not in page.locator("#tzOffer").inner_text():
         problems.append(f"Berlin time: the offer says {page.locator('#tzOffer').inner_text()!r}")
@@ -2328,7 +2639,7 @@ def check_s2(env):
     ctx.close()
     ctx = tz_ctx("Europe/Berlin")
     page = ctx.new_page()
-    page.goto(base)
+    page.goto(base + "#all")
     page.wait_for_selector("#tzOffer:not([hidden])")
     page.locator('#tzOffer [data-tz="no"]').click()
     page.reload()
@@ -2337,20 +2648,29 @@ def check_s2(env):
     if page.locator("#tzOffer").is_visible() or page.locator("#ukView").is_hidden():
         problems.append("Berlin time: after Not now the offer returns, or the UK menus went")
     ctx.close()
-    ctx = tz_ctx("Europe/London", f"localStorage.setItem('gf-region', '{cid}'); localStorage.setItem('gf-tz-asked', 'Europe/Berlin');")
+    ctx = tz_ctx("Europe/London", "if (!localStorage.getItem('gf-tz-asked')) localStorage.setItem('gf-tz-asked', 'Europe/Berlin');")
     page = ctx.new_page()
-    page.goto(base)
+    page.goto(base + f"#{cid}")
     page.wait_for_selector("#tzOffer:not([hidden])")
     if "back on UK time" not in page.locator("#tzOffer").inner_text():
         problems.append(f"UK time again: the offer says {page.locator('#tzOffer').inner_text()!r}")
     page.locator('#tzOffer [data-tz="yes"]').click()
-    page.wait_for_selector("#list .row")
-    if page.locator("#cityView").is_visible():
+    page.wait_for_selector(PLACES_OPEN)
+    if page.locator("#cityView").is_visible() or section_pressed(page) != ["uk"]:
         problems.append("UK time again: accepting didn't go back to the UK menus")
+    ctx.close()
+    # back on UK time and opened on Home, the trip is over: the next one is offered afresh
+    ctx = tz_ctx("Europe/London", "localStorage.setItem('gf-tz-asked', 'Europe/Berlin');")
+    page = ctx.new_page()
+    page.goto(base)
+    page.wait_for_selector(HOME_OPEN)
+    page.wait_for_timeout(500)
+    if page.locator("#tzOffer").is_visible() or page.evaluate("localStorage.getItem('gf-tz-asked')") != "Europe/London":
+        problems.append("UK time again: Home still remembers the last trip as answered, so the next one isn't offered")
     ctx.close()
     ctx = tz_ctx("Europe/London")
     page = ctx.new_page()
-    page.goto(base)
+    page.goto(base + "#all")
     page.wait_for_selector("#list .row")
     page.wait_for_timeout(300)
     if page.locator("#tzOffer").is_visible():
@@ -2428,7 +2748,7 @@ def check_s4_and_s5(env):
     page.wait_for_selector("#list .row")
     search_for(page, "burger")
     page.wait_for_selector("#list .empty")
-    link = page.locator('#list [data-elsewhere="all"]')
+    link = page.locator('#listExtras [data-elsewhere="all"]')
     if not re.match(r"\d+ match(es)? at (another restaurant|other restaurants)", link.inner_text()):
         problems.append(f"empty search at Knoops: the link to other restaurants says {link.inner_text() if link.count() else None!r}")
     else:
@@ -2441,10 +2761,10 @@ def check_s4_and_s5(env):
     page.wait_for_selector("#list .row")
     search_for(page, place.split()[0])
     page.wait_for_selector("#list .empty")
-    if not page.locator(f'#list [data-elsewhere="{cid}"]').count():
+    if not page.locator(f'#listExtras [data-elsewhere="{cid}"]').count():
         problems.append(f"empty search for a Berlin place ({place}): no link to the Berlin places")
     else:
-        page.locator(f'#list [data-elsewhere="{cid}"]').click()
+        page.locator(f'#listExtras [data-elsewhere="{cid}"]').click()
         page.wait_for_selector("#cityList .row")
         if place not in page.locator("#cityList").inner_text() or search_box(page).input_value() != place.split()[0]:
             problems.append("empty search: the link to Berlin doesn't keep the search")
@@ -2459,15 +2779,13 @@ def check_s4_and_s5(env):
             problems.append("empty search in Berlin: the link doesn't open the UK menus with the same search")
     search_for(page, "zzzzzz")
     page.wait_for_selector("#list .empty")
-    page.locator("#list [data-addmenu]").click()
+    page.locator("#listExtras [data-addmenu]").click()
     page.wait_for_selector("#upload[open]")
     page.locator("#uploadClose").click()
-    open_chooser(page)
+    open_places(page)
     page.locator("#pickList [data-addmenu]").click()
     page.wait_for_selector("#upload[open]")
-    if page.locator(CHOOSER_OPEN).count():
-        problems.append("Add a menu from the chooser leaves the chooser open")
-    print("empty searches: matches at other restaurants, in Berlin and on the UK menus; Add a menu from the chooser and under an empty search")
+    print("empty searches: matches at other restaurants, in Berlin and on the UK menus; Add a menu from Places and under an empty search")
     ctx.close()
     return problems
 
@@ -2489,9 +2807,10 @@ def check_f2(env):
     ctx.add_init_script(SHARE_MOCK + "localStorage.setItem('gf-selected', 'all');"
                         f"localStorage.setItem('gf-favourites', JSON.stringify({json.dumps(mine)}))")
     page = ctx.new_page()
-    page.goto(base)
+    page.goto(base + "#saved")
     page.wait_for_selector("#list .row")
-    chip(page, "favourites").click()
+    if page.locator("#savedPlaces .pick-opt").count() != 1:
+        problems.append("Saved: the favourite place in a city isn't listed")
     page.locator("#list [data-sharefavs]").click()
     page.wait_for_timeout(150)
     url = (page.evaluate("window.__shared") or {}).get("url", "")
@@ -2520,13 +2839,15 @@ def check_f2(env):
     for want in ("To add (3)", "1 is already saved", "Not added (2)", "is now on the Avoid list", "is no longer in the guide"):
         if want not in body:
             problems.append(f"favourites link: the sheet doesn't say {want!r} ({body[:200]!r})")
-    if page.locator(CHOOSER_OPEN).count() or "favs=" in page.url:
-        problems.append("favourites link: the chooser opened over it, or the link stays in the address")
+    if "favs=" in page.url:
+        problems.append("favourites link: the link stays in the address")
     page.locator("#favImportAdd").click()
     saved = set(page.evaluate("JSON.parse(localStorage.getItem('gf-favourites'))"))
     want = {link_keys[0], link_keys[1], key("pret-uk", moved), link_keys[5]}
     if saved != want:
         problems.append(f"favourites link: saved {sorted(saved)}, expected {sorted(want)}")
+    if page_title(page).inner_text() != "Saved" or page.locator("#list .row").count() != 3 or page.locator("#savedPlaces .pick-opt").count() != 1:
+        problems.append(f"favourites link: after adding, {page_title(page).inner_text()} shows {page.locator('#list .row').count()} items and {page.locator('#savedPlaces .pick-opt').count()} places")
     page.reload()
     page.wait_for_selector("#list .row")
     page.wait_for_timeout(300)
@@ -2544,6 +2865,18 @@ def check_f2(env):
     body = norm_ws(page.locator("#favImportBody").inner_text())
     if "Notes in the link (1)" not in body or "ask for a clean jug" not in body or "staff said it is fine" in body:
         problems.append(f"favourites link: the notes aren't shown before adding, or a note on an Avoid row got through ({body[:200]!r})")
+    # a favourite whose place, or whole restaurant, has left the app is still counted on Saved: named there, with a way to let it go
+    lost = ["city:atlantis|Somewhere Gone", "gone-uk|Drinks|Something Gone"]
+    ctx2, page2, errors2 = visit(browser, base + "#saved", init=f"if (!sessionStorage.getItem('once')) {{ sessionStorage.setItem('once', '1'); localStorage.setItem('gf-favourites', JSON.stringify({json.dumps(lost)})); }}",
+                                 wait="#savedPlaces [data-unfav]")
+    if page2.locator("#savedPlaces [data-unfav]").count() != 2 or "Somewhere Gone (no longer in the app)" not in norm_ws(page2.locator("#savedPlaces").inner_text()):
+        problems.append(f"saved: favourites that have left the app read {norm_ws(page2.locator('#savedPlaces').inner_text())!r}")
+    for _ in lost:
+        page2.locator("#savedPlaces [data-unfav]").first.click()
+    if json.loads(page2.evaluate("localStorage.getItem('gf-favourites')")) or not guide_line(page2).inner_text().startswith("0 favourites"):
+        problems.append(f"saved: removing them leaves {page2.evaluate('localStorage.getItem(`gf-favourites`)')} ({guide_line(page2).inner_text()!r})")
+    problems += [f"saved: {e}" for e in errors2]
+    ctx2.close()
     print(f"favourites link: round trip of {len(mine)}; opening one adds 3, skips 1 already saved, follows a renamed section, leaves out 2; notes shown first")
     ctx.close()
     return problems
@@ -2568,7 +2901,7 @@ def check_o5(env):
     ctx = browser.new_context(color_scheme="light", **IPHONE)
     ctx.add_init_script("localStorage.setItem('gf-selected', 'all')")
     page = ctx.new_page()
-    page.goto(base2)
+    page.goto(base2 + "#all")
     page.wait_for_selector("#list .row")
     page.evaluate("navigator.serviceWorker.ready")
     for _ in range(50):
@@ -2622,7 +2955,7 @@ def check_o8(env):
     ctx = browser.new_context(color_scheme="light", **IPHONE)
     ctx.add_init_script("localStorage.setItem('gf-selected', 'all')")
     page = ctx.new_page()
-    page.goto(base3)
+    page.goto(base3 + "#all")
     page.wait_for_selector("#list .row")
     page.evaluate("navigator.serviceWorker.ready")
     for _ in range(50):
@@ -2712,12 +3045,12 @@ def check_o8(env):
 def check_o4(env):
     base, browser = env.base, env.browser
     problems = []
-    # O4: a simple error log. The last 20 errors stay on the phone, and Help copies them with the app version and menu date
+    # O4: a simple error log. The last 20 errors stay on the phone, and Settings copies them with the app version and menu date
     ctx = browser.new_context(color_scheme="light", **IPHONE)
     ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=base.rstrip("/"))
     ctx.add_init_script("localStorage.setItem('gf-selected', 'all')")
     page = ctx.new_page()  # no pageerror handler here: the errors are on purpose
-    page.goto(base)
+    page.goto(base + "#all")
     page.wait_for_selector("#list .row")
     v = re.search(r"const APP_VERSION = (\d+);", (SITE / "app.js").read_text(encoding="utf-8")).group(1)
     page.evaluate("setTimeout(() => { throw new Error('Test error one'); })")
@@ -2734,10 +3067,9 @@ def check_o4(env):
         problems.append(f"error log: kept {len(logged)} errors, from {logged[0]['msg']!r} to {logged[-1]['msg']!r}; expected the last 20")
     page.reload()
     page.wait_for_selector("#list .row")
-    open_help(page)
-    page.wait_for_selector("#info[open]")
+    open_settings(page)
     if "20 errors recorded" not in page.locator("#errorCount").inner_text():
-        problems.append(f"error log: Help says {page.locator('#errorCount').inner_text()!r} after a reload, expected 20 errors")
+        problems.append(f"error log: Settings says {page.locator('#errorCount').inner_text()!r} after a reload, expected 20 errors")
     page.locator("#copyDetails").click()
     page.wait_for_timeout(300)
     copied = page.evaluate("navigator.clipboard.readText()")
@@ -2919,7 +3251,7 @@ def check_x5(env):
     ctx = browser.new_context(color_scheme="light", **IPHONE)
     ctx.add_init_script("localStorage.setItem('gf-selected', 'all')")
     page = ctx.new_page()
-    page.goto(base)
+    page.goto(base + "#all")
     page.wait_for_selector("#list .row")
     for q, want_restaurant, want_name in (("pret latte", "Pret A Manger", "latte"), ("five guys fries", "Five Guys", "fries")):
         search_for(page, q)
@@ -2993,7 +3325,7 @@ def check_x6(env):
 def check_x3(env):
     base, browser = env.base, env.browser
     problems = []
-    # X3: "What changed" stays reopenable from Warnings and from Help, even once the dismissable news banner is gone
+    # X3: "What changed" stays reopenable from Warnings and from Settings, even once the dismissable news banner is gone
     ctx = browser.new_context(color_scheme="light", **IPHONE)
     page = ctx.new_page()
     page.goto(base + "#starbucks-uk")
@@ -3012,11 +3344,10 @@ def check_x3(env):
             problems.append("starbucks-uk: 'What changed' from Warnings opened an empty dialog")
         page.keyboard.press("Escape")
     page.keyboard.press("Escape")
-    open_help(page)
-    page.wait_for_selector("#info[open]")
+    open_settings(page)
     if not page.locator("#infoSources [data-whatchanged]").count():
-        problems.append("starbucks-uk: no 'What changed' link in Help, 'Menus in this app'")
-    print("what changed: reopenable from Warnings and Help once the news banner is dismissed")
+        problems.append("starbucks-uk: no 'What changed' link in Settings, 'Menus in this app'")
+    print("what changed: reopenable from Warnings and Settings once the news banner is dismissed")
     ctx.close()
     return problems
 
@@ -3074,7 +3405,7 @@ def check_x12(env):
     page = ctx.new_page()
     page.goto(base + "#knoops-uk")
     page.wait_for_selector("#list .row")
-    open_help(page)
+    open_settings(page)
     page.locator("#openUpload").click()
     page.wait_for_selector("#upload[open]")
     field_box = page.locator("label.field", has=page.locator("#shareName")).bounding_box()
@@ -3098,19 +3429,18 @@ def check_add_a_menu_with_the(env):
 def check_f3(env):
     base, browser = env.base, env.browser
     problems = []
-    # F3: the app asks the phone to keep its storage, and says the answer in Help
+    # F3: the app asks the phone to keep its storage, and says the answer in Settings
     ctx = browser.new_context(color_scheme="light", **IPHONE)
     page = ctx.new_page()
     page.goto(base + "#knoops-uk")
     page.wait_for_selector("#list .row")
     page.wait_for_timeout(300)
-    open_help(page)
-    page.wait_for_selector("#info[open]")
+    open_settings(page)
     state = page.locator("#storageState")
     if state.is_hidden():
-        problems.append("Help: the storage line doesn't show (navigator.storage should be available in Chromium)")
+        problems.append("Settings: the storage line doesn't show (navigator.storage should be available in Chromium)")
     elif not state.inner_text().strip():
-        problems.append("Help: the storage line is empty")
+        problems.append("Settings: the storage line is empty")
     print(f"storage: {'hidden' if state.is_hidden() else state.inner_text()!r}")
     ctx.close()
     return problems
@@ -3122,7 +3452,7 @@ def check_o6(env):
     # O6: a content security policy is in place
     ctx = browser.new_context(color_scheme="light", **IPHONE)
     page = ctx.new_page()
-    page.goto(base)
+    page.goto(base + "#all")
     csp = page.evaluate("document.querySelector('meta[http-equiv=\"Content-Security-Policy\"]')?.content || ''")
     for want in ("script-src 'self'", "connect-src 'self' https://api.github.com", "object-src 'none'"):
         if want not in csp:
@@ -3157,16 +3487,14 @@ def check_tap_through_one_restaurant(env):
     if "Saved" not in first.locator(".fav-btn").inner_text():
         problems.append("Save: the button didn't change to Saved")
     before = page.locator("#list .row").count()
-    page.evaluate("window.scrollTo(0, 0)")  # scrolling down folds the filters away; scroll up as a person would
-    page.wait_for_selector(HEADER_SHOWN)
-    page.wait_for_timeout(300)
     # Avoid: always shown (Needs a change isn't, on a menu with nothing in it, such as this one may be)
-    status_button(page, "gluten").click()
+    set_filter(page, "gluten")
     after = page.locator("#list .row").count()
     if after > before:
         problems.append(f"Status button: list grew from {before} to {after} rows")
     page.reload()
-    page.wait_for_selector("#list .row, #list .empty")
+    page.wait_for_selector("#avoid .row")
+    open_filters(page)
     if status_button(page, "gluten").get_attribute("aria-pressed") != "true":
         problems.append("Status button choice wasn't remembered after reloading")
     problems += [f"tap-through: {e}" for e in errors]
@@ -3264,7 +3592,7 @@ def check_f8_near_me(env):
     page.on("pageerror", lambda e: errors.append(f"page error: {e}"))
     page.on("console", lambda m: errors.append(f"console {m.type}: {m.text}") if m.type == "error" else None)
     page.goto(base)
-    page.wait_for_selector("#list .row")
+    page.wait_for_selector("#sources:not(:empty)", state="attached")
     chip(page, "near me").click()
     page.wait_for_selector("#near[open] .near-list li", timeout=15000)
     rows = [norm_ws(t) for t in page.locator("#near .near-list li .nm").all_inner_texts()]
@@ -3284,15 +3612,17 @@ def check_f8_near_me(env):
     page.wait_for_timeout(300)
     if page.locator("#near[open]").count() or pret["name"] not in page_title(page).inner_text():
         problems.append("near me: Menu didn't open the restaurant's page")
-    if norm_ws(chip(page, "near me").inner_text()) != "Near me":  # on every page now, plain until the look-around is on
-        problems.append("near me: the chip isn't on the restaurant's page, or isn't plain without the look-around")
+    page.go_back()
+    page.wait_for_selector(HOME_OPEN)
+    if norm_ws(chip(page, "near me").inner_text()) != "Near me" or page.locator("#homeNear .pick-opt").count():
+        problems.append("near me: Home shows what's near without the look-around, or its button isn't plain")
     saved = page.evaluate("localStorage.getItem('gf-near')")
     ctx.close()
     # no list on this phone yet: the last answer, with a note saying so
     ctx, _ = with_branches(browser, at, None, "localStorage.setItem('gf-near', " + json.dumps(saved) + ")")
     page = ctx.new_page()
     page.goto(base)
-    page.wait_for_selector("#list .row")
+    page.wait_for_selector("#sources:not(:empty)", state="attached")
     chip(page, "near me").click()
     page.wait_for_selector("#near[open] .near-list li", timeout=15000)
     body = norm_ws(page.locator("#nearBody").inner_text())
@@ -3300,43 +3630,38 @@ def check_f8_near_me(env):
         problems.append(f"near me without the list: {body[:160]!r}")
     ctx.close()
     problems += [f"near me: {e}" for e in errors]
-    # E1: the look around when the app opens. Switched on, permission granted: the chip reads off the nearest chain with
-    # its hours, the chooser gets a Near you group, a reload keeps it, and the chain's own page says Here
+    # E1: the look around when the app opens. Switched on, permission granted: Home shows the nearest chains with their
+    # distance and hours, Places gets a Near you group, a reload keeps both, and a row opens the chain's menu
     listing = branch_list(index, at, [(pret["id"], 0.3, "Euston Road", "24/7")] + rows_in[1:])
-    near_chip = lambda: norm_ws(chip(page, "near me").inner_text())  # noqa: E731
+    near_rows = lambda: [norm_ws(t) for t in page.locator("#homeNear .pick-opt").all_inner_texts()]  # noqa: E731
 
-    def settled():  # the look-around runs after the menus load: give it up to ten seconds to write the chip
+    def settled():  # the look-around runs after the menus load: give it up to ten seconds to fill Home's list
         for _ in range(40):
-            if "›" in near_chip():
+            if near_rows():
                 break
             page.wait_for_timeout(250)
-        return near_chip()
+        return near_rows()[0] if near_rows() else ""
     ctx, outside = with_branches(browser, at, listing, "localStorage.setItem('gf-near-auto', 'on')")
     page = ctx.new_page()
     # a call to anywhere the policy forbids is blocked before it's a request, so it shows only as a console error
     page.on("console", lambda m: problems.append(f"look around console {m.type}: {m.text}") if m.type == "error" else None)
     page.goto(base)
-    page.wait_for_selector("#list .row")
-    settled()
-    want_chip = f"{pret['name']} 300 m · open now ›"
-    if near_chip() != want_chip:
-        problems.append(f"look around: the chip reads {near_chip()!r}, expected {want_chip!r}")
-    open_chooser(page)
-    heads = [norm_ws(t).lower() for t in page.locator("#pickList .sub-h").all_inner_texts()]  # the headings are set in capitals
+    for when in ("on opening", "after a reload"):
+        first = settled()
+        if not all(w in first for w in (pret["name"], "300 m", "open now", "Euston Road")) or norm_ws(chip(page, "near me").inner_text()) != "All near me":
+            problems.append(f"look around {when}: Home's first row reads {first!r}, its button {chip(page, 'near me').inner_text()!r}")
+        if when == "on opening":
+            page.reload()
+    open_places(page, "uk")
+    heads = [norm_ws(t).lower() for t in page.locator("#pickList .group-h").all_inner_texts()]
     first = norm_ws(page.locator("#pickList .pick-opt").first.inner_text())
-    if heads[:1] != ["near you"] or pret["name"] not in first or "300 m" not in first or "open now" not in first:
-        problems.append(f"look around: the chooser's Near you group is {heads[:1]}, first {first[:80]!r}")
-    close_chooser(page)
-    page.reload()
+    if heads[:2] != ["near you", "chains"] or pret["name"] not in first or "300 m" not in first or "open now" not in first:
+        problems.append(f"look around: Places starts with {heads[:2]}, first {first[:80]!r}")
+    tab(page, "home").click()
+    page.locator("#homeNear .pick-opt").first.click()
     page.wait_for_selector("#list .row")
-    settled()
-    if near_chip() != want_chip:
-        problems.append(f"look around: after a reload the chip reads {near_chip()!r}")
-    page.goto(base + f"#{pret['id']}")
-    page.wait_for_selector("#list .row")
-    page.wait_for_timeout(300)
-    if near_chip() != "Here: 300 m · open now ›":  # the chain's own page: no name, so the section chips stay within reach
-        problems.append(f"look around: on {pret['name']}'s page the chip reads {near_chip()!r}")
+    if page_title(page).inner_text() != pret["name"]:
+        problems.append(f"look around: Home's first row opened {page_title(page).inner_text()!r}")
     if outside:
         problems.append(f"look around: requests left the phone: {outside[:3]}")
     ctx.close()
@@ -3344,10 +3669,10 @@ def check_f8_near_me(env):
     ctx, _ = with_branches(browser, ALEX, listing, "localStorage.setItem('gf-near-auto', 'on')")
     page = ctx.new_page()
     page.goto(base)
-    page.wait_for_selector("#list .row")
+    page.wait_for_selector("#sources:not(:empty)", state="attached")
     page.wait_for_timeout(1200)
-    if near_chip() != "Near me":
-        problems.append(f"look around: in Berlin the chip reads {near_chip()!r}")
+    if near_rows() or norm_ws(chip(page, "near me").inner_text()) != "Near me":
+        problems.append(f"look around: in Berlin Home lists {near_rows()}")
     if page.evaluate("localStorage.getItem('gf-near-granted')") != "1":  # it did run: the position was read
         problems.append("look around: in Berlin it never read the position")
     ctx.close()
@@ -3355,10 +3680,10 @@ def check_f8_near_me(env):
     ctx, _ = with_branches(browser, at, listing)
     page = ctx.new_page()
     page.goto(base)
-    page.wait_for_selector("#list .row")
+    page.wait_for_selector("#sources:not(:empty)", state="attached")
     page.wait_for_timeout(1200)
-    if near_chip() != "Near me" or page.evaluate("localStorage.getItem('gf-near-granted')") is not None:
-        problems.append(f"look around: it ran on opening without being switched on (chip {near_chip()!r})")
+    if near_rows() or page.evaluate("localStorage.getItem('gf-near-granted')") is not None:
+        problems.append(f"look around: it ran on opening without being switched on ({near_rows()})")
     chip(page, "near me").click()
     page.wait_for_selector("#near[open] .near-list li", timeout=15000)
     if not page.locator("#near [data-near-ask]").count():
@@ -3367,17 +3692,20 @@ def check_f8_near_me(env):
     page.wait_for_timeout(300)
     if page.evaluate("localStorage.getItem('gf-near-auto')") != "on" or page.locator("#near [data-near-ask]").count():
         problems.append("look around: Keep checking didn't switch it on")
+    page.keyboard.press("Escape")
+    if pret["name"] not in settled():
+        problems.append("look around: once switched on, Home doesn't show the nearest chain")
     ctx.close()
-    print(f"near me: {rows}; nothing leaves the phone; without the list the last answer; the look around on opening: the chip, Near you, nothing abroad, the opt-in")
+    print(f"near me: {rows}; nothing leaves the phone; without the list the last answer; the look around on opening: Home, Near you under Places, nothing abroad, the opt-in")
     return problems
 
 
 def check_f16_live_map(env):
     base, browser, index, cities = env.base, env.browser, env.index, env.cities
     problems = []
-    # F16: the globe by the title opens the map page. It follows the phone, draws the chains' branches from the branch
+    # F16: the Map tab. It follows the phone, draws the chains' branches from the branch
     # list for the part of the map on screen (none when zoomed out past a town), pins every city list's place, and a pin's
-    # Menu or Open goes to the page or the row. Nothing but the map's tiles leaves the phone. Closing it takes the map down.
+    # Menu or Open goes to the page or the row. Nothing but the map's tiles leaves the phone. Leaving it takes the map down, and Back finds it where it was.
     chains = [r for r in index["restaurants"] if r.get("osm")]
     pret = next((r for r in chains if r["id"] == "pret-uk"), chains[0])
     at = {"latitude": 51.5308, "longitude": -0.1238}  # King's Cross
@@ -3389,10 +3717,10 @@ def check_f16_live_map(env):
         errors = []
         page.on("pageerror", lambda e: errors.append(f"page error: {e}"))
         page.on("console", lambda m: errors.append(f"console {m.type}: {m.text}") if m.type == "error" else None)
-        page.goto(base)
+        page.goto(base + "#all")
         page.wait_for_selector("#list .row")
-        page.locator(MAP_BUTTON).click()
-        page.wait_for_selector("#mapPage[open] #liveMap .leaflet-pane", state="attached", timeout=15000)
+        tab(page, "map").click()
+        page.wait_for_selector(MAP_OPEN + " #liveMap .leaflet-pane", state="attached", timeout=15000)
         return page, errors
 
     def until(page, test, ms=8000):
@@ -3455,12 +3783,19 @@ def check_f16_live_map(env):
     popup = norm_ws(page.locator("#liveMap .leaflet-popup-content").inner_text())
     if pret["name"] not in popup or " away" not in popup:
         problems.append(f"live map: a branch's popup reads {popup!r}")
+    page.wait_for_timeout(500)  # the map makes room for the popup
+    left = pin(page)
     page.locator("#liveMap .leaflet-popup [data-map-menu]").click()
     page.wait_for_timeout(400)
-    if page.locator("#mapPage[open]").count() or pret["name"] not in page_title(page).inner_text():
+    if page.locator(MAP_OPEN).count() or pret["name"] not in page_title(page).inner_text():
         problems.append("live map: Menu didn't open the chain's page")
     if page.locator("#liveMap .leaflet-pane").count():
-        problems.append("live map: the map is still up after the page closed")
+        problems.append("live map: the map is still up after leaving the page")
+    page.go_back()
+    page.wait_for_selector("#liveMap path.pin-branch", state="attached", timeout=15000)
+    page.wait_for_timeout(800)
+    if not left or abs(pin(page)["y"] - left["y"]) > 160:  # the same streets, give or take the room the popup took
+        problems.append(f"live map: Back found a branch's pin at {pin(page)}, left at {left}")
     off_map = [u for u in outside if not u.startswith("https://tile.openstreetmap.org/")]
     if off_map:
         problems.append(f"live map: requests left the phone other than map tiles: {off_map[:3]}")
@@ -3487,7 +3822,7 @@ def check_f16_live_map(env):
         name, cid = b.get_attribute("data-map-place"), b.get_attribute("data-city")
         b.click()
         page.wait_for_timeout(400)
-        if page.locator("#mapPage[open]").count() or not page.locator(f'#cityList details.row[open][data-place="{name}"]').count():
+        if page.locator(MAP_OPEN).count() or not page.locator(f'#cityList details.row[open][data-place="{name}"]').count():
             problems.append(f"live map abroad: Open on {name!r} didn't open its row on {cid}'s page")
     problems += [f"live map abroad: {e}" for e in errors]
     ctx.close()
@@ -3526,7 +3861,7 @@ def check_whats_new(env):
     problems = []
     # What's new: the "Update N is live!" notification opens ?whatsnew (a query, so the release before reads it as
     # nothing), which shows each announced release's notes and then drops the query, so a reload doesn't open it again.
-    # Help opens it too, and its words keep to the app's rule on gluten free.
+    # Settings opens it too, and its words keep to the app's rule on gluten free.
     notes = json.loads((SITE / "whatsnew.json").read_text(encoding="utf-8"))
     app_v = int(re.search(r"APP_VERSION = (\d+)", (SITE / "app.js").read_text(encoding="utf-8")).group(1))
     ctx = browser.new_context(color_scheme="light", **IPHONE)
@@ -3546,16 +3881,16 @@ def check_whats_new(env):
     problems += [f"what's new says gluten free in the app's own voice: {s!r}" for s in page.evaluate(WORDING_JS) if s in body]
     page.locator("#whatsNew .link-btn[value=close]").click()
     page.reload()
-    page.wait_for_selector("#list .row")
+    page.wait_for_selector(HOME_OPEN)
     page.wait_for_timeout(500)
-    if page.locator("#whatsNew[open]").count() or page.locator(CHOOSER_OPEN).count():
+    if page.locator("dialog[open]").count():
         problems.append("what's new: a reload opened something it shouldn't")
-    open_help(page)
+    open_settings(page)
     page.locator("#whatsNewBtn").click()
     page.wait_for_selector("#whatsNew[open] .news-items", timeout=5000)
     problems += [f"what's new: {e}" for e in errors]
     ctx.close()
-    print(f"what's new: {len(notes)} releases, opened by ?whatsnew and from Help")
+    print(f"what's new: {len(notes)} releases, opened by ?whatsnew and from Settings")
     return problems
 
 
@@ -3563,7 +3898,7 @@ def check_e_review(env):
     base, cid, cities, browser, index = env.base, env.cid, env.cities, env.browser, env.index
     problems = []
     # E3: the new-guide note says whether the favourites there survived; E4: a restaurant this phone hasn't seen gets a
-    # note and a New tag until it's opened; E5: the sections' labels; E6: on All after the first visit an out-of-date
+    # note and a New tag until it's opened; E6: on All after the first visit an out-of-date
     # guide is a few words in the folded line; E8: Show staff is the filled button, on one row with its neighbours; E12:
     # the warnings count keeps its space; E9: a request's state; E7 and E11: one icon on the time-zone offer, and the
     # city introduction folds after the first visit
@@ -3582,7 +3917,7 @@ def check_e_review(env):
     ctx = browser.new_context(color_scheme="light", **IPHONE)
     ctx.add_init_script("; ".join(seeds))
     page = ctx.new_page()
-    page.goto(base)
+    page.goto(base + "#all")
     page.wait_for_selector("#list .row")
     news = norm_ws(page.locator("#news").inner_text())
     if not changed:
@@ -3593,26 +3928,25 @@ def check_e_review(env):
         print("out-of-date line: no guide is out of date today, so its fold can't be checked")
     if f"{name} is new here." not in news:
         problems.append(f"new restaurant: no note on All ({news[:160]!r})")
-    if section_names(page) != want_sections(env.cities):
-        problems.append(f"the sections read {section_names(page)}, expected {want_sections(env.cities)}")
     if stale_id:
         strip = norm_ws(page.locator("#stripText").inner_text())
         if page.locator("#stale").is_visible() or "may be out of date" not in strip:
             problems.append(f"all restaurants after the first visit: the out-of-date line isn't folded into the strip ({strip!r})")
-    open_chooser(page)
-    tag = chooser_option(page, newcomer).locator(".tag")
+    open_places(page)
+    tag = places_row(page, newcomer).locator(".tag")
     if not tag.count() or norm_ws(tag.inner_text()) != "New":
-        problems.append("new restaurant: no New tag in the chooser")
-    close_chooser(page)
+        problems.append("new restaurant: no New tag under Places")
+    page.go_back()
     page.locator(f'#news [data-gotorest="{newcomer}"]').click()
     page.wait_for_selector("#list .row")
     page.wait_for_timeout(200)
     if page.locator("#news").is_visible() and f"{name} is new here" in norm_ws(page.locator("#news").inner_text()):
         problems.append("new restaurant: opening it didn't clear the note")
-    open_chooser(page)
-    if chooser_option(page, newcomer).locator(".tag").count():
+    open_places(page)
+    if places_row(page, newcomer).locator(".tag").count():
         problems.append("new restaurant: the New tag stays after opening it")
-    close_chooser(page)
+    page.go_back()
+    page.wait_for_selector("#list .row")
     row = page.locator("#list .row", has=page.locator(".staff-btn")).first
     row.locator("summary").click()
     page.wait_for_timeout(200)
@@ -3635,9 +3969,9 @@ def check_e_review(env):
     ctx = browser.new_context(color_scheme="light", **IPHONE)
     ctx.add_init_script(f"localStorage.setItem('gf-selected', 'all'); localStorage.setItem('gf-requests', {json.dumps(old)})")
     page = ctx.new_page()
-    page.goto(base)
+    page.goto(base + "#all")
     page.wait_for_selector("#list .row")
-    open_help(page)
+    open_settings(page)
     page.locator("#openUpload").click()
     page.wait_for_selector("#upload[open]")
     text = norm_ws(page.locator("#reqList").inner_text())
@@ -3649,7 +3983,7 @@ def check_e_review(env):
     ctx = browser.new_context(color_scheme="light", timezone_id=cities[cid].get("timeZone", "Europe/Berlin"), **IPHONE)
     ctx.add_init_script(f"localStorage.setItem('gf-selected', 'all'); localStorage.setItem('gf-intro-seen', JSON.stringify(['all', {json.dumps(cid)}]))")
     page = ctx.new_page()
-    page.goto(base)
+    page.goto(base + "#all")
     page.wait_for_selector("#tzOffer:not([hidden])")
     if page.evaluate("getComputedStyle(document.querySelector('#tzOffer .tz-btns'), '::before').content") != "none":
         problems.append("time-zone offer: a second icon beside the buttons")
@@ -3662,7 +3996,7 @@ def check_e_review(env):
     if not page.locator("#cityIntroBox").is_visible():
         problems.append("city: tapping the folded line doesn't show the introduction")
     ctx.close()
-    print("experience review: the favourites line, a New tag and note, the sections, the folded out-of-date line, filled Show staff, the count's space, request state, one icon, the city fold")
+    print("experience review: the favourites line, a New tag and note, the folded out-of-date line, filled Show staff, the count's space, request state, one icon, the city fold")
     return problems
 
 
@@ -3741,9 +4075,7 @@ def check_f11_notes(env):
     row.locator("textarea[data-note]").fill("Ask for a clean jug")
     page.wait_for_timeout(600)
     row.locator(".fav-btn").click()  # the link carries favourites and notes
-    open_help(page)
-    page.wait_for_selector("#info[open]")
-    page.locator("#info details.more", has=page.locator("[data-sharefavs]")).locator("summary").click()
+    open_settings(page)
     page.locator("#info [data-sharefavs]").click()
     page.wait_for_timeout(300)
     url = (page.evaluate("window.__shared") or {}).get("url", "")
@@ -3751,6 +4083,16 @@ def check_f11_notes(env):
     carried = json.loads(base64.urlsafe_b64decode(code + "=" * (-len(code) % 4)).decode("utf-8")) if code else {}
     if carried.get("n", {}).get(key) != "Ask for a clean jug" or key not in carried.get("f", []):
         problems.append(f"notes: the favourites link should carry the note: {carried}")
+    # every note is listed on Saved, and opens its item
+    tab(page, "saved").click()
+    note = page.locator("#savedNotes a.pick-opt")
+    if note.count() != 1 or "Ask for a clean jug" not in note.inner_text():
+        problems.append(f"notes: Saved lists {note.all_inner_texts()}")
+    else:
+        note.click()
+        page.wait_for_selector("#list .row[open]")
+        if page.locator("#list .row[open] textarea[data-note]").first.get_attribute("data-note") != key:
+            problems.append("notes: a note on Saved didn't open its item")
     ctx.close()
     # another phone opens the link: the favourite and its note arrive
     ctx, page, errors2 = visit(browser, base + "#favs=" + code, wait="#favImport[open]")
@@ -3825,9 +4167,9 @@ def check_f15_requests(env):
     ctx.add_init_script("localStorage.setItem('gf-github-key', 'k'); localStorage.setItem('gf-selected', 'all')")
     page = ctx.new_page()
     page.route("https://api.github.com/**", fake.handle)
-    page.goto(base)
+    page.goto(base + "#all")
     page.wait_for_selector("#list .row")
-    open_help(page)
+    open_settings(page)
     page.locator("#openUpload").click()
     page.wait_for_selector("#upload[open]")
     page.locator("#reqName").fill("Wagamama")
@@ -3864,9 +4206,9 @@ def check_f15_requests(env):
     ctx = browser.new_context(color_scheme="light", **IPHONE)
     ctx.add_init_script(SHARE_MOCK + "localStorage.setItem('gf-selected', 'all')")
     page = ctx.new_page()
-    page.goto(base)
+    page.goto(base + "#all")
     page.wait_for_selector("#list .row")
-    open_help(page)
+    open_settings(page)
     page.locator("#openUpload").click()
     page.wait_for_selector("#upload[open]")
     page.locator("#reqName").fill("Honest Burgers")
@@ -3915,11 +4257,11 @@ def check_city_requests(env):
     page.route("https://api.github.com/**", fake.handle)
     page.goto(base + "#" + cid)
     page.wait_for_selector("#cityList .row")
-    open_chooser(page, ready=CHOOSER_OPEN + " [data-askcity]")
-    page.locator("#picker [data-askcity]").click()
+    open_places(page)  # on the city's own section
+    page.locator("#pickList [data-askcity]").click()
     page.wait_for_selector("#upload[open]")
     page.wait_for_timeout(300)
-    if page.locator(CHOOSER_OPEN).count() or not page.locator("#cityName").is_visible():
+    if not page.locator("#cityName").is_visible():
         problems.append("city requests: A city not here? didn't open the city form")
     page.locator("#cityName").fill(name)
     page.locator("#cityCountry").fill("UK")
@@ -3955,8 +4297,8 @@ def check_city_requests(env):
     page = ctx.new_page()
     page.goto(base + "#" + cid)
     page.wait_for_selector("#cityList .row")
-    open_chooser(page, ready=None)
-    page.locator("#picker [data-askcity]").click()
+    open_places(page)
+    page.locator("#pickList [data-askcity]").click()
     page.wait_for_selector("#upload[open]")
     page.locator("#cityName").fill(name)
     page.locator("#cityCountry").fill("Wales")
@@ -3990,7 +4332,7 @@ def check_city_requests(env):
 def check_f5_push(env):
     base, browser = env.base, env.browser
     problems = []
-    # F5: in the Home Screen app, Help offers notifications; switching them on subscribes with the app's public key
+    # F5: in the Home Screen app, Settings offers notifications; switching them on subscribes with the app's public key
     # and shows the phone's address to send; switching off takes it back; in Safari the section doesn't show
     # (the phone's notification and push machinery is stood in for here; sending is tools/push.py's, tested in tests/)
     mock = """
@@ -4003,11 +4345,9 @@ def check_f5_push(env):
       Object.defineProperty(navigator.serviceWorker, 'ready', { get: () => Promise.resolve({ pushManager: pm }) });
     """
     ctx, page, errors = visit(browser, base + "#knoops-uk", init=mock)
-    open_help(page)
-    page.wait_for_selector("#info[open]")
+    open_settings(page)
     if page.locator("#pushHelp").is_hidden():
-        problems.append("push: Help doesn't offer notifications in the Home Screen app")
-    page.locator("#pushHelp summary").click()
+        problems.append("push: Settings doesn't offer notifications in the Home Screen app")
     page.locator("#pushOn").click()
     page.wait_for_selector("#pushBox:not([hidden])", timeout=5000)
     shown = page.locator("#pushSub").input_value()
@@ -4027,25 +4367,21 @@ def check_f5_push(env):
     problems += [f"push: {e}" for e in errors]
     ctx.close()
     ctx, page, errors = visit(browser, base + "#knoops-uk")
-    open_help(page)
-    page.wait_for_selector("#info[open]")
+    open_settings(page)
     if not page.locator("#pushHelp").is_hidden():
         problems.append("push: the notifications section shows outside the Home Screen app")
     ctx.close()
     # a phone subscribed with the app's old key pair: the subscription is let go and a tap asked for (an iPhone
     # subscribes only from a tap), saying why
     ctx, page, errors = visit(browser, base + "#knoops-uk", init=mock + "window.__sub = fakeSub(); localStorage.setItem('gf-push', '{\"endpoint\":\"https://push.example/old\"}');")
-    open_help(page)
-    page.wait_for_selector("#info[open]")
-    page.locator("#pushHelp summary").click()
+    open_settings(page)
     page.wait_for_selector("#pushOn:not([hidden])", timeout=5000)
     if page.evaluate("window.__sub") is not None or "new key" not in page.locator("#pushState").inner_text():
         problems.append(f"push: an old-key subscription wasn't let go with a reason: {page.locator('#pushState').inner_text()!r}")
     page.locator("#pushOn").click()
     page.wait_for_selector("#pushBox:not([hidden])", timeout=5000)
     page.reload()
-    open_help(page)
-    page.locator("#pushHelp summary").click()
+    open_settings(page)
     page.wait_for_selector("#pushBox:not([hidden])", timeout=5000)  # subscribed again with the new key: kept this time
     if page.evaluate("window.__sub") is None:
         problems.append("push: a subscription made with the new key was let go")
@@ -4135,6 +4471,18 @@ def check_c1_mixed_load(env):
         problems.append(f"mixed load: an open with nothing changed asked for menu files again: {asked}")
     if kept()["hash"] != new["hash"] or green() or any("New guides" in t for t in toasts4):
         problems.append(f"mixed load: on the next open the phone holds {kept()['source']}, {green()} green rows for the Avoid item, and said {sorted(t for t in toasts4 if t)}")
+    # 5. the restaurant on screen leaves the app while it's open: Home, not a page that can't be drawn
+    fewer = json.loads(json.dumps(new_index))
+    fewer["built"] = "2099-01-02T00:00:00Z"
+    fewer["restaurants"] = [r for r in fewer["restaurants"] if r["id"] != rid]
+    state.update(index=fewer)
+    page.evaluate("localStorage.removeItem('gf-last-checked'); document.dispatchEvent(new Event('visibilitychange'))")  # a check a minute ago isn't repeated
+    try:
+        page.wait_for_selector(HOME_OPEN, timeout=5000)
+    except PlaywrightTimeout:
+        problems.append(f"mixed load: with {rid} gone from the app, its page stays ({page_title(page).inner_text()!r}, {guide_line(page).inner_text()!r})")
+    if "offline" in guide_line(page).inner_text().lower():
+        problems.append("mixed load: a restaurant leaving the app reads as offline")
     problems += [f"mixed load: {e}" for e in errors]
     print(f"mixed load: {rid} with one file from the saved copy, then a full load: the new guide is kept ({item['name']!r} off the green list), "
           f"said {sorted(t for t in toasts3 if t)} once, and an unchanged open asks for no menu file")
@@ -4145,8 +4493,8 @@ def check_c1_mixed_load(env):
 def check_c2_odd_links(env):
     base, browser = env.base, env.browser
     problems = []
-    # C2: a link ending in a word every JavaScript object answers to (#constructor, #__proto__) is not a city: the menus
-    # show, nothing is saved as the section, and a phone already stuck on one recovers on its next open
+    # C2: a link ending in a word every JavaScript object answers to (#constructor, #__proto__) is not a city: Home
+    # shows, nothing is saved as the section, and a phone already stuck on one recovers on its next open
     for word in ("constructor", "__proto__"):
         for how in ("opened at the link", "the link followed while open", "saved by an older release"):
             ctx = browser.new_context(color_scheme="light", **IPHONE)
@@ -4157,25 +4505,29 @@ def check_c2_odd_links(env):
             page.on("pageerror", lambda e: errors.append(str(e)))
             try:
                 page.goto(base + (f"#{word}" if how.startswith("opened") else ""))
-                page.wait_for_selector("#list .row", timeout=8000)
+                page.wait_for_selector(HOME_OPEN, timeout=8000)
                 if how.startswith("the link"):
+                    open_restaurant(page, "all")  # from a page, so Home is seen to open
                     page.evaluate("(w) => { location.hash = '#' + w; }", word)
-                    page.wait_for_timeout(400)
+                    page.wait_for_selector(HOME_OPEN, timeout=3000)
                 page.wait_for_timeout(300)
                 page.reload()
+                page.wait_for_selector(HOME_OPEN, timeout=8000)
+                open_restaurant(page, "all")
                 page.wait_for_selector("#list .row", timeout=8000)
             except Exception as e:
-                problems.append(f"#{word} ({how}): the menus don't show ({e.__class__.__name__})")
+                problems.append(f"#{word} ({how}): Home or the menus don't show ({e.__class__.__name__})")
             saved = page.evaluate("localStorage.getItem('gf-region')")
             if saved == word or errors:
                 problems.append(f"#{word} ({how}): saved section {saved!r}, errors {errors[:2]}")
             ctx.close()
-    print("odd links: #constructor and #__proto__ show the menus, opened, followed or already saved")
+    print("odd links: #constructor and #__proto__ show Home, opened, followed or already saved")
     return problems
 
 
-# The saved keys a phone holds that the app writes again for itself on every load, so a test can't expect them back as they were
-REWRITTEN = {"gf-data-v2", "gf-cities", "gf-phrases", "gf-last-checked", "gf-looked"}
+# The saved keys a phone holds that the app writes again for itself on every load, so a test can't expect them back as they
+# were (the time zone last asked about moves on once a trip is over, so the next one is offered)
+REWRITTEN = {"gf-data-v2", "gf-cities", "gf-phrases", "gf-last-checked", "gf-looked", "gf-tz-asked"}
 
 
 def first_release_menu(r):
@@ -4219,7 +4571,7 @@ def check_old_phone(env):
     old_menus = {"built": "2026-11-01T06:00:00Z", "restaurants": [first_release_menu(m) for m in menus]}
 
     def phone(saved, offline=False):
-        """The app opened on a phone already holding these keys (set from another page of the site, before the app first runs)."""
+        """The app opened at Home on a phone already holding these keys (set from another page of the site, before the app first runs)."""
         ctx = browser.new_context(color_scheme="light", service_workers="block", **IPHONE)
         page = ctx.new_page()
         errors = []
@@ -4230,11 +4582,16 @@ def check_old_phone(env):
         if offline:
             ctx.route(re.compile(r"/(data/|cities\.json|phrases\.json)"), lambda route: route.abort())
         page.goto(base)
-        page.wait_for_selector("#list .row", timeout=15000)
+        page.wait_for_selector("#recent .pick-opt", timeout=15000)
         page.wait_for_timeout(500)
         return ctx, page, errors
 
-    on = lambda loc: loc.get_attribute("aria-pressed") == "true"  # noqa: E731
+    def shown(page):
+        """Which kinds of item the Filter sheet says are showing."""
+        open_filters(page)
+        now = [k for k in ("straight", "change", "gluten") if status_button(page, k).get_attribute("aria-pressed") == "true"]
+        close_sheet(page, "filters")
+        return now
 
     # 1. the first releases: what was shown was kept by hiding kinds of item ("gf-show"), and menus were much plainer
     first = {"gf-data-v2": old_menus, "gf-selected": rid, "gf-favourites": [key(drink)], "gf-theme": "dark", "gf-install-tip-dismissed": "1",
@@ -4246,18 +4603,20 @@ def check_old_phone(env):
         except Exception as e:
             problems.append(f"{where}: the menus don't show ({e.__class__.__name__})")
             continue
-        said = page_title(page).inner_text()
-        if r["name"] not in said:
-            problems.append(f"{where}: opened at {said!r}, not the restaurant last used, {r['name']}")
+        first_row = page.locator("#recent .pick-opt").first
+        if r["name"] not in first_row.inner_text():
+            problems.append(f"{where}: Home's recent places start with {first_row.inner_text()!r}, not the restaurant last used, {r['name']}")
+        first_row.click()
+        page.wait_for_selector("#list .row")
         if offline != ("offline" in guide_line(page).inner_text().lower()):
             problems.append(f"{where}: the header reads {guide_line(page).inner_text()!r}")
         if page.evaluate("document.documentElement.dataset.theme") != "dark" or page.locator("#installTip").is_visible():
             problems.append(f"{where}: the theme or the dismissed install tip was forgotten")
-        if [on(status_button(page, k)) for k in ("straight", "change", "gluten")] != [True, False, False]:
+        if shown(page) != ["straight"]:
             problems.append(f"{where}: the choice of what to show wasn't carried over from gf-show")
-        chip(page, "favourites").click()
+        tab(page, "saved").click()
         if page.locator("#list .row").count() != 1 or drink["name"] not in page.locator("#list .row .nm").inner_text():
-            problems.append(f"{where}: Favourites lists {page.locator('#list .row .nm').all_inner_texts()}, expected {drink['name']!r}")
+            problems.append(f"{where}: Saved lists {page.locator('#list .row .nm').all_inner_texts()}, expected {drink['name']!r}")
         if json.loads(page.evaluate("localStorage.getItem('gf-favourites')")) != first["gf-favourites"]:
             problems.append(f"{where}: the saved favourites changed on opening")
         problems += [f"{where}: {e}" for e in errors]
@@ -4265,7 +4624,7 @@ def check_old_phone(env):
 
     # 2. every key the app knows, each in the oldest form that release wrote
     full = {"gf-data-v2": old_menus, "gf-cities": cities, "gf-phrases": {}, "gf-last-checked": day, "gf-looked": {},
-            "gf-selected": rid, "gf-last-restaurant": rid, "gf-region": "uk", "gf-last-city": abroad, "gf-last-uk-city": uk_city,
+            "gf-selected": rid, "gf-last-restaurant": rid, "gf-recent": [rid, uk_city], "gf-region": "uk", "gf-last-city": abroad, "gf-last-uk-city": uk_city,
             "gf-favourites": [key(drink), city_key], "gf-notes": {key(drink): "Ask for a clean jug", city_key: "Book ahead"},
             "gf-order": {rid: [key(drink), key(drink2)]},
             "gf-pick": {"straight": True, "change": False, "gluten": False}, "gf-show": {"straight": False, "change": True, "gluten": True},
@@ -4280,7 +4639,7 @@ def check_old_phone(env):
             "gf-github-key": "k", "gf-push": {"endpoint": "https://push.example/old"}, "gf-push-key": "k"}
     # a key added to the app belongs in this list, and one taken out of the app has been lost from somebody's phone
     code = "".join(f.read_text(encoding="utf-8") for f in SITE.glob("*.js") if f.name != "sw.js")
-    used = set(re.findall(r'"(gf-[a-z0-9-]+)"', code)) - {"gf-drinks", "gf-scroll"}  # the repository's name, and a key kept for one reload only
+    used = set(re.findall(r'"(gf-[a-z0-9-]+)"', code)) - {"gf-drinks"}  # the repository's name
     if used != set(full):
         problems.append(f"saved data: this check's phone lacks {sorted(used - set(full))}, and the app no longer reads {sorted(set(full) - used)}")
     ctx, page, errors = phone(full)
@@ -4293,45 +4652,52 @@ def check_old_phone(env):
         o.onsuccess = () => { const g = o.result.transaction("kv").objectStore("kv").get("favs"); g.onsuccess = () => ok(g.result || "no copy"); }; })""")
     if mirrored != full["gf-favourites"]:
         problems.append(f"saved data: the copy of the favourites that notifications read holds {mirrored}")
-    if r["name"] not in page_title(page).inner_text() or page.evaluate("document.documentElement.dataset.theme") != "pink-dark":
-        problems.append(f"saved data: opened at {page_title(page).inner_text()!r} in theme {page.evaluate('document.documentElement.dataset.theme')!r}")
-    if not on(course_chip(page, "drink")) or [on(status_button(page, k)) for k in ("straight", "change", "gluten")] != [True, False, False]:
-        problems.append("saved data: Drinks, or the choice of what to show, was forgotten")
-    if "(2)" not in chip(page, "order").inner_text():
-        problems.append(f"saved data: an order of two reads {chip(page, 'order').inner_text()!r}")
-    for sel, what in (("#installTip", "the install tip"), ("#intro", "the introduction"), ("#news", "a note about a new guide or restaurant"), (CHOOSER_OPEN, "the chooser")):
-        if page.locator(sel).count() and page.locator(sel).first.is_visible():
+    if page.evaluate("document.documentElement.dataset.theme") != "pink-dark":
+        problems.append(f"saved data: the theme is {page.evaluate('document.documentElement.dataset.theme')!r}")
+    recent = page.locator("#recent .pick-opt").evaluate_all("(as) => as.map((a) => a.getAttribute('href').slice(1))")
+    if recent != full["gf-recent"]:
+        problems.append(f"saved data: Home's recent places are {recent}")
+    for sel, what in (("#installTip", "the install tip"), ("#pickWelcome", "the welcome"), ("#news", "a note about a new guide or restaurant")):
+        if page.locator(sel).is_visible():
             problems.append(f"saved data: {what} shows again after being dismissed")
-    chip(page, "favourites").click()
+    page.locator("#recent .pick-opt").first.click()
+    page.wait_for_selector("#list .row")
+    if course_chip(page, "drink").get_attribute("aria-pressed") != "true" or shown(page) != ["straight"]:
+        problems.append("saved data: Drinks, or the choice of what to show, was forgotten")
+    if not re.search(r"\b2 items", order_bar(page)):
+        problems.append(f"saved data: an order of two reads {order_bar(page)!r}")
+    tab(page, "saved").click()
     row = page.locator("#list details.row")
     if row.count() != 1 or drink["name"] not in row.locator(".nm").inner_text():
-        problems.append(f"saved data: Favourites lists {page.locator('#list .row .nm').all_inner_texts()}, expected {drink['name']!r}")
+        problems.append(f"saved data: Saved lists {page.locator('#list .row .nm').all_inner_texts()}, expected {drink['name']!r}")
     else:
         row.locator("summary").click()
         if row.locator("textarea[data-note]").input_value() != "Ask for a clean jug":
             problems.append(f"saved data: the note on {drink['name']!r} reads {row.locator('textarea[data-note]').input_value()!r}")
-    page.evaluate("window.scrollTo(0, 0)")
-    page.wait_for_selector(HEADER_SHOWN)
-    open_chooser(page)
-    if "Last used" not in chooser_option(page, rid).first.inner_text():
-        problems.append(f"saved data: the chooser doesn't say {r['name']} was last used")
-    close_chooser(page)
-    open_help(page)
+    open_places(page, "uk")
+    if "Last used" not in places_row(page, rid).first.inner_text():
+        problems.append(f"saved data: Places doesn't say {r['name']} was last used")
+    open_settings(page)
     page.locator("#openUpload").click()
     page.wait_for_selector("#upload[open]")
     asked = norm_ws(page.locator("#reqList").inner_text())
     if "Somewhere Else (Leeds)" not in asked or "The city of Atlantis (Greece)" not in asked:
         problems.append(f"saved data: what was asked for from this phone reads {asked!r}")
     page.locator("#uploadClose").click()
-    for s, want in (("ukcity", uk_city), ("intl", abroad)):
-        go_section(page, s)
-        page.wait_for_selector("#cityList .row")
-        if page_title(page).inner_text().strip() != cities[want]["name"]:
-            problems.append(f"saved data: {s} opened {page_title(page).inner_text()!r}, not the city last looked at, {cities[want]['name']}")
+    open_places(page, "intl")
+    places_row(page, abroad).click()
+    page.wait_for_selector("#cityList .row")
     note = page.locator("#cityList textarea[data-note]").evaluate_all("(ts, k) => ts.filter((t) => t.dataset.note === k).map((t) => t.value)", city_key)
     if note != ["Book ahead"]:
         problems.append(f"saved data: the note on {place!r} reads {note}")
     problems += [f"saved data: {e}" for e in errors]
+    ctx.close()
+
+    # the same phone before there were recent places: they start from where it was last
+    ctx, page, errors = phone({k: v for k, v in full.items() if k != "gf-recent"})
+    recent = page.locator("#recent .pick-opt").evaluate_all("(as) => as.map((a) => a.getAttribute('href').slice(1))")
+    if recent != [rid, uk_city, abroad]:
+        problems.append(f"saved data: with no recent places kept yet, Home shows {recent}, expected {[rid, uk_city, abroad]}")
     ctx.close()
 
     # 3. every kind of link the app or a notification has ever made, opened on a phone with nothing saved, and followed
@@ -4384,8 +4750,6 @@ def check_old_phone(env):
                 else:
                     page.goto(base + link)
                 lands(page)
-                if page.locator(CHOOSER_OPEN).count():
-                    problems.append(f"link to {what} ({how}): the chooser opened over it")
             except Exception as e:
                 problems.append(f"link to {what} ({how}): {link[:60]} didn't open it ({str(e).splitlines()[0][:200]})")
             problems += [f"link to {what} ({how}): {e}" for e in errors]
@@ -4464,7 +4828,7 @@ def check_c3_coming_back(env):
 def check_c4_city_cold_start(env):
     base, browser, cid, cities = env.base, env.browser, env.cid, env.cities
     problems = []
-    # C4: a cold start on a city page shows the list kept on the phone at once, with the sections and the card chip,
+    # C4: a cold start on a city page shows the list kept on the phone at once, with the card chip and the way back,
     # while the network is still silent; a newer list replaces it when it arrives
     ctx = browser.new_context(color_scheme="light", service_workers="block", **IPHONE)
     page = ctx.new_page()
@@ -4484,9 +4848,9 @@ def check_c4_city_cold_start(env):
         page.wait_for_selector("#cityList .row", timeout=3000)
     except Exception:
         problems.append(f"city cold start: {cid} waits on the network with nothing on screen")
-    if page.locator("#cityList .row").count() != rows or page.locator("#region").is_hidden() or chip(page, "card").count() != card:
+    if page.locator("#cityList .row").count() != rows or page.locator(BACK_BUTTON).is_hidden() or chip(page, "card").count() != card:
         problems.append(f"city cold start: before the network answers {page.locator('#cityList .row').count()} of {rows} places show, "
-                        f"sections hidden: {page.locator('#region').is_hidden()}, card chips {chip(page, 'card').count()} of {card}")
+                        f"Back hidden: {page.locator(BACK_BUTTON).is_hidden()}, card chips {chip(page, 'card').count()} of {card}")
     newer = json.loads(json.dumps(cities))
     newer[cid]["places"][0]["name"] += " (cold start check)"
     for route in held:
@@ -4525,7 +4889,7 @@ def check_c5_fields_and_saves(env):
     # the phone's storage refuses the menus
     full = ("const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) {"
             " if (k === 'gf-data-v2') throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); };")
-    ctx, page, _ = visit(browser, base, init="localStorage.setItem('gf-selected', 'all');" + full)
+    ctx, page, _ = visit(browser, base + "#all", init="localStorage.setItem('gf-selected', 'all');" + full)
     page.wait_for_timeout(800)
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     page.wait_for_timeout(500)
@@ -4537,10 +4901,10 @@ def check_c5_fields_and_saves(env):
     first = next(i for i in menu_of(ids[0])["items"] if not i.get("role"))
     key = f"{ids[0]}|{first['section']}|{first['name']}"
     for notes in ({key: "Ask for a clean jug"}, {}):
-        ctx, page, _ = visit(browser, base, init=SHARE_MOCK + "localStorage.setItem('gf-selected', 'all');"
+        ctx, page, _ = visit(browser, base + "#all", init=SHARE_MOCK + "localStorage.setItem('gf-selected', 'all');"
                              f"localStorage.setItem('gf-favourites', JSON.stringify({json.dumps([key])}));"
                              f"localStorage.setItem('gf-notes', JSON.stringify({json.dumps(notes)}));")
-        chip(page, "favourites").click()
+        tab(page, "saved").click()
         btn = page.locator("#list [data-sharefavs]")
         label = norm_ws(btn.inner_text())
         page.evaluate("document.documentElement.style.setProperty('font-size', '22px', 'important')")  # Larger Text
@@ -4561,7 +4925,7 @@ def check_c5_fields_and_saves(env):
     page = ctx.new_page()
     page.clock.set_fixed_time("2026-11-03T18:30:00Z")
     page.goto(base)
-    page.wait_for_selector("#list .row")
+    page.wait_for_selector(HOME_OPEN)
     chip(page, "near me").click()
     page.wait_for_selector("#near[open] .near-list li", timeout=15000)
     body = norm_ws(page.locator("#nearBody").inner_text())
@@ -4575,7 +4939,7 @@ def check_c5_fields_and_saves(env):
 def check_city_with_no_places(env):
     """A city may have no place that meets the app's bar (cities.json: an empty "places" with a sentence in "none").
     Its page says so where the places would be, links the list it was checked against, keeps its tips and footnotes,
-    and has no tags introduction, no filters and no map chip; the chooser, search, the look-around, the map page,
+    and has no tags introduction, no filters and no map chip; Places, search, the look-around, the map page,
     sharing and asking for the city again all work, with no errors. A city with places is drawn as before."""
     base, browser, cities, index = env.base, env.browser, env.cities, env.index
     problems = []
@@ -4649,19 +5013,19 @@ def check_city_with_no_places(env):
         page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
         page.wait_for_timeout(700)
         problems += shown("after a search and coming back")
-        # the chooser lists it, saying it has no places, and the share text doesn't promise any
-        open_chooser(page)
-        opt = city_option(page, cid)
-        said = norm_ws(opt.inner_text()) if opt.count() else ""
-        if not said.endswith("No places") or "Places that say" in said or re.search(r"\b0 places?\b", said):
-            problems.append(f"{cid}: the chooser's row reads {said!r}")
-        page.locator("#shareBtn").click()
+        # the share text doesn't promise any places, and Places lists it, saying it has none
+        page.locator("#cityFoot [data-sharepage]").click()
         page.wait_for_timeout(300)
         shared = page.evaluate("window.__shared") or {}
         if not str(shared.get("url", "")).endswith("#" + cid) or "Places in" in shared.get("text", "") or c["name"] not in shared.get("text", ""):
             problems.append(f"{cid}: sharing it gives {shared}")
+        open_places(page)
+        opt = places_row(page, cid)
+        said = norm_ws(opt.inner_text()) if opt.count() else ""
+        if not said.endswith("No places") or "Places that say" in said or re.search(r"\b0 places?\b", said):
+            problems.append(f"{cid}: its row under Places reads {said!r}")
         # asking for it again says it's already there
-        page.locator("#picker [data-askcity]").click()
+        page.locator("#pickList [data-askcity]").click()
         page.wait_for_selector("#upload[open]")
         page.locator("#cityName").fill(c["name"].lower())
         page.locator("#cityCountry").fill(c["country"])
@@ -4675,20 +5039,21 @@ def check_city_with_no_places(env):
         if page.locator("dialog[open]").count() or not page.url.endswith("#" + cid):
             problems.append(f"{cid}: Open it didn't go back to its page: {page.url}")
         # the map page opens there with every other city's pins and none of its own
-        page.locator(MAP_BUTTON).click()
-        page.wait_for_selector("#mapPage[open]")
+        tab(page, "map").click()
+        page.wait_for_selector(MAP_OPEN)
         page.wait_for_selector("#liveMap path.you-dot", state="attached", timeout=15000)
         page.wait_for_timeout(500)
         if page.locator("#liveMap path.pin-place").count() != all_pins:
             problems.append(f"{cid}: the map page has {page.locator('#liveMap path.pin-place').count()} place pins, expected {all_pins}")
-        page.keyboard.press("Escape")
+        page.go_back()
+        page.wait_for_selector("#cityList .city-none")
         # the second visit is the same: there's no introduction to fold away
         page.reload()
         page.wait_for_selector("#cityList .city-none")
         page.wait_for_timeout(500)
         problems += shown("second visit")
         problems += [f"{cid}: {e}" for e in errors]
-        print(f"city with no places: {cid} says so, links {c['list']['by']}'s list, {len(c['tips'])} tips, no tags, filters or map; chooser, search, share, map page and asking again work; {len(errors)} errors")
+        print(f"city with no places: {cid} says so, links {c['list']['by']}'s list, {len(c['tips'])} tips, no tags, filters or map; Places, search, share, map page and asking again work; {len(errors)} errors")
         ctx.close()
     # and a city with places is drawn as before: every place a row, with the tags introduction and its count
     full = next(c for c, city in cities.items() if city["places"] and city.get("group") == cities[empty[0]].get("group"))
@@ -4712,16 +5077,15 @@ def check_ux_review(env):
     base, browser, ids, cities, index = env.base, env.browser, env.ids, env.cities, env.index
     problems = []
     # 1. a notice raised from a sheet is drawn on top of it (inside it), and goes back to the page when the sheet closes
-    ctx, page, errors = visit(browser, base, init="localStorage.setItem('gf-selected', 'all')")
-    open_help(page)
-    page.wait_for_selector("#info[open]")
-    page.locator("#info summary", has_text="Staying up to date").click()
-    page.locator("#refreshBtn").click()
+    ctx, page, errors = visit(browser, base + "#all", init="localStorage.setItem('gf-selected', 'all')")
+    page.locator("#openStrip:visible, #openWarnings:visible").first.click()
+    page.wait_for_selector("#warnings[open]")
+    page.evaluate("document.getElementById('refreshBtn').click()")  # any notice will do: Check for new menus always gives one
     page.wait_for_selector("#toast.show")
     top = page.evaluate("""() => { const t = document.getElementById('toast'), r = t.getBoundingClientRect();
         return [document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === t, t.parentElement.id, r.top >= 0 && r.bottom <= innerHeight]; }""")
-    if top != [True, "info", True]:
-        problems.append(f"notices: with Help open the notice isn't on top of the sheet (on top, inside, on screen: {top})")
+    if top != [True, "warnings", True]:
+        problems.append(f"notices: with Tips and warnings open the notice isn't on top of the sheet (on top, inside, on screen: {top})")
     page.keyboard.press("Escape")
     page.wait_for_timeout(200)
     if page.evaluate("document.getElementById('toast').parentElement.tagName") != "BODY":
@@ -4746,35 +5110,34 @@ def check_ux_review(env):
     page.evaluate("document.documentElement.removeAttribute('data-theme')")
     problems += [f"notices: {e}" for e in errors]
     ctx.close()
-    # 3. the first load fails: the page says so with Try again, the title explains itself, and a retry that works
-    # starts as a first visit does (the chooser, when there are several restaurants)
+    # 3. the first load fails: the page says so with Try again, here and under Places, and a retry that works shows the menus
     ctx = browser.new_context(color_scheme="light", service_workers="block", **IPHONE)
     page = ctx.new_page()
     cut = lambda route: route.abort()  # noqa: E731
     ctx.route("**/data/restaurants.json", cut)
-    page.goto(base)
-    page.wait_for_selector("#list [data-retry]")
-    said = norm_ws(page.locator("#list").inner_text())
-    if "Check your signal, then try again." not in said or page.locator("#list [data-retry]").bounding_box()["height"] < 43.5:
+    page.goto(base + "#all")
+    retry = page.locator("#loadError [data-retry]")
+    retry.wait_for()
+    said = norm_ws(page.locator("#loadError").inner_text())
+    if "Check your signal, then try again." not in said or retry.bounding_box()["height"] < 43.5:
         problems.append(f"first load: after it failed the page reads {said!r}, or Try again is under tap size")
-    open_chooser(page, ready=None)
-    page.wait_for_selector("#toast.show")
-    if "haven't loaded yet" not in page.locator("#toast").inner_text() or page.locator("dialog[open]").count():
-        problems.append(f"first load: tapping the title with no menus said {page.locator('#toast').inner_text()!r}")
-    page.locator("#list [data-retry]").click()  # still no signal: the button comes back
+    open_places(page, "uk")
+    if not retry.is_visible() or page.locator("#pickList .pick-opt").count() or "Loading" in page.locator("#pickList").inner_text():
+        problems.append(f"first load: after it failed, Places reads {norm_ws(page.locator('main').inner_text())[:120]!r}")
+    page.go_back()
+    retry.click()  # still no signal: the button comes back
     page.wait_for_timeout(500)
-    if not page.locator("#list [data-retry]:not([disabled])").count() or guide_line(page).inner_text() != "Couldn't load menus":
+    if not page.locator("#loadError [data-retry]:not([disabled])").is_visible() or guide_line(page).inner_text() != "Couldn't load menus":
         problems.append("first load: a second failure doesn't leave Try again ready")
     ctx.unroute("**/data/restaurants.json", cut)
-    page.locator("#list [data-retry]").click()
+    retry.click()
     page.wait_for_selector("#list .row")
-    page.wait_for_timeout(300)
-    if len(ids) > 1 and not page.locator(CHOOSER_OPEN).count():
-        problems.append("first load: after Try again worked, the first visit's chooser didn't open")
+    if retry.is_visible():
+        problems.append("first load: after Try again worked, the failure still shows")
     ctx.close()
     # 4. each city's tags introduction agrees with its counts, an abroad list's English line says it's the app's, and
     # the app's own "Its website" under a quote is in English whatever the quote's language
-    ctx, page, errors = visit(browser, base, init="localStorage.setItem('gf-selected', 'all')")
+    ctx, page, errors = visit(browser, base + "#all", init="localStorage.setItem('gf-selected', 'all')")
     for cid, c in cities.items():
         if not c["places"]:
             continue
@@ -4805,14 +5168,14 @@ def check_ux_review(env):
         ctx, _ = with_branches(browser, at, branch_list(index, at, [(chain["id"], 0.3, "Euston Road", "")]))
         page = ctx.new_page()
         page.goto(base)
-        page.wait_for_selector("#list .row")
+        page.wait_for_selector(HOME_OPEN)
         chip(page, "near me").focus()
         page.keyboard.press("Enter")
         page.wait_for_selector("#near[open] .near-list li", timeout=15000)
         page.keyboard.press("Escape")
         page.wait_for_timeout(300)
-        if not page.evaluate("!!document.activeElement && document.activeElement.hasAttribute('data-near-uk')"):
-            problems.append(f"near me: closing the sheet left the focus on {page.evaluate('document.activeElement.tagName')}, not its chip")
+        if not page.evaluate("!!document.activeElement && document.activeElement.id === 'nearBtn'"):
+            problems.append(f"near me: closing the sheet left the focus on {page.evaluate('document.activeElement.tagName')}, not its button")
         ctx.close()
     # 6. at the largest text sizes a row's buttons keep their labels inside
     ctx, page, _ = visit(browser, base + f"#{ids[0]}")
@@ -4830,6 +5193,7 @@ def check_ux_review(env):
 
 
 CHECKS = [
+    ("pages_and_back", check_pages_and_back),
     ("city_with_no_places", check_city_with_no_places),
     ("ux_review", check_ux_review),
     ("c1_mixed_load", check_c1_mixed_load),
@@ -4940,7 +5304,7 @@ def main():
 
         # the iPhone runs WebKit, not Chromium: every page, the sheets and uploads again in Safari's engine
         if not args.only or args.only in "webkit":
-            problems += webkit_checks(p, base, ids, cid)
+            problems += webkit_checks(env)
     httpd.shutdown()
 
     if problems:

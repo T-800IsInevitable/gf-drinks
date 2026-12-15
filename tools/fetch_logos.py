@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Fetch each restaurant's own site icon for the chooser, by hand.
+Fetch each restaurant's own site icon, shown under Places and on its menu, by hand.
 
 A chain's icon is the one it publishes for bookmarks and home screens (the
 apple-touch-icon or favicon on its official page, or the image "logoUrl" in its

@@ -70,7 +70,9 @@ Detail that only one task needs is in the README's "Developer reference" section
 - Amber (`--swap`) means "this item needs a change": the Swap and Ask tags, and a Berlin place with a caution. Banners and notes are neutral (surface colour, a small ⓘ).
 - Item tags sit under the name and mustn't wrap. The status buttons stay one even row, in the phone's font and a wide one. `ui_check.py` measures both.
 - Item names are tidied by `build.py` (`CAPS_WORDS`), by case only, so a saved favourite still matches.
-- Anything new above the menu on a restaurant page costs first-screen height. `ui_check.py` holds it to the top half with four items showing. Put page actions in the chip row under the search box, where they cost none.
+- Anything new above the menu on a restaurant page costs first-screen height. `ui_check.py` holds it, on a 390 by 844 phone after the first visit, to a first dish 260px down or less under two rows of controls. Put a page's actions in the Filter sheet, in Tips and warnings or at its foot, where they cost none.
+- Every page has its own address and goes through `goTo()` in `app.js`, so Back and the swipe back return to it as it was left. Old links and saved `gf-*` keys must keep working (`check_pages_and_back`, `check_old_phone`). See "Pages, addresses and Back".
+- The four tabs are Home, Places, Map and Saved. Help sits beside the feature it explains, not on a page of its own.
 - Accessibility (enforced by `ui_check.py`):
   - font sizes in rem, so iPhone Larger Text works;
   - tap targets at least 44pt;
@@ -108,6 +110,7 @@ README "Developer reference" covers:
 - the build, generated data and previous menus;
 - workflows and the `ui_check.py` design;
 - `site/` files and the service worker;
+- pages, addresses and Back;
 - cities and where the places came from;
 - uploads, the scan routine and upload keys;
 - security measures, the content security policy and the map library;
