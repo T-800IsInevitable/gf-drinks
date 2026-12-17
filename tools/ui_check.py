@@ -623,7 +623,8 @@ def webkit_checks(env):
         problems += [f"WebKit {url}: {e}" for e in errors]
         ctx.close()
     print(f"WebKit: {len(ids) + 2} pages loaded, sheets open and close")
-    problems += [f"WebKit: {x}" for x in check_pages_and_back(Env(**dict(env.__dict__, browser=browser)))]
+    for check in (check_pages_and_back, check_focus_and_large_text):
+        problems += [f"WebKit: {x}" for x in check(Env(**dict(env.__dict__, browser=browser)))]
     problems += upload_checks(browser, base, "WebKit")
     browser.close()
     return problems
@@ -6006,7 +6007,155 @@ def check_ux_review(env):
     return problems
 
 
+# how far the order bar covers the last thing on the page (under 0: it's clear)
+OVER_JS = """() => {
+    const last = [...document.querySelectorAll('main button, main a, main p')].filter((e) => !e.closest('[hidden]') && e.getBoundingClientRect().height).pop();
+    return Math.round(last.getBoundingClientRect().bottom - document.querySelector('#orderBar').getBoundingClientRect().top);
+}"""
+
+
+def check_focus_and_large_text(env):
+    """A sheet closed after a tap gives the focus back to what opened it (Safari doesn't focus a button on a tap), also when
+    that was redrawn or has gone under the sheet; a craving chip keeps it; Saved's favourites have a heading. At very large
+    text the order bar covers nothing at the end of the page and says in full what holds a card back, the menu keeps some
+    room, and the coeliac card, Near me, All restaurants and the map's hint stay inside the screen. Run in WebKit too."""
+    base, browser, cid = env.base, env.browser, env.cid
+    problems = []
+    milky = lambda i: i["order"] in ("any", "except", "swap") and len(i.get("ok") or []) > 1 and not i.get("role")  # noqa: E731
+    menu = next(m for m in map(menu_of, env.ids) if m["avoid"] and any(map(milky, m["items"])))
+    rid, names = menu["id"], [x["name"] for x in menu["items"] + menu["avoid"]]
+    drink = next(i for i in menu["items"] if milky(i) and names.count(i["name"]) == 1)
+    bad = min((a for a in menu["avoid"] if names.count(a["name"]) == 1), key=lambda a: abs(len(a["name"]) - 18))
+    key = lambda i: f"{rid}|{i['section']}|{i['name']}"  # noqa: E731
+    usual = lambda name, opt: {"name": name, "rid": rid, "place": "x", "items": [{"key": key(drink), "name": drink["name"], "opt": opt, "only": True}]}  # noqa: E731
+    at = {"latitude": 51.5308, "longitude": -0.1238}
+    chain = next(r["id"] for r in env.index["restaurants"] if r.get("osm"))
+    listing = branch_list(env.index, at, [(chain, 0.3, "", "")])
+
+    def phone(url, wait, **saved):
+        saved = {"gf-intro-seen": ["menus", cid], "gf-favourites": [key(drink)], **{k.replace("_", "-"): v for k, v in saved.items()}}
+        ctx, _ = with_branches(browser, at, listing, "".join(f"localStorage.setItem({json.dumps(k)}, {json.dumps(json.dumps(v))});" for k, v in saved.items()))
+        page = ctx.new_page()
+        page.goto(base + url)
+        page.wait_for_selector(wait)
+        page.wait_for_timeout(400)
+        return ctx, page
+
+    # 1. every way a sheet opens: by a tap, closed by Done and by Escape. No keyboard ring after a tap; there is one after a key
+    good, held = usual("Good", drink["ok"][0]), usual("Held", "no such milk")
+    for url, opener, sheet, back in ((f"#{rid}", "#filterBtn", "filters", "#filterBtn"), ("#saved", "#diaryAdd", "diary", "#diaryAdd"),
+                                     ("", "#nearBtn", "near", "#nearBtn"), (f"#{cid}", CHIPS["card"], "gfcard", CHIPS["card"]),
+                                     ("", "#usuals [data-usual]", "usual", "#usuals [data-usual]"),          # redrawn once its milk is changed
+                                     (f"#{rid}", "#favAlert [data-usual]", "usual", "#pickName")):  # gone once a milk is chosen
+        for how in ("Done", "Escape"):
+            ctx, page = phone(url, opener, gf_usuals=[held if "favAlert" in opener else good])
+            page.locator(opener).first.tap()
+            page.wait_for_selector(f"#{sheet}[open]")
+            page.wait_for_timeout(200)
+            if sheet == "usual":
+                page.locator("#usual select").first.select_option(drink["ok"][1])
+            if how == "Done":
+                page.locator(f"#{sheet} .sheet-head .link-btn").tap()
+            else:
+                page.keyboard.press("Escape")
+            page.wait_for_selector(f"#{sheet}", state="hidden")
+            page.wait_for_timeout(200)
+            got = page.evaluate("""(sel) => { const a = document.activeElement; return { back: a === document.querySelector(sel), at: a.tagName + '#' + a.id, ring: getComputedStyle(a).outlineStyle !== 'none' }; }""", back)
+            if not got["back"]:
+                problems.append(f"focus: {sheet} opened from {opener} and closed by {how} leaves the focus on {got['at']}, not {back}")
+            elif got["ring"] != (how == "Escape") and back != "#pickName":  # the page's name isn't a control and never shows one
+                problems.append(f"focus: after {how} on {sheet}, {back} {'shows' if got['ring'] else 'has no'} keyboard ring")
+            ctx.close()
+
+    # a sheet that a link opens, in a tab already in use, has nothing to do with the last tap: back to the page's name
+    ctx, page = phone("", "#nearBtn")
+    tab(page, "saved").tap()
+    page.wait_for_timeout(300)
+    code = base64.urlsafe_b64encode(json.dumps({"v": 2, "f": [key(drink)], "n": {}}).encode("utf-8")).decode("ascii").rstrip("=")
+    page.evaluate("(code) => { location.hash = 'favs=' + code; }", code)
+    page.wait_for_selector("dialog[open]")
+    page.keyboard.press("Escape")
+    page.wait_for_selector("dialog[open]", state="hidden")
+    page.wait_for_timeout(200)
+    if page.evaluate("document.activeElement.id") != "pickName":
+        problems.append("focus: a sheet opened by a link sends it to the last control tapped: " + page.evaluate("document.activeElement.outerHTML.slice(0, 80)"))
+    ctx.close()
+
+    # 2. choosing another craving keeps the focus on its chip
+    ctx, page = phone("#can/hot", ".can-chain")
+    page.locator('#canChips [data-can="sweet"]').tap()
+    page.wait_for_timeout(300)
+    if page.evaluate("document.activeElement.dataset.can") != "sweet":
+        problems.append(f"focus: a craving chip sends it to {page.evaluate('document.activeElement.tagName')}")
+    ctx.close()
+
+    # 3. Saved: the favourites have a heading, with each restaurant's one level under it, and only while not searching
+    ctx, page = phone("#saved", "#list .row")
+    heads = page.evaluate("[...document.querySelectorAll('#list h2, #list h3')].map((h) => h.tagName + ' ' + h.firstChild.textContent)")
+    if heads[:1] != ["H2 Your favourites"] or [h[:2] for h in heads[1:]] != ["H3"]:
+        problems.append(f"Saved: the headings over the favourites are {heads}")
+    ctx.close()
+
+    # 4. the order bar, as it comes and with something holding the card back, up to the largest text
+    for order, what in (([key(drink)], "an order"), ([key(bad), key(drink)], "a held-back order")):
+        ctx, page = phone(f"#{rid}", "#orderBar:not([hidden])", gf_order={rid: order})
+        for px in (16, 22, 32, 40, 53):
+            for font in ("", WIDE_FONT):
+                style = add_css(page, font + f"html {{ font-size: {px}px !important; }}")
+                page.evaluate("window.scrollTo(0, 0)")
+                page.wait_for_timeout(350)
+                said = f"{what} at {px}px text{' in a wide font' if font else ''}"
+                room = page.evaluate("""() => { const t = document.querySelector('.top'), b = document.querySelector('#orderBar').getBoundingClientRect();
+                    return (b.top - (getComputedStyle(t).position === 'fixed' ? t.getBoundingClientRect().bottom : 0)) / innerHeight; }""")
+                if px <= 40 and room < 0.25:
+                    problems.append(f"{said}: the header and the order bar leave the menu {room:.0%} of the screen")
+                cut = page.evaluate("(() => { const s = document.querySelector('#orderBarItems'); return s.scrollHeight > s.clientHeight + 1 || s.scrollWidth > s.clientWidth + 1; })()")
+                if cut and "held" in what and px <= 40 and not (font and px > 22):  # a wide font at the largest sizes may need its fifth line
+                    problems.append(f"{said}: what holds the card back is cut short ({page.locator('#orderBarItems').inner_text()!r})")
+                page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+                page.wait_for_timeout(350)
+                over = page.evaluate(OVER_JS)
+                if over > 0:
+                    problems.append(f"{said}: the bar covers {over}px of the page's last line")
+                style.remove()
+        ctx.close()
+
+    # an order begun on the page, with no change of text size to prompt it: the bar is measured when it appears
+    ctx, page = phone(f"#{rid}", "#list .row")
+    page.locator("#list .row summary").first.click()
+    page.locator("#list .row[open] .order-btn").first.click()
+    page.wait_for_selector("#orderBar:not([hidden])")
+    page.wait_for_timeout(300)  # the page grows to make room a frame later, so its end isn't where it was
+    page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+    page.wait_for_timeout(350)
+    over = page.evaluate(OVER_JS)
+    if over > 0:
+        problems.append(f"an order begun on the page: the bar covers {over}px of the page's last line")
+    ctx.close()
+
+    # 5. nothing sideways at the largest text
+    for url, wait, opener, sheet in ((f"#{cid}", CHIPS["card"], CHIPS["card"], "gfcard"), ("", "#nearBtn", "#nearBtn", "near"), ("#all", "#list .rest-h", None, None), ("#map", "#liveMap", None, None)):
+        ctx, page = phone(url, wait)
+        if opener:
+            page.locator(opener).first.tap()
+            page.wait_for_selector("#near .near-list li" if sheet == "near" else f"#{sheet}[open]")
+        for px in (32, 40, 48, 53):
+            for font in ("", WIDE_FONT):
+                style = add_css(page, font + f"html {{ font-size: {px}px !important; }}")
+                page.wait_for_timeout(150)
+                wide = page.evaluate("(id) => { const d = id ? document.getElementById(id) : document.documentElement; return d.scrollWidth - (id ? d.clientWidth : screen.width); }", sheet)
+                if url == "#map":
+                    wide = page.evaluate("(() => { const h = document.getElementById('mapHint'); h.hidden = false; const r = h.getBoundingClientRect(); return Math.ceil(Math.max(-r.left, r.right - screen.width)); })()")
+                if wide > 1:
+                    problems.append(f"{sheet or url} at {px}px text{' in a wide font' if font else ''} runs {wide}px past the edge")
+                style.remove()
+        ctx.close()
+    print("focus and large text: sheets give the focus back after a tap, chips keep it; the order bar, coeliac card, Near me and All restaurants fit at up to 53px")
+    return problems
+
+
 CHECKS = [
+    ("focus_and_large_text", check_focus_and_large_text),
     ("pages_and_back", check_pages_and_back),
     ("city_with_no_places", check_city_with_no_places),
     ("ux_review", check_ux_review),

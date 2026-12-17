@@ -2,7 +2,7 @@
   "use strict";
   // The release. tools/check.py holds it equal to the service worker's cache number (site/sw.js), and the pull request
   // check makes sure it goes up whenever the app's code changes, so phones notice the new code.
-  const APP_VERSION = 55;
+  const APP_VERSION = 56;
   document.documentElement.dataset.version = APP_VERSION;
   // Inside another site's page (there's no server, so no header can refuse that), the app shows nothing but a line
   // saying to open it directly: nothing here should be tapped through someone else's page.
@@ -929,6 +929,8 @@
     const { q, rs, multi, note, items: found, avoid: avoidFound } = visibleRows();
     $("searchNote").hidden = !note;
     $("searchNote").innerHTML = note;
+    const mineOnly = page === "saved" && !searching(); // Saved's own part of the page has a heading, with each restaurant's under it
+    const restH = mineOnly ? "h3" : "h2";
     let html = "";
     let shown = 0;
     // "Your favourites": the saved ones first, grouped by restaurant on All. Not while searching or on another chip,
@@ -947,7 +949,7 @@
       const items = found.get(r).filter((i) => visible(kindOf(i)));
       if (!items.length) continue;
       shown += items.length;
-      if (multi) html += '<h2 class="rest-h"><span>' + esc(r.name) + (isStale(r) ? ' <span class="tag t-swap">Out of date</span>' : "") + "</span><small>" + items.length + "</small></h2>";
+      if (multi) html += "<" + restH + ' class="rest-h"><span>' + esc(r.name) + (isStale(r) ? ' <span class="tag t-swap">Out of date</span>' : "") + "</span><small>" + items.length + "</small></" + restH + ">";
       for (const s of r.sections) {
         const inSec = items.filter((i) => i.section === s);
         if (!inSec.length) continue;
@@ -969,7 +971,7 @@
         (glutenHits ? " " + plural(glutenHits, "match is", "matches are") + " on the Avoid list below." : "")
       : filter.kind === "fav" ? (page === "menu" && favs.size ? "No saved favourites here yet" : [...favs].some((k) => !k.startsWith("city:")) ? "None of your favourites is on a menu now." : "No dishes or drinks saved yet. Open an item and tap ☆ Save.")
       : pick.gluten && !pick.straight && !pick.change ? "" : "Nothing here with no gluten ingredients" + (courseNote() ? courseNote() + ": tap All for everything." : ".");
-    $("list").innerHTML = (filter.kind === "fav" && !searching() ? favShareBar() : "") + (html ? mine + html : empty ? '<p class="empty">' + empty + "</p>" : "");
+    $("list").innerHTML = (mineOnly ? groupH("Your favourites") : "") + (filter.kind === "fav" && !searching() ? favShareBar() : "") + (html ? mine + html : empty ? '<p class="empty">' + empty + "</p>" : "");
     $("listExtras").innerHTML = html || !searching() ? "" : (page === "home" ? "" : elsewhere($("q").value)) + addMenuLink;
     $("listExtras").hidden = !$("listExtras").innerHTML;
     // matches on both lists: the ones to avoid are further down, so the top says they're there
@@ -1178,7 +1180,7 @@
   // tagged so), and says that the Avoid list isn't part of it.
   let canFor = null; // the craving the list on screen is for
   function renderCan() {
-    $("canChips").innerHTML = CRAVINGS.concat([OTHER]).map(([c, label]) => '<button type="button" data-can="' + c + '" aria-pressed="' + (c === crave) + '">' + esc(label) + "</button>").join("");
+    redraw($("canChips"), CRAVINGS.concat([OTHER]).map(([c, label]) => '<button type="button" data-can="' + c + '" aria-pressed="' + (c === crave) + '">' + esc(label) + "</button>").join(""));
     const near = osmChains().length && nearAnswer(), km = new Map(near ? near.rows.map((x) => [x.rid, x.km]) : []);
     const rs = data.restaurants, closest = rs.filter((r) => km.has(r.id)).sort((a, b) => km.get(a.id) - km.get(b.id));
     const gs = canGroups(closest.concat(chooserOrder(rs.filter((r) => !km.has(r.id)))), crave, kindOf);
@@ -1197,7 +1199,12 @@
       (near ? "" : " Near me on Home puts the closest first.") + (old.length ? " " + old.map((r) => r.name).join(", ") + (old.length === 1 ? " is" : " are") + " from before this page, so " + (old.length === 1 ? "it shows" : "they show") + " once the phone checks for new menus." : "");
     $("canNote").hidden = !crave;
   }
-  $("canChips").addEventListener("click", (e) => { const b = e.target.closest("[data-can]"); if (b) goTo("can/" + b.dataset.can, { replace: true }); });
+  $("canChips").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-can]");
+    if (!b) return;
+    goTo("can/" + b.dataset.can, { replace: true });
+    $("canChips").querySelector('[data-can="' + b.dataset.can + '"]').focus({ preventScroll: true }); // the same page, so the focus stays on the chip
+  });
   // Saved: the favourites are the menus' own rows (renderList); under them, saved places in cities and every note
   function renderSaved() {
     const inCities = (k) => { const [head, ...name] = k.split("|"), c = head.startsWith("city:") && cities[head.slice(5)]; return c ? [head.slice(5), c.places.find((p) => p.name === name.join("|"))] : []; };
@@ -1303,7 +1310,8 @@
     focusTitle();
   }
   // VoiceOver and the keyboard start at the new page's name (its heading isn't a control, so nothing shows)
-  const focusTitle = () => $("pickName").focus({ preventScroll: true });
+  let tapped = null; // the control last tapped on this page, for openDialog: a sheet a link opens isn't its doing
+  const focusTitle = () => { tapped = null; $("pickName").focus({ preventScroll: true }); };
   function show(h, view) {
     view = view || {};
     const [id, item] = h.split("/");
@@ -2366,6 +2374,7 @@
     $("orderBar").hidden = !lines.length;
     document.body.classList.toggle("ordering", !!lines.length);
     $("orderBarCount").textContent = "Your order · " + plural(lines.length, "item");
+    $("orderBar").classList.toggle("held", !!bad.length);
     $("orderBarItems").textContent = bad.length ? problems(bad) : lines.map((l) => withOpt(r, l)).join(", ");
     $("orderBarCard").textContent = bad.length ? "Check it" : "Show staff";
   }
@@ -3493,11 +3502,28 @@
   }
   // The sheets, in the order they were opened: a staff card can be over the order it came from
   let sheets = [];
+  // A closing sheet gives the focus back to what had it when the sheet opened. Safari doesn't focus a button on a tap, so
+  // the button tapped is focused first; otherwise VoiceOver and the keyboard would be sent back to the top of the page
+  document.addEventListener("click", (e) => { tapped = e.target.closest("a, button, summary"); }, true);
+  // Safari draws the keyboard's focus ring on anything a script focuses, after a tap too: the ring is for the keyboard
+  document.addEventListener("pointerdown", () => document.documentElement.classList.add("by-tap"), true);
+  document.addEventListener("keydown", () => document.documentElement.classList.remove("by-tap"), true);
+  const openers = new Map(); // each sheet's, to find again if it was redrawn under the sheet
   function openDialog(d) {
+    if (tapped) tapped.focus({ preventScroll: true });
+    openers.set(d, document.activeElement);
     sheets = sheets.filter((x) => x !== d && x.open).concat(d);
     if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
   }
   const topSheet = () => sheets.filter((d) => d.open).pop();
+  const lostFocus = () => { const a = document.activeElement; return !a || a === document.body || !!a.closest("dialog:not([open])"); };
+  document.addEventListener("close", (e) => {
+    if (!openers.has(e.target) || !lostFocus()) return;
+    // redrawn: the one with the same data attribute. Gone: the sheet still open under this one, or the page's name
+    const was = [...openers.get(e.target).attributes].find((x) => x.name.startsWith("data-")), under = topSheet();
+    const again = was ? [...document.querySelectorAll("[" + was.name + "]")].filter((x) => x.getAttribute(was.name) === was.value) : [];
+    for (const x of again.concat(under ? under.querySelector(".sheet-head .link-btn") : $("pickName"))) { x.focus({ preventScroll: true }); if (!lostFocus()) return; }
+  }, true);
   function closeSheets() { for (let d = topSheet(); d; d = topSheet()) d.close(); }
   $("appVersion").textContent = "App version " + APP_VERSION + ".";
   // ---------- What's new: each announced release's own notes (whatsnew.json), from Settings or the notification ----------
@@ -3549,19 +3575,21 @@
 
   // Reserve space for the floating header at its full (expanded) height.
   const topEl = document.querySelector(".top");
-  // A header taller than half the screen (very large text) would leave no room for the list, so it stops floating
-  // and scrolls away with the page. While it floats, the page keeps what the keyboard reaches clear of it.
+  // A header taller than half the screen (very large text), or one that with the tabs and the order bar takes more than
+  // two thirds of it, would leave no room for the list, so it stops floating and scrolls away with the page. While it floats, the page keeps what the keyboard reaches clear of it.
   const reserve = () => {
+    const wide = window.matchMedia("(min-width: 1000px)").matches; // the tabs are down the side, so nothing to clear below
+    const bar = $("orderBar").offsetHeight, tabs = wide ? 0 : $("tabs").offsetHeight;
+    document.documentElement.style.setProperty("--order-h", (bar ? bar + 8 : 0) + "px"); // and the gap under it
     if (topEl.classList.contains("collapsed")) return;
-    const h = topEl.offsetHeight, tall = h > window.innerHeight / 2;
+    const h = topEl.offsetHeight, tall = h > window.innerHeight / 2 || h + tabs + bar > window.innerHeight * 2 / 3;
     topEl.classList.toggle("unpinned", tall);
     document.documentElement.style.setProperty("--top-h", h + "px");
-    const wide = window.matchMedia("(min-width: 1000px)").matches; // the tabs are down the side, so nothing to clear below
-    document.documentElement.style.setProperty("--tabs-h", (wide ? 0 : $("tabs").offsetHeight) + "px");
+    document.documentElement.style.setProperty("--tabs-h", tabs + "px");
     document.documentElement.style.setProperty("--scroll-pad", tall ? "0px" : h + "px");
   };
   window.addEventListener("resize", reserve);
-  if (window.ResizeObserver) new ResizeObserver(reserve).observe(topEl);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(reserve); ro.observe(topEl); ro.observe($("orderBar")); }
   reserve();
   // Hide the row of controls while scrolling down the list; bring it back on scrolling up.
   let lastY = window.scrollY;
@@ -3573,7 +3601,10 @@
       const y = window.scrollY;
       if (topEl.classList.contains("unpinned")) topEl.classList.remove("collapsed");
       else if (y > 160 && y > lastY + 6) topEl.classList.add("collapsed");
-      else if (y < lastY - 6 || y < 160) topEl.classList.remove("collapsed");
+      else if ((y < lastY - 6 || y < 160) && topEl.classList.contains("collapsed")) {
+        topEl.classList.remove("collapsed");
+        reserve(); // folded and unfolded in one go, its size never changes, so nothing else would measure it
+      }
       lastY = y;
       ticking = false;
     });
