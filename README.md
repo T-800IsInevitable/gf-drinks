@@ -261,6 +261,7 @@ Detail that only one kind of task needs. `CLAUDE.md` holds the rules and points 
 - `--shots DIR` saves screenshots.
 - It measures that item tags don't wrap and the status buttons stay one even row, in the phone's font and a wide one.
 - In Larger Text, in both fonts and down to a 320px wide phone, it checks that the switches and the Filter sheet's buttons never spill out of their own edges. They go onto a second row instead.
+- A sheet gives the focus back to the control that opened it. Safari doesn't focus a button on a tap, so `openDialog()` in `app.js` does it, and finds the control again if it was redrawn. At very large text the order bar is measured (`--order-h`), so it covers nothing at the end of a page, and the header stops floating when the two leave too little room. `check_focus_and_large_text` checks this in Chromium and WebKit, at up to 53px text.
 - It enforces the accessibility rules in `CLAUDE.md`.
 - `check_e_review` and the look-around part of `check_f8_near_me` hold the look-around. `check_f16_live_map` holds the map page, including that nothing but map tiles leaves the phone.
 

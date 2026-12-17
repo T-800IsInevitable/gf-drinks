@@ -53,6 +53,7 @@ body {
 button { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.by-tap :is(a, button, summary):focus-visible { outline: none; } /* focused by a script after a tap (app.js, openDialog); a key brings the ring back */
 /* the title and text buttons get a rounded ring, in keeping with the rest, if the keyboard ever focuses them */
 .link-btn:focus-visible { border-radius: 8px; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
@@ -70,8 +71,8 @@ button { font: inherit; color: inherit; }
   border-bottom: 1px solid var(--line);
   display: flex; flex-direction: column; gap: 6px; /* 6, not 10: the first dish should start in the top third of the screen */
 }
-/* what the keyboard reaches stays clear of the header and the tabs */
-html { scroll-padding-top: var(--scroll-pad, 0px); scroll-padding-bottom: var(--tabs-h, 0px); }
+/* what the keyboard reaches stays clear of the header, the tabs and the order bar */
+html { scroll-padding-top: var(--scroll-pad, 0px); scroll-padding-bottom: calc(var(--tabs-h, 0px) + var(--order-h, 0px)); }
 .top.unpinned { position: absolute; }
 .top .chips, .top .tools { transition: max-height 0.2s ease, opacity 0.2s ease, margin 0.2s ease; max-height: 300px; }
 /* scrolling down a menu folds its controls away. On Places they're the page's own switch, so they stay */
@@ -233,15 +234,17 @@ body.searching .hide-searching, body.searching .tools, body.no-alerts .alert-par
 .tabs a[aria-current] { color: var(--accent); }
 .tabs a[aria-current] .ic { stroke-width: 2.2; }
 /* an order being built: over the tabs, on its restaurant's page */
-.order-bar { position: fixed; left: 12px; right: 12px; bottom: calc(var(--tabs-h, 65px) + 8px); z-index: 6; max-width: 688px; margin: 0 auto; display: flex; align-items: center; gap: 8px;
+.order-bar { position: fixed; left: 12px; right: 12px; bottom: calc(var(--tabs-h, 65px) + 8px); z-index: 6; max-width: 688px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
   background: var(--surface); border: 1px solid var(--field); border-radius: 16px; padding: 6px 8px 6px 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); }
-.ob-main { flex: 1; min-width: 0; min-height: 44px; border: 0; background: none; padding: 0; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: center; }
+.ob-main { flex: 1 1 min(9rem, 100%); min-width: 0; min-height: 44px; border: 0; background: none; padding: 0; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: center; }
 .ob-main small { color: var(--muted); font-size: 0.8125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-body.ordering { padding-bottom: calc(var(--tabs-h, 65px) + 76px); }
+/* what holds a card back is read in full, not cut to a line. Four lines at most: "Check it" opens all of it */
+.order-bar.held small { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow-wrap: anywhere; }
+body.ordering { padding-bottom: calc(var(--tabs-h, 65px) + var(--order-h, 66px) + 10px); } /* app.js measures the bar: Larger Text makes it taller */
 /* ---- a wide window: the tabs go down the side ---- */
 @media (min-width: 1000px) {
   body, body.ordering { padding-left: 250px; padding-bottom: 0; }
-  html { scroll-padding-bottom: 0; }
+  html { scroll-padding-bottom: var(--order-h, 0px); }
   .top { left: 250px; }
   .top > * { width: 100%; max-width: 688px; margin-inline: auto; }
   .tabs { top: 0; right: auto; width: 250px; flex-direction: column; gap: 4px; background: var(--surface); border-top: 0; border-right: 1px solid var(--line); padding: 20px 12px; }
@@ -249,7 +252,7 @@ body.ordering { padding-bottom: calc(var(--tabs-h, 65px) + 76px); }
   .tabs a { flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 44px; padding: 0 12px; font-size: 0.9375rem; }
   .tabs a[aria-current] { background: var(--tint); }
   .order-bar { left: 266px; right: 16px; bottom: 16px; }
-  body.ordering main { padding-bottom: 100px; }
+  body.ordering main { padding-bottom: calc(var(--order-h, 66px) + 34px); }
 }
 
 /* ---- buttons ---- */
@@ -276,9 +279,10 @@ body.ordering { padding-bottom: calc(var(--tabs-h, 65px) + 76px); }
 }
 .group-h:first-child { margin-top: 0; }
 .group-h small { font-family: var(--body); font-weight: 400; font-size: 0.7812rem; }
-.rest-h { font-family: var(--display); font-weight: 600; font-size: 1.25rem; margin: 18px 0 2px; display: flex; justify-content: space-between; align-items: baseline; }
+.rest-h { font-family: var(--display); font-weight: 600; font-size: 1.25rem; margin: 18px 0 2px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; overflow-wrap: anywhere; }
 .rest-h:first-child { margin-top: 0; }
-.rest-h small { font-family: var(--body); font-weight: 400; font-size: 0.7812rem; color: var(--muted); }
+.rest-h .tag { white-space: normal; }
+.rest-h small { flex: none; font-family: var(--body); font-weight: 400; font-size: 0.7812rem; color: var(--muted); }
 .sub-h { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin: 10px 2px 4px; }
 .group-h + .sub-h { margin: 0 2px 3px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
@@ -464,9 +468,9 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .ph-text { font-family: var(--display); font-size: 1.5rem; line-height: 1.25; font-weight: 600; color: var(--fg) !important; margin: 0; }
 .ph-en { font-size: 0.875rem; margin: 4px 0 0 !important; }
 .words { display: grid; grid-template-columns: 1fr; gap: 4px; margin: 0; }
-.words div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding: 5px 0; }
+.words div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; border-bottom: 1px solid var(--line); padding: 5px 0; overflow-wrap: anywhere; } /* very large text: the meaning goes under the word */
 .words dt { font-weight: 600; }
-.words dd { margin: 0; color: var(--muted); text-align: right; }
+.words dd { margin: 0; color: var(--muted); }
 /* the staff card: large type to show at the counter */
 .staff { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
 .sheet .staff p { margin: 0; }
@@ -573,7 +577,7 @@ body[data-page="map"] main { box-sizing: border-box; max-width: none; padding-bo
 .city-map.live-map { position: absolute; inset: 0; height: auto; min-height: 0; margin: 0; z-index: 0; }
 .map-fab { position: absolute; z-index: 1; border: 0; border-radius: 999px; min-height: 44px; min-width: 44px; cursor: pointer;
   background: var(--surface); color: var(--accent); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); font-weight: 600; }
-.live-wrap .map-hint { top: 10px; left: 50%; transform: translateX(-50%); margin: 0; padding: 10px 16px; white-space: nowrap; font-size: 0.875rem; color: var(--fg); pointer-events: none; }
+.live-wrap .map-hint { top: 10px; left: 50%; transform: translateX(-50%); margin: 0; padding: 10px 16px; width: max-content; max-width: calc(100% - 20px); text-align: center; font-size: 0.875rem; color: var(--fg); pointer-events: none; }
 .map-follow { right: 10px; bottom: 28px; width: 48px; height: 48px; display: grid; place-items: center; }
 .map-follow svg { width: 22px; height: 22px; }
 .pop-btns { display: flex; gap: 14px; }
@@ -591,7 +595,7 @@ body[data-page="map"] main { box-sizing: border-box; max-width: none; padding-bo
 .near-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .near-list .nm { flex: 1 1 100%; min-width: 0; color: var(--fg); }
 .near-list .nm small { display: block; font-size: 0.8125rem; color: var(--muted); }
-.near-btns { display: flex; gap: 6px; flex: none; }
+.near-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .near-btns a { text-decoration: none; display: inline-flex; align-items: center; }
 /* ---- the coeliac card read aloud ---- */
 .say-btn { margin-top: 8px; border: 0; background: var(--chip); border-radius: 12px; padding: 8px 16px; min-height: 48px; font-size: 0.8438rem; font-weight: 600; color: var(--fg); cursor: pointer; }
@@ -616,7 +620,7 @@ body[data-page="map"] main { box-sizing: border-box; max-width: none; padding-bo
   background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 16px;
   font-size: 0.875rem; width: fit-content; max-width: 100%; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,0.2);
 }
-body.ordering > .toast, body.ordering > .update-bar { bottom: calc(var(--tabs-h, 0px) + 84px); } /* clear of the order bar */
+body.ordering > .toast, body.ordering > .update-bar { bottom: calc(var(--tabs-h, 0px) + var(--order-h, 66px) + 18px); } /* clear of the order bar */
 dialog .toast { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); } /* a sheet covers the tabs */
 .toast:not(.show) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; box-shadow: none; }
 .update-bar { position: fixed; left: 16px; right: 16px; margin: 0 auto; bottom: calc(var(--tabs-h, 0px) + 18px); z-index: 21;
