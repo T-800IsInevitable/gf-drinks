@@ -45,6 +45,12 @@ process.stdout.write(JSON.stringify(items.map((i) => [kindOf(i), tagFor(r, i), o
             self.assertEqual(tag, ["t-bad", "Check in store"], item)
             self.assertEqual(line, "Please check this with staff.", item)
 
+    def test_a_tag_never_says_any_where_the_guide_lists_one_or_two(self):
+        tag = lambda **i: self.run_js([{"name": "X", "order": "any", **i}])[0][1][1]  # noqa: E731
+        self.assertEqual(tag(ok=["skimmed", "semi skimmed"]), "Only skimmed or semi skimmed milk")
+        self.assertEqual(tag(ok=["soya"]), "Only soya milk")
+        self.assertEqual(tag(ok=["whole", "skimmed", "soya"]), "Any milk")
+
     def test_safe_menu_moves_an_unknown_order_to_the_avoid_list(self):
         # every screen (list, order builder, staff cards, usual orders, counts) reads items and avoid, so the move is made
         # once, as the menu comes in

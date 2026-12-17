@@ -2,7 +2,7 @@
   "use strict";
   // The release. tools/check.py holds it equal to the service worker's cache number (site/sw.js), and the pull request
   // check makes sure it goes up whenever the app's code changes, so phones notice the new code.
-  const APP_VERSION = 54;
+  const APP_VERSION = 55;
   document.documentElement.dataset.version = APP_VERSION;
   // Inside another site's page (there's no server, so no header can refuse that), the app shows nothing but a line
   // saying to open it directly: nothing here should be tapped through someone else's page.
@@ -36,11 +36,16 @@
     remove(k) { try { localStorage.removeItem(k); } catch (e) { /* storage unavailable */ } },
   };
 
+  // what a change that couldn't be kept says, in place of "Saved"
+  const noRoom = () => (toast("Couldn't save that: this phone has no room left for the app"), false);
+  // a saved list of ids or keys; a damaged one is an empty one, never an app that won't start
+  const savedKeys = (k) => { try { const a = JSON.parse(store.get(k) || "[]"); return Array.isArray(a) ? a.filter((x) => typeof x === "string") : []; } catch (e) { return []; } };
+
   // A simple error log: the last few things that went wrong are kept on this phone (nowhere else, no outside service),
   // and Settings can copy them with the app version and menu date to send to the owner.
   const ERR_KEY = "gf-errors";
   const ERR_MAX = 20;
-  const errors = (() => { try { const a = JSON.parse(store.get(ERR_KEY) || "[]"); return Array.isArray(a) ? a.slice(-ERR_MAX) : []; } catch (e) { return []; } })();
+  const errors = (() => { try { const a = JSON.parse(store.get(ERR_KEY) || "[]"); return Array.isArray(a) ? a.filter((x) => x && x.msg).slice(-ERR_MAX) : []; } catch (e) { return []; } })();
   function logError(msg, where) {
     errors.push({ at: new Date().toISOString(), v: APP_VERSION, msg: String(msg || "Unknown error").slice(0, 300), where: String(where || "").slice(0, 120) });
     while (errors.length > ERR_MAX) errors.shift();
@@ -72,7 +77,7 @@
   // what the Filter sheet leaves of a menu: everything, favourites, one section of a restaurant, or (on All) one area
   let filter = { kind: "all" };  // { kind: "all" | "fav" | "section" | "restaurant" | "area", value }
   const sameFilter = (a, b) => a.kind === b.kind && (a.value || "") === (b.value || "");
-  let favs = new Set(JSON.parse(store.get(FAV_KEY) || "[]"));
+  let favs = new Set(savedKeys(FAV_KEY));
   // The service worker keeps a copy of the favourites (IndexedDB, which it can read; localStorage it can't), so a
   // notification about a new guide can say when a favourite now contains gluten.
   function mirrorFavs() {
@@ -82,7 +87,15 @@
       open.onsuccess = () => { try { open.result.transaction("kv", "readwrite").objectStore("kv").put([...favs], "favs"); } catch (e) { /* not kept */ } };
     } catch (e) { /* no IndexedDB here */ }
   }
-  function saveFavs() { store.set(FAV_KEY, JSON.stringify([...favs])); mirrorFavs(); }
+  function saveFavs() { const ok = store.set(FAV_KEY, JSON.stringify([...favs])); if (ok) mirrorFavs(); return ok; }
+  // a change to the favourites that can't be kept is undone, so no star says it was
+  function changeFavs(edit) {
+    const was = [...favs];
+    edit();
+    if (saveFavs()) return true;
+    favs = new Set(was);
+    return noRoom();
+  }
   mirrorFavs();
   const firstVisit = !store.get(DATA_KEY); // a new user has nothing to compare, so no "what changed" banners
   let region = UK;               // the city on a city's page, UK on every other
@@ -93,6 +106,7 @@
   const savedList = (k) => { try { const o = JSON.parse(store.get(k) || "{}"); return bare(o && typeof o === "object" && !Array.isArray(o) ? o : {}); } catch (e) { return bare({}); } };
   const rowOpen = () => !!document.querySelector("#cityList details[open]"); // a place being read: the list isn't redrawn under it
   let cities = savedList(CITIES_KEY); // { <id>: { name, language, checked, list, tips, sections, places } }
+  for (const id of Object.keys(cities)) if (!self.gfTrips.isCity(cities[id])) delete cities[id]; // damaged
   let cityFilter = "all";        // "all" | "open" | "fav" | section name
   let nearSort = false;          // city places sorted by distance from here
   let here = null;               // { lat, lon } from the phone, once asked
@@ -111,11 +125,12 @@
   const PICK_KEY = "gf-pick";
   const THEME_KEY = "gf-theme";
   // Status buttons start unselected (show everything); selecting some narrows the list to those
-  let pick = JSON.parse(store.get(PICK_KEY) || "null");
-  if (!pick) { // carry over a choice saved by the older hide-by-tapping buttons ("gf-show")
-    const old = Object.assign({ straight: true, change: true, gluten: true }, JSON.parse(store.get("gf-show") || "{}"));
+  const chosen = savedList(PICK_KEY);
+  let pick = { straight: chosen.straight === true, change: chosen.change === true, gluten: chosen.gluten === true };
+  if (!("straight" in chosen)) { // carry over a choice saved by the older hide-by-tapping buttons ("gf-show")
+    const old = Object.assign({ straight: true, change: true, gluten: true }, savedList("gf-show"));
     const all = old.straight && old.change && old.gluten;
-    pick = { straight: !all && old.straight, change: !all && old.change, gluten: !all && old.gluten };
+    pick = { straight: !all && !!old.straight, change: !all && !!old.change, gluten: !all && !!old.gluten };
   }
   const picking = () => pick.straight || pick.change || pick.gluten;
   // The filters belong to a menu page, and a search looks through everything: a match to avoid is never filtered away
@@ -219,7 +234,7 @@
     if (i.role === "ingredient") return ["t-info", "Ingredient"];
     switch (i.order) {
       case "asis": return ["t-asis", "No gluten ingredients"];
-      case "any": return ["t-any", "Any " + label];
+      case "any": return ["t-any", i.ok && i.ok.length <= 2 ? "Only " + listOr(i.ok) + " " + label : "Any " + label]; // as orderLine: the guide lists no others
       case "swap": return ["t-swap", "Swap " + label];
       case "modify": return ["t-swap t-ask", "Ask"];
       case "except": return ["t-any", "Any " + label + " except " + (i.not || []).join(", ")];
@@ -242,7 +257,12 @@
   // compares the newest menu with that (site/compare.js, the same comparison as tools/changes.py). So if a chain brings
   // out two guides between your visits, what changed in the first isn't lost under the second.
   const LOOKED_KEY = "gf-looked";
-  const looked = (() => { try { return JSON.parse(store.get(LOOKED_KEY) || "{}") || {}; } catch (e) { return {}; } })();
+  const looked = savedList(LOOKED_KEY);
+  // a damaged copy is as good as none: the menu as it is now takes its place
+  for (const id of Object.keys(looked)) {
+    const { items, avoid } = looked[id] || {};
+    if (![items, avoid].every((l) => Array.isArray(l) && l.every((x) => x && typeof x.name === "string"))) delete looked[id];
+  }
   const keepOnly = (o, keys) => { const out = {}; keys.forEach((k) => { if (o[k] !== undefined) out[k] = o[k]; }); return out; };
   const snapshot = (r) => ({ source: r.source, guide: keepOnly(r.guide || {}, ["title", "version"]),
     items: r.items.map((i) => keepOnly(i, ["name", "section", "order", "ok", "not", "note"])),
@@ -308,10 +328,13 @@
   const NOTE_MAX = 300;
   const notes = (() => { try { const o = JSON.parse(store.get(NOTES_KEY) || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } })();
   const noteOf = (k) => (typeof notes[k] === "string" ? notes[k] : "");
-  function setNote(k, text) {
+  function setNote(k, text) { // false: it couldn't be kept, so the note is as it was
+    const was = notes[k];
     text = String(text || "").slice(0, NOTE_MAX);
     if (text.trim()) notes[k] = text; else delete notes[k];
-    store.set(NOTES_KEY, JSON.stringify(notes));
+    if (store.set(NOTES_KEY, JSON.stringify(notes))) return true;
+    if (was === undefined) delete notes[k]; else notes[k] = was;
+    return false;
   }
   const noteMark = (k) => (noteOf(k) ? '<span class="note-mark">✎<span class="vh"> has a note</span></span>' : "");
   const noteBox = (k) => '<label class="note-box">Your note<textarea data-note="' + esc(k) + '" rows="1" maxlength="' + NOTE_MAX +
@@ -323,7 +346,7 @@
     if (!t) return;
     clearTimeout(noteTimers[t.dataset.note]);
     noteTimers[t.dataset.note] = setTimeout(() => {
-      setNote(t.dataset.note, t.value);
+      if (!setNote(t.dataset.note, t.value)) { noRoom(); return; } // the words stay in the box
       const nm = t.closest(".row") && t.closest(".row").querySelector(".nm");
       if (!nm) return;
       const m = nm.querySelector(".note-mark");
@@ -590,6 +613,8 @@
     // date tag under Places
     const stale = scope().filter(isStale), lines = page === "saved" ? stale.filter(hasFavs) : stale;
     $("stale").hidden = !lines.length || (page === "menu" && selected === ALL && !full);
+    // a search leaves a restaurant's own banner up: elsewhere each menu's heading in the results says it's out of date
+    $("stale").classList.toggle("hide-searching", selected === ALL);
     if (selected === ALL) {
       $("stale").innerHTML = lines.map((r) => '<button type="button" class="stale-line" data-gotorest="' + esc(r.id) + '"><b>' + esc(r.name) +
         ' guide may be out of date</b> <span class="go">&rsaquo;</span></button>').join("");
@@ -629,7 +654,7 @@
   const introNow = new Set(); // shown in full during this visit, so the card doesn't fold away while it's being read
   function introFull(key) { // MENUS, or a city (its introduction folds the same way)
     if (introNow.has(key)) return true;
-    const seen = new Set(JSON.parse(store.get(INTRO_KEY) || "[]"));
+    const seen = new Set(savedKeys(INTRO_KEY));
     // a phone from before release 33 marked each restaurant (and All) it had seen: any of those means the card was read
     // (checked against the menus, which are loaded whenever this is asked, not cities.json, which may not be yet)
     if (seen.has(key) || (key === MENUS && [...seen].some((k) => k === ALL || byId(k)))) return false;
@@ -698,7 +723,7 @@
 
   $("stale").addEventListener("click", (e) => { const go = e.target.closest("[data-gotorest]"); if (go) goTo(go.dataset.gotorest); });
 
-  const seen = () => new Set(JSON.parse(store.get(SEEN_KEY) || "[]"));
+  const seen = () => new Set(savedKeys(SEEN_KEY));
   const counts = (c) => [["nowAvoid", "now contain gluten"], ["nowCheck", "now to check in store"], ["nowOk", "no longer to avoid"], ["changed", "ordered differently"],
     ["added", "new"], ["removed", "gone"]].filter(([k]) => (c[k] || []).length).map(([k, l]) => c[k].length + " " + l);
   // what the note says: what changed since you last looked if anything did, else the guide's own list until dismissed
@@ -1479,7 +1504,8 @@
     return { open: s[0], close: Math.min(s[1], kitchen[1]), kitchen: !!l.kitchenCloses && kitchen[1] < s[1], door: s[1] };
   }
   // now: { day, min } from cityNow(c), worked out once for a whole render; ls: the place's branches, likewise
-  const stillOpen = (p, now, ls) => (ls || branches(p)).some((l) => { const b = branchToday(l, now.day, now.min); return b.close > now.min; });
+  // (a place not confirmed open never counts as open)
+  const stillOpen = (p, now, ls) => p.status === "confirmed" && (ls || branches(p)).some((l) => { const b = branchToday(l, now.day, now.min); return b.close > now.min; });
   function todayLine(p, now, ls) {
     const { day, min } = now;
     ls = ls || branches(p);
@@ -1488,13 +1514,15 @@
     const where = (list) => (ls.length > 1 && list.length < ls.length ? " at " + listOr([...new Set(list.map((b) => b.l.area))]) : "");
     const openNow = bs.filter((b) => b.open <= min && min < b.close);
     const until = Math.max(...openNow.map((b) => b.close));
-    if (openNow.length) return "Open now" + where(openNow) + ", " + (openNow.some((b) => b.kitchen) ? "kitchen until " : "until ") + (until >= 1440 ? "midnight" : hhmm(until));
+    const sure = p.status === "confirmed"; // if not, its hours are only what its website lists
+    if (openNow.length) return (sure ? "Open now" : "Listed as open now") + where(openNow) + ", " + (openNow.some((b) => b.kitchen) ? "kitchen until " : "until ") + (until >= 1440 ? "midnight" : hhmm(until));
     const later = bs.filter((b) => b.open > min);
-    if (later.length) return "Opens at " + hhmm(Math.min(...later.map((b) => b.open))) + where(later);
+    if (later.length) return (sure ? "Opens at " : "Listed to open at ") + hhmm(Math.min(...later.map((b) => b.open))) + where(later);
     if (bs.some((b) => b.open != null && b.kitchen && min < b.door)) return "Kitchen closed";
     if (bs.some((b) => b.open != null)) return "Closed now";
     return bs.some((b) => b.unknown) ? "" : "Closed today";
   }
+  const notOpenNow = (line) => /^(Closed|Kitchen closed|Listed)/.test(line); // not in green
   function weekText(hours) {
     const out = [];
     for (let i = 0; i < 7;) {
@@ -1515,7 +1543,7 @@
     const subs = [esc(p.type), esc([...new Set(p.locations.map((l) => l.area))].join(", "))];
     if (nearSort && here) subs.unshift(placeKm(p).toFixed(1) + " km" + (p.locations.length > 1 ? " (" + esc(ls[0].area) + ")" : ""));
     const today = todayLine(p, now, ls);
-    if (today) subs.push('<span class="today' + (/^(Closed|Kitchen closed)/.test(today) ? " shut" : "") + '">' + esc(today) + "</span>");
+    if (today) subs.push('<span class="today' + (notOpenNow(today) ? " shut" : "") + '">' + esc(today) + "</span>");
     if (p.caution) subs.push('<span class="chg">' + esc(p.flag) + "</span>");
     if (p.status !== "confirmed") subs.push('<span class="chg bad">Opening not confirmed</span>');
     const out = [];
@@ -1573,14 +1601,14 @@
     // a city with no place that meets the bar: its sentence where the places would be, and the list it was checked against
     const none = !c.places.length && !$("q").value.trim() ? '<p class="empty city-none">' + esc(c.none || "No places to show here.") + "</p>" +
       (safeUrl(c.list.url) ? '<p class="empty-links"><a href="' + esc(safeUrl(c.list.url)) + '" target="_blank" rel="noopener" class="link-btn" data-quote>' + esc(c.list.name) + "</a></p>" : "") : "";
-    const unknown = c.places.filter((p) => !p.locations.some((l) => l.hours)).length;
+    const unknown = c.places.filter((p) => p.status !== "confirmed" || !p.locations.some((l) => l.hours)).length;
     const empty = cityFilter === "fav" ? "No favourites here yet. Open a place and tap ☆ Save."
       : cityFilter === "open" ? "None of the places with known hours are open for the rest of today."
       : 'No places match "' + esc($("q").value.trim()) + '".';
     const mapHtml = mapOn ? '<div id="cityMap" class="city-map" role="region" aria-label="Map of the places"></div><p class="muted map-note">' +
       (offlineNow ? "The map needs signal for its background; the pins still show. " : "") + "Green: says all gluten free. Amber: something to ask about. Grey: the rest. Tap a pin, then Open.</p>" : "";
     $("cityList").innerHTML = mapHtml + (cityFilter === "fav" ? favShareBar() : "") + none + (html || (none ? "" : '<p class="empty">' + empty + "</p>" + (cityFilter === "all" ? emptyExtras($("q").value) : ""))) +
-      (cityFilter === "open" && unknown ? '<p class="muted">' + unknown + (unknown === 1 ? " place with unknown hours isn't shown.</p>" : " places with unknown hours aren't shown.</p>") : "");
+      (cityFilter === "open" && unknown ? '<p class="muted">' + unknown + (unknown === 1 ? " place isn't shown: its hours or opening aren't confirmed.</p>" : " places aren't shown: their hours or opening aren't confirmed.</p>") : "");
     sayCount("cityList");
     if (mapOn) drawMap(c, places); else dropMap();
   }
@@ -2132,7 +2160,7 @@
   // Trip packs (site/trips.js): a city kept for a trip stays on the phone as it was kept, and follows the live list while that has it
   const TRIPS_KEY = "gf-trips";
   const trips = bare(self.gfTrips.clean(savedList(TRIPS_KEY)));
-  const saveTrips = () => store.set(TRIPS_KEY, JSON.stringify(trips)) || (toast("Couldn't save that: this phone has no room left for the app"), false);
+  const saveTrips = () => store.set(TRIPS_KEY, JSON.stringify(trips)) || noRoom();
   function followTrips(save) { // not saving at startup: a notice can't be shown before the app has finished loading
     const all = Object.assign(bare({}), cities);
     const left = self.gfTrips.fill(trips, all, phrases);
@@ -2280,6 +2308,7 @@
       (local ? local.card.slice(0, 2).map((x) => '<p class="staff-coeliac" lang="' + esc(r.language) + '">' + esc(x.text) + "</p>").join("") : "") +
       '<p class="staff-coeliac">I have coeliac disease, so I can\'t have any gluten, even a trace.</p>' +
       '<p class="staff-coeliac">Could you please use clean equipment?</p>' +
+      (isStale(r) ? '<p class="staff-coeliac">Please check this is still right: the allergen guide it comes from covered up to ' + esc(fmtDate(r.guide.validUntil)) + " and may be out of date.</p>" : "") +
       (warn ? '<blockquote class="w-quote staff-warn">' + esc(warn.text) + "<cite>" + esc(possessive(r.name)) + " allergen guide" +
         (warn.pages && warn.pages.length ? ", page " + esc(warn.pages[0]) : "") + "</cite></blockquote>" : "") +
       '<p class="muted">Turn the screen towards staff. From ' + esc(possessive(r.name)) + " allergen guide" + (pages.length ? ", " + esc(pageText(pages).toLowerCase()) : "") + ".</p>";
@@ -2311,6 +2340,7 @@
   const ORDER_KEY = "gf-order"; // { <restaurant id>: [keys, as favKey] }
   const ORDER_OPTS_KEY = "gf-order-opts"; // { <key>: the milk chosen }, kept apart so a release before 52 still reads the order
   const orders = savedList(ORDER_KEY), orderOpts = savedList(ORDER_OPTS_KEY);
+  for (const id of Object.keys(orders)) if (!Array.isArray(orders[id])) delete orders[id]; // damaged
   const orderable = (r, k) => r.items.find((i) => canOrder(i) && favKey(r, i) === k) || null;
   const orderLines = (r) => checkItems(r, [...new Set(r && Array.isArray(orders[r.id]) ? orders[r.id] : [])].filter((k) => typeof k === "string")
     .map((k) => ({ key: k, name: k.split("|").slice(2).join("|"), opt: typeof orderOpts[k] === "string" ? orderOpts[k] : "" })));
@@ -2444,7 +2474,7 @@
     try { return JSON.parse(store.get(USUALS_KEY) || "[]").filter((u) => u && text(u.name, u.rid, u.place) && Array.isArray(u.items) && u.items.length && u.items.every((x) => x && text(x.key, x.name, x.opt))); }
     catch (e) { return []; }
   })();
-  const saveUsuals = () => store.set(USUALS_KEY, JSON.stringify(usuals)) || (toast("Couldn't save that: this phone has no room left for the app"), false);
+  const saveUsuals = () => store.set(USUALS_KEY, JSON.stringify(usuals)) || noRoom();
   const usualLines = (u) => checkItems(byId(u.rid), u.items);
   const usualPlace = (u) => (byId(u.rid) || { name: u.place }).name;
   function renderUsuals() { // on Home and at the top of Saved
@@ -2465,8 +2495,9 @@
     if (mine.some((l) => l.why)) { toast("First sort out what's marked: " + problems(mine.filter((l) => l.why))); return; }
     const u = { name, rid: r.id, place: r.name, items: mine.map((l) => keepItem(r, l.i, l.opt)) };
     const n = usuals.findIndex((x) => x.rid === r.id && norm(x.name) === norm(name));
+    const was = usuals.slice();
     if (n < 0) usuals.push(u); else usuals[n] = u; // the same name here again is the same usual, changed
-    if (!saveUsuals()) return;
+    if (!saveUsuals()) { usuals.splice(0, usuals.length, ...was); return; }
     $("usualName").value = "";
     toast((n < 0 ? "Saved " : "Updated ") + name + ". It's on Home, ready to show staff.");
     renderFavAlerts();
@@ -2487,8 +2518,8 @@
   $("usualCard").addEventListener("click", () => showUsual(usualNow));
   $("usualDelete").addEventListener("click", (e) => {
     if (e.target.textContent === "Delete") { e.target.textContent = "Delete it?"; return; } // it sits beside Show staff, so it takes a second tap
-    const { name } = usuals.splice(usuals.indexOf(usualNow), 1)[0];
-    saveUsuals();
+    const n = usuals.indexOf(usualNow), { name } = usuals.splice(n, 1)[0];
+    if (!saveUsuals()) { usuals.splice(n, 0, usualNow); return; }
     $("usual").close();
     render();
     focusTitle();
@@ -2778,7 +2809,7 @@
   // A whole city goes the same way, as a request with kind "city" (area is then its country): the routine finds the
   // places there that say everything is gluten free and opens a pull request adding the city to cities.json.
   const REQ_KEY = "gf-requests"; // asked for from this phone: [{ kind?: "city", name, area, url, at, how: "filed" | "shared" }]
-  const requests = (() => { try { const a = JSON.parse(store.get(REQ_KEY) || "[]"); return Array.isArray(a) ? a.slice(-30) : []; } catch (e) { return []; } })();
+  const requests = (() => { try { const a = JSON.parse(store.get(REQ_KEY) || "[]"); return Array.isArray(a) ? a.filter((q) => q && typeof q.name === "string").slice(-30) : []; } catch (e) { return []; } })();
   const saveRequests = () => store.set(REQ_KEY, JSON.stringify(requests.slice(-30)));
   const sameName = (a, b) => norm(a).replace(/[^a-z0-9]/g, "") === norm(b).replace(/[^a-z0-9]/g, "");
   const inApp = (name) => (data ? data.restaurants.find((r) => sameName(r.name, name) || (Array.isArray(r.osm) && r.osm.some((o) => sameName(o, name)))) : null);
@@ -3039,13 +3070,13 @@
   $("favImportAdd").addEventListener("click", () => {
     if (!importing) return;
     const n = importing.add.size;
-    importing.add.forEach((_, k) => favs.add(k));
-    saveFavs();
-    const nNotes = Object.keys(importing.notes || {}).length;
-    Object.entries(importing.notes || {}).forEach(([k, t]) => setNote(k, t));
+    if (!changeFavs(() => importing.add.forEach((_, k) => favs.add(k)))) return; // the sheet stays, to try again
+    const sent = Object.entries(importing.notes || {}), nNotes = sent.filter(([k, t]) => setNote(k, t)).length, lost = sent.length - nNotes;
+    if (!n && !nNotes) { noRoom(); return; }
     importing = null;
     goTo("saved");
-    toast((n === 1 ? "Added 1 favourite" : n ? "Added " + n + " favourites" : "Added") + (nNotes ? " and " + nNotes + (nNotes === 1 ? " note" : " notes") : ""));
+    toast("Added " + [n && plural(n, "favourite"), nNotes && plural(nNotes, "note")].filter(Boolean).join(" and ") +
+      (lost ? ". Couldn't save " + plural(lost, "note") + ": this phone has no room left for the app" : ""));
   });
   $("favImport").addEventListener("close", () => { importing = null; });
   function shareFavs() {
@@ -3079,7 +3110,7 @@
   // report and every upload. It never changes a tag. A backup file, made and kept by its owner, is the only way out.
   const DIARY_KEY = "gf-diary", DIARY_BACKUP_KEY = "gf-diary-backup";
   let diary = self.gfDiary.load(store.get(DIARY_KEY));
-  const saveDiary = () => store.set(DIARY_KEY, JSON.stringify(diary)) || (toast("Couldn't save that: this phone has no room left for the app"), false);
+  const saveDiary = () => store.set(DIARY_KEY, JSON.stringify(diary)) || noRoom();
   const labelOf = (list, k) => (list.find(([x]) => x === k) || [])[1];
   function renderDiary() {
     const last = store.get(DIARY_BACKUP_KEY), rest = self.gfDiary.sorted(diary);
@@ -3125,8 +3156,9 @@
     if (e.date > today()) { toast("That date hasn't come yet"); return; }
     const n = diary.findIndex((x) => x.id === e.id);
     if (n < 0 && diary.length >= self.gfDiary.MAX) { toast("The diary is full. Delete an old visit first."); return; }
+    const before = diary.slice();
     if (n < 0) diary.push(e); else diary[n] = e;
-    if (!saveDiary()) return;
+    if (!saveDiary()) { diary = before; return; }
     $("diary").close();
     renderSaved();
     (document.querySelector('[data-diary="' + e.id + '"]') || $("diaryAdd")).focus({ preventScroll: true }); // the list was redrawn under the focus
@@ -3417,7 +3449,7 @@
     gotorestReq: (rid) => goTo(rid),
     gotocityReq: (cid) => goTo(cid),
     showall: () => { showEverything(); $("filterBtn").focus({ preventScroll: true }); }, // the line it was on has gone
-    unfav: (k) => { favs.delete(k); saveFavs(); render(); focusTitle(); },
+    unfav: (k) => { if (changeFavs(() => favs.delete(k))) { render(); focusTitle(); } },
     sharepage: () => sharePage(),
     trip: (id, b) => toggleTrip(id, b),
     diary: (id) => openDiary(diary.find((e) => e.id === id)),
@@ -3445,9 +3477,8 @@
     if (!b) return;
     e.preventDefault();
     const k = b.dataset.fav;
-    if (favs.has(k)) favs.delete(k); else favs.add(k);
-    saveFavs();
-    const on = favs.has(k);
+    const on = !favs.has(k);
+    if (!changeFavs(() => (on ? favs.add(k) : favs.delete(k)))) return;
     document.querySelectorAll("#list .fav-btn, #cityList .fav-btn").forEach((btn) => {
       if (btn.dataset.fav !== k) return;
       btn.setAttribute("aria-pressed", on);
@@ -3657,7 +3688,10 @@
   if (wantNews) history.replaceState(null, "", location.pathname + location.hash); // a reload shouldn't open it again
   const saved = store.get(DATA_KEY);
   if (saved) {
-    try { raw = JSON.parse(saved); data = shown(raw); } catch (e) { raw = data = null; }
+    try {
+      raw = JSON.parse(saved); data = shown(raw);
+      if (!raw.restaurants.every((r) => Array.isArray(r.items) && Array.isArray(r.avoid))) throw new Error("damaged");
+    } catch (e) { raw = data = null; }
   }
   if (data) { setLooked(data.restaurants, true); noteNewRestaurants(data.restaurants); } // the menus saved on this phone are the ones you last saw
   // back where you were after a reload (its entry keeps the page as it was); otherwise the page the address names, or Home
@@ -3696,7 +3730,7 @@
       const p = c.places.find((x) => x.name === d.dataset.place);
       const el = d.querySelector(".today");
       const t = p && todayLine(p, now);
-      if (el && t) { el.textContent = t; el.classList.toggle("shut", /^(Closed|Kitchen closed)/.test(t)); }
+      if (el && t) { el.textContent = t; el.classList.toggle("shut", notOpenNow(t)); }
     });
   }
   setInterval(refreshTodayLines, 60000); // and every minute while the app is open

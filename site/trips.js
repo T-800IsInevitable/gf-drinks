@@ -41,7 +41,7 @@
     return trips;
   }
 
-  const api = { clean, pack, fill, refresh };
+  const api = { clean, pack, fill, refresh, isCity };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.gfTrips = api;
 })(typeof self !== "undefined" ? self : this);
