@@ -369,15 +369,17 @@ def branch_today(l, day, minute):
 
 def expected_today(pl, day, minute, geo=None):
     """How a place's row should start at that moment (site/app.js todayLine): "Open now", "Opens at", "Kitchen closed",
-    "Closed now", "Closed today", or nothing when its hours aren't known. With geo, only its nearest branch counts."""
+    "Closed now", "Closed today", or nothing when its hours aren't known. With geo, only its nearest branch counts.
+    A place not confirmed open is never said to be open, only listed as it."""
+    sure = pl["status"] == "confirmed"
     ls = [min(pl["locations"], key=lambda l: km_to(l, here(geo)))] if geo else pl["locations"]
     bs = [branch_today(l, day, minute) for l in ls]
     if all(b.get("unknown") for b in bs):
         return ""
     if any("open" in b and b["open"] <= minute < b["close"] for b in bs):
-        return "Open now"
+        return "Open now" if sure else "Listed as open now"
     if any("open" in b and b["open"] > minute for b in bs):
-        return "Opens at"
+        return "Opens at" if sure else "Listed to open at"
     if any("open" in b and b["kitchen"] and minute < b["door"] for b in bs):
         return "Kitchen closed"
     if any("open" in b for b in bs):
@@ -1060,14 +1062,15 @@ def check_berlin_on_a_sunday_evening(env):
     for pl in cities[cid]["places"]:
         row = page.locator("#cityList .row", has=page.locator(".nm", has_text=pl["name"])).first.inner_text()
         hrs = [h for h in sunday(pl) if h]
-        if hrs and max(closes(h) for h in hrs) > 19 * 60 and "Open now" not in row:
-            problems.append(f"{cid} Sunday 19:00: {pl['name']} ({hrs}) doesn't say Open now")
+        says = "Open now" if pl["status"] == "confirmed" else "Listed as open now"
+        if hrs and max(closes(h) for h in hrs) > 19 * 60 and says not in row:
+            problems.append(f"{cid} Sunday 19:00: {pl['name']} ({hrs}) doesn't say {says}")
         if hrs and max(closes(h) for h in hrs) <= 19 * 60 and "Closed now" not in row:
             problems.append(f"{cid} Sunday 19:00: {pl['name']} ({hrs}) doesn't say Closed now")
     # Open near me: what's still open today, nearest first, in one chip
     chip(page, "open now").click()
     page.wait_for_selector(CHIPS["open now"] + CHIP_ON)
-    want = sorted(pl["name"] for pl in cities[cid]["places"] if any(closes(h) > 19 * 60 for h in sunday(pl)))
+    want = sorted(pl["name"] for pl in cities[cid]["places"] if pl["status"] == "confirmed" and any(closes(h) > 19 * 60 for h in sunday(pl)))
     if sorted(shown()) != want:
         problems.append(f"{cid} still open today (Sunday 19:00): shows {sorted(shown())}, expected {want}")
     nearest = [pl for pl in nearest_places(cities[cid], alex) if pl["name"] in want]
@@ -2451,6 +2454,116 @@ def here_of(page):
     return page.evaluate("() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }")
 
 
+def check_damaged_and_full_storage(env):
+    """What's kept on the phone can be damaged, or the phone can be full. A damaged value never stops the app: every page
+    still opens (each pass damages every saved key at once). And with no room, nothing says it was saved when it wasn't."""
+    base, browser, ids, cities = env.base, env.browser, env.ids, env.cities
+    problems = []
+    rid, cid = ids[0], next(c for c in cities if cities[c]["places"])
+    keys = sorted(set(re.findall(r'"(gf-[a-z0-9-]+)"', (SITE / "app.js").read_text(encoding="utf-8"))) - {"gf-drinks", "gf-github-key"})
+    bads = ["{", "null", "[]", "{}", '"x"', "5", '[null, 1, {"x": 1}]', json.dumps({rid: 5, cid: 5}), json.dumps({rid: {"x": 1}, cid: {"x": 1}}), json.dumps({"restaurants": [{"id": rid}]}), json.dumps({cid: {"places": []}}),
+            json.dumps({rid: {"source": "x", "items": [1], "avoid": 5}})]
+    for bad in bads:
+        ctx = browser.new_context(color_scheme="light", service_workers="block", **IPHONE)
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        for where, ready in (("", "#canHome a"), (f"#{rid}", "#list .row"), ("#saved", "#diaryList > *"), (f"#{cid}", "#cityList .row"), ("#places", "#pickList .pick-opt"), ("#settings", "#errorCount")):
+            page.goto(base + "whatsnew.json")  # every key damaged again before each page: an opened page may have mended some
+            page.evaluate("([ks, v]) => ks.forEach((k) => localStorage.setItem(k, v))", [keys, bad])
+            page.goto(base + where)
+            try:
+                page.wait_for_selector(ready, timeout=5000, state="attached")
+            except Exception:
+                errors.append("never drew")
+            if errors:
+                problems.append(f"damaged storage: with {bad!r} saved, {where or 'Home'} fails: {errors[:2]}")
+                errors.clear()
+        ctx.close()
+
+    # no room: a favourite and a note say so, and neither is shown as kept
+    ctx, page, errors = visit(browser, base + f"#{rid}", init="localStorage.setItem('gf-intro-seen', JSON.stringify(['menus']));", wait="#list .row")
+    page.evaluate("() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; }")
+    row = page.locator("#list details.row", has=page.locator(".fav-btn")).first
+    row.locator("summary").click()
+    row.locator(".fav-btn").click()
+    page.wait_for_timeout(350)
+    said, btn = norm_ws(page.locator("#toast").inner_text()), row.locator(".fav-btn")
+    if "Couldn't save" not in said or btn.get_attribute("aria-pressed") != "false" or row.locator(".star").count():
+        problems.append(f"full storage: a favourite that wasn't saved reads {btn.inner_text()!r}, with the notice {said!r}")
+    page.evaluate("document.getElementById('toast').textContent = ''")
+    row.locator("textarea[data-note]").fill("Ask for a clean jug")
+    page.wait_for_timeout(800)
+    said = norm_ws(page.locator("#toast").inner_text())
+    if "Couldn't save" not in said or row.locator(".note-mark").count() or row.locator("textarea[data-note]").input_value() != "Ask for a clean jug":
+        problems.append(f"full storage: a note that wasn't saved is marked as kept, or its words went; the notice: {said!r}")
+    problems += [f"full storage: {e}" for e in errors]
+    ctx.close()
+    # favourites from a link, with no room: the sheet stays and nothing says they were added
+    item = next(i for i in menu_of(rid)["items"] if not i.get("role"))
+    code = base64.urlsafe_b64encode(json.dumps({"v": 2, "f": [f"{rid}|{item['section']}|{item['name']}"], "n": {}}).encode()).decode().rstrip("=")
+    ctx, page, errors = visit(browser, base + "#favs=" + code, wait="#favImportAdd")
+    page.evaluate("() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; }")
+    page.locator("#favImportAdd").click()
+    page.wait_for_timeout(350)
+    said = norm_ws(page.locator("#toast").inner_text())
+    if "Couldn't save" not in said or "Added" in said:
+        problems.append(f"full storage: favourites from a link that weren't saved say {said!r}")
+    ctx.close()
+
+    # a visit and a usual order, each saved twice over with no room: neither is listed, and nothing says it was kept
+    ctx, page, errors = visit(browser, base + "#saved", wait="#diaryAdd")
+    page.evaluate("() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; }")
+    page.locator("#diaryAdd").click()
+    page.fill("#diaryPlace", "A cafe")
+    for _ in range(2):
+        page.locator("#diarySave").click()
+        page.wait_for_timeout(350)
+    said = norm_ws(page.locator("#toast").inner_text())
+    page.locator("#diaryCancel").click()
+    tab(page, "home").click()
+    tab(page, "saved").click()
+    page.wait_for_selector("#diaryList > *")
+    if "Couldn't save" not in said or page.locator("#diaryList [data-diary]").count():
+        problems.append(f"full storage: a visit that wasn't saved is listed, or the notice says {said!r}")
+    ctx.close()
+    ctx, page, errors = visit(browser, base + f"#{rid}", init="localStorage.setItem('gf-intro-seen', JSON.stringify(['menus']));", wait="#list .row")
+    row = page.locator("#list details.row", has=page.locator(".order-btn")).first
+    row.locator("summary").click()
+    row.locator(".order-btn").click()
+    page.evaluate("() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; }")
+    page.evaluate("document.querySelector('[data-order-open]').click()")
+    page.locator("#usualName").fill("Monday")
+    for _ in range(2):
+        page.locator("[data-usual-save]").click()
+        page.wait_for_timeout(350)
+    said = norm_ws(page.locator("#toast").inner_text())
+    page.goto(base + "#home")
+    page.wait_for_timeout(300)
+    if "Couldn't save" not in said or page.locator("#usuals .usual").count():
+        problems.append(f"full storage: a usual order that wasn't saved is listed, or the notice says {said!r}")
+    ctx.close()
+
+    # a place not confirmed open is never the Open near me chip, even when it's the nearest with hours
+    place = next(((c, p) for c in cities for p in cities[c]["places"] if len(cities[c]["places"]) >= 4 and p["status"] != "confirmed" and any(l.get("hours") for l in p["locations"])), None)
+    if place:
+        c, p = place
+        at = next(l for l in p["locations"] if l.get("hours"))
+        ctx = browser.new_context(color_scheme="light", geolocation={"latitude": at["lat"], "longitude": at["lon"]}, permissions=["geolocation"], **IPHONE)
+        ctx.add_init_script("localStorage.setItem('gf-near-auto', 'on'); localStorage.setItem('gf-near-granted', '1');")
+        page = ctx.new_page()
+        page.clock.set_fixed_time("2026-11-03T12:00:00+01:00")  # a Tuesday at midday
+        page.goto(base + f"#{c}")
+        page.wait_for_selector("#cityList .row")
+        page.wait_for_selector("#chips [data-nearopen]:has-text('Open near:')", timeout=10000)
+        words = page.locator("#chips [data-nearopen]").inner_text()
+        if p["name"] in words:
+            problems.append(f"{c}: the chip says {words!r}, a place not confirmed open")
+        ctx.close()
+    print(f"damaged and full storage: {len(keys)} saved keys damaged {len(bads)} ways, every page opens; with no room, a favourite, a note and a link say so")
+    return problems
+
+
 def check_logos(env):
     base, index, browser = env.base, env.index, env.browser
     problems = []
@@ -3372,7 +3485,7 @@ def check_s3(env):
     pressed = lambda name: chip(page, name).get_attribute("aria-pressed")
     chip(page, "open now").click()
     page.wait_for_selector(CHIPS["open now"] + CHIP_ON)
-    open_nearest = [pl["name"] for pl in nearest if any(closes(h) > 19 * 60 for h in sunday(pl))]
+    open_nearest = [pl["name"] for pl in nearest if pl["status"] == "confirmed" and any(closes(h) > 19 * 60 for h in sunday(pl))]
     states = {"all": pressed("all")}
     if listed() != open_nearest or states != {"all": "false"}:
         problems.append(f"Open near me: shows {listed()}, expected {open_nearest}; chips pressed: {states}")
@@ -4033,23 +4146,35 @@ def check_x3(env):
 def check_x9(env):
     base, browser = env.base, env.browser
     problems = []
-    # X9: the out-of-date banner hides while searching, like the other tips and notices
+    # X9: the out-of-date banner stays on a restaurant's own page while searching, and its staff cards say it too
     ctx = browser.new_context(color_scheme="light", **IPHONE)
     page = ctx.new_page()
     stale_id = next((r["id"] for r in env.index["restaurants"] if (r.get("guide") or {}).get("validUntil", "9") < time.strftime("%Y-%m-%d")), None)
     if not stale_id:
-        print("Knoops banner: no guide is out of date today, so hiding the banner can't be checked")
+        print("out-of-date guide: none today, so its banner and staff card can't be checked")
         return problems
     page.goto(base + f"#{stale_id}")
     page.wait_for_selector("#list .row")
     if not page.locator("#stale").is_visible():
-        problems.append(f"{stale_id}: the out-of-date banner isn't showing, so hiding it can't be checked")
+        problems.append(f"{stale_id}: the out-of-date banner isn't showing")
     search_for(page, menu_of(stale_id)["items"][0]["name"].split()[0].lower())
     page.wait_for_timeout(200)
-    if page.locator("#stale").is_visible():
-        problems.append(f"{stale_id}: the out-of-date banner still shows while searching")
+    if not page.locator("#stale").is_visible():
+        problems.append(f"{stale_id}: the out-of-date banner goes while searching")
     search_for(page, "")
-    print("Knoops banner: hides while searching")
+    ends = menu_of(stale_id)["guide"]["validUntil"]
+    fresh_id = next(r["id"] for r in env.index["restaurants"] if (r.get("guide") or {}).get("validUntil", "9") >= time.strftime("%Y-%m-%d"))
+    for rid, old in ((stale_id, True), (fresh_id, False)):
+        page.goto(base + f"#{rid}")
+        page.wait_for_selector("#list .row .staff-btn", state="attached")
+        page.locator("#list details.row", has=page.locator(".staff-btn")).first.locator("summary").click()
+        page.locator("#list details.row[open] .staff-btn").first.click()
+        page.wait_for_selector("#staff[open]")
+        said = norm_ws(page.locator("#staffBody").inner_text())
+        if ("may be out of date" in said) != old or (old and ends[:4] not in said):
+            problems.append(f"{rid}: its staff card {'does not say' if old else 'says'} the guide may be out of date: {said[-200:]!r}")
+        close_sheet(page, "staff")
+    print(f"out-of-date guide ({stale_id}): its banner stays while searching, and its staff card says so")
     ctx.close()
     return problems
 
@@ -5489,6 +5614,11 @@ def check_c3_coming_back(env):
     age = norm_ws(page.locator("#age").inner_text()) if page.locator("#age:not([hidden])").count() else ""
     if not re.search(r"Menus last checked on \d{1,2} \w{3} \d{4}\. Check in store before ordering\.", age):
         problems.append(f"coming back: no line saying how old the menus are after a failed check ten days on ({age!r})")
+    search_for(page, "a")
+    if not page.locator("#age").is_visible():
+        problems.append("coming back: the line saying how old the menus are goes while searching")
+    search_for(page, "")
+    page.locator("#list details.row:not([open]) > summary").first.click()  # the search shut the open item
     btn = page.locator("#age [data-checknow]")
     if not btn.count() or btn.bounding_box()["height"] < 43.5:
         problems.append("coming back: the how-old line has no Check now button of tap size")
@@ -5889,6 +6019,7 @@ CHECKS = [
     ("every_page", check_every_page),
     ("what_can_i_have", check_what_can_i_have),
     ("diary_and_trip_pack", check_diary_and_trip_pack),
+    ("damaged_and_full_storage", check_damaged_and_full_storage),
     ("e_review", check_e_review),
     ("the_berlin_page_in_light", check_the_berlin_page_in_light),
     ("uk_cities", check_uk_cities),
