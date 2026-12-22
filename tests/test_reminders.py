@@ -128,6 +128,9 @@ class Reminders(unittest.TestCase):
         self.assertIn("from <https://www.pret.co.uk/ab)[x](https://evil.example)> and upload", body)
         self.assertEqual(body.count("`") % 2, 0)
         self.assertIn("from their website and upload", reminders.issue_body({**r, "officialUrl": ""}, "2026-11-10", 15))
+        nandos = reminders.issue_body({**r, "id": "nandos-uk"}, "2026-12-26", 4)
+        self.assertIn("tools/fetch_nandos.py", nandos)
+        self.assertNotIn("Download the newest", nandos)
         city = {"id": "york", "name": "York places", "kind": "recheck",
                 "city": {"checked": "2026-10-01", "list": {"url": "https://list.example/york](https://evil.example)"}}}
         self.assertIn("goes through <https://list.example/york](https://evil.example)> and each place's own website",

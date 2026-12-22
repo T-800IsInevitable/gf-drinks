@@ -5,7 +5,7 @@
 // Nothing waits for them: the app shows the menus saved on the phone meanwhile. They're checked, not downloaded afresh,
 // so a file that hasn't changed comes back as "not modified". The guides (PDFs) and map tiles are never saved here:
 // a guide is fetched when it's opened, and the tile provider's rules forbid keeping tiles.
-const CACHE = "gf-menus-v57";
+const CACHE = "gf-menus-v58";
 const SHELL = ["./", "index.html", "styles.css", "theme.js", "compare.js", "order.js", "can.js", "diary.js", "trips.js", "app.js", "manifest.webmanifest",
   "fonts/poppins-500.woff2", "fonts/poppins-600.woff2", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css",
   "data/restaurants.json", "phrases.json", "cities.json", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/favicon.png"];
@@ -37,7 +37,7 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("gf-menus-") && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

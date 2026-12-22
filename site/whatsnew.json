@@ -1,5 +1,16 @@
 [
   {
+    "version": 58,
+    "date": "2026-12-22",
+    "title": "Search that finds more, and corrections you can see",
+    "items": [
+      "Searching \"pizza\" now finds pizzas at every restaurant, not only PizzaExpress, and \"almond croissant\" is no longer taken for a question about almond milk. If nothing matches, the app offers the closest spelling and says the Avoid list was checked too.",
+      "If the app's reading of a guide is corrected and something moves to the Avoid list, you're told, even though the guide itself hasn't changed.",
+      "A favourite whose part of the menu was renamed keeps its note. If two dishes shared its name, the app asks you to check instead of choosing one.",
+      "Long menus have a Jump to list at the top, and menus open on dishes instead of sauces and extras."
+    ]
+  },
+  {
     "version": 57,
     "date": "2026-12-22",
     "title": "Six items moved to Avoid, at PizzaExpress and Pho",

@@ -41,7 +41,7 @@ class Diary(unittest.TestCase):
             self.assertEqual(call("load", raw), [], raw)
 
     def test_entries_are_checked_field_by_field(self):
-        bad = [dict(GOOD, id=""), dict(GOOD, id="x y"), dict(GOOD, date="2026-02-30"), dict(GOOD, date="1 Dec"), dict(GOOD, place="  "), dict(GOOD, place=None)]
+        bad = [dict(GOOD, id=""), dict(GOOD, id="x y"), dict(GOOD, date="2026-02-30"), dict(GOOD, date="2026-13-01"), dict(GOOD, date="1 Dec"), dict(GOOD, place="  "), dict(GOOD, place=None)]
         for e in bad:
             self.assertEqual(call("load", json.dumps([e])), [], e)
         # a word that isn't one of the choices is dropped, the visit is kept

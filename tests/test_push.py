@@ -153,6 +153,15 @@ class Plan(unittest.TestCase):
         self.write(self.data, [restaurant("pret-uk", "Pret A Manger", "pret-nov.pdf", changes=changes)])
         self.assertEqual(push.plan(self.prev, self.data)["nowAvoid"], ["pret-uk|Hot Drinks|Oat Latte", "pret-uk|Food|Granola pot"])
 
+    def test_the_same_guide_read_again_still_warns_about_what_is_now_to_avoid(self):
+        latte = {"section": "Drinks", "name": "Latte", "order": "asis"}
+        pret = lambda **kw: {**restaurant("pret-uk", "Pret A Manger", "pret-sep.pdf", changes={"added": [latte], "nowAvoid": []}), **kw}
+        self.write(self.prev, [pret(items=[latte], avoid=[])])
+        self.write(self.data, [pret(items=[], avoid=[{"section": "Drinks", "name": "Latte", "gluten": ["OAT"]}])])
+        m = push.plan(self.prev, self.data)
+        self.assertEqual((m["title"], m["body"]), ("A correction in Treat Temple", "Pret A Manger: corrected: 1 now contains gluten."))
+        self.assertEqual((m["nowAvoid"], m["url"], m["badge"]), (["pret-uk|Drinks|Latte"], "#pret-uk", 1))
+
     def test_several_new_guides_and_a_new_restaurant(self):
         self.write(self.prev, [restaurant(f"r{n}", f"Chain {n}", f"g{n}.pdf") for n in range(4)])
         new = [restaurant(f"r{n}", f"Chain {n}", f"g{n}-new.pdf", changes={"added": [{"section": "s", "name": "x"}]}, title="Allergen guide") for n in range(4)]
