@@ -2109,6 +2109,10 @@ def check_what_can_i_have(env):
         problems.append(f"what can I have: Home offers {homes}")
     if any(h < 44 for _, h in homes):
         problems.append(f"what can I have: a button on Home is under 44px tall: {homes}")
+    # each has a drawing of its own in an arch, and they keep to two rows on a phone
+    drawn = page.evaluate("() => [...document.querySelectorAll('#canHome a')].map((a) => [a.querySelector('.arch path') && a.querySelector('.arch path').getAttribute('d'), Math.round(a.getBoundingClientRect().top)])")
+    if len({d for d, _ in drawn if d}) != len(homes) or len({y for _, y in drawn}) != 2:
+        problems.append(f"what can I have: Home should show {len(homes)} different drawings in two rows: {drawn}")
     # one tap from Home, and the whole page agrees with the built menus
     page.locator('#canHome a[href="#can/hot"]').click()
     page.wait_for_selector(".can-chain")
@@ -2124,6 +2128,8 @@ def check_what_can_i_have(env):
     note = norm_ws(page.locator("#canNote").inner_text())
     if "Avoid list" not in note or "gluten free" in note.lower() or "certified" in note.lower():
         problems.append(f"what can I have: the note should say the Avoid list is left out, and make no claim of its own: {note!r}")
+    if page.locator("#canChips .arch").count():
+        problems.append("what can I have: once a craving is chosen, the arches should give way to chips")
     # a chip changes the craving in place: one Back still leaves the page
     depth = page.evaluate("history.length")
     page.locator('#canChips [data-can="sweet"]').click()

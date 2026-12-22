@@ -1,5 +1,15 @@
 [
   {
+    "version": 60,
+    "date": "2026-12-22",
+    "title": "Treats in arches",
+    "items": [
+      "What can I have? now shows each choice as a drawing in a temple arch, on Home and on its own page.",
+      "Compare chains shows each chain's logo, and Places puts the food and drink counts one above the other, so names and dates have more room.",
+      "Section headings are easier to read, and the visit diary's buttons line up."
+    ]
+  },
+  {
     "version": 59,
     "date": "2026-12-22",
     "title": "Better questions, and hungry now",
