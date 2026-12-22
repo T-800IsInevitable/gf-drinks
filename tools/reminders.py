@@ -79,9 +79,9 @@ def issue_body(r, end, days):
     if config.get("reader") == "nandos_uk_json":  # no guide file to download: a page per dish
         how = ("Nando's has no guide to download. On the PC, run `python tools/fetch_nandos.py` (about four minutes), then open a "
                f"pull request with the new file in `{folder}guides/`.")
-    if config.get("reader") == "cote_uk_json":  # a web page per menu
-        how = ("Côte has no guide to download. On the PC, run `python tools/fetch_cote.py` (about five minutes), then open a "
-               f"pull request with the new file in `{folder}guides/`.")
+    if config.get("reader") in ("cote_uk_json", "bills_uk_json"):  # a web page per menu
+        how = (f"{r['name']} has no guide to download. On the PC, run `python tools/fetch_{config['reader'].split('_')[0]}.py` (a few minutes), "
+               f"then open a pull request with the new file in `{folder}guides/`.")
     if config.get("reader") == "manual_csv":
         how = (f"Check the restaurant's allergen information, then update `{folder}menu.csv` and the dates in `{folder}restaurant.json`. "
                f"If there's nothing newer, record the check in `latestGuide` in `{folder}restaurant.json` so the app can say so.")
