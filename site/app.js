@@ -2,7 +2,7 @@
   "use strict";
   // The release. tools/check.py holds it equal to the service worker's cache number (site/sw.js), and the pull request
   // check makes sure it goes up whenever the app's code changes, so phones notice the new code.
-  const APP_VERSION = 59;
+  const APP_VERSION = 60;
   document.documentElement.dataset.version = APP_VERSION;
   // Inside another site's page (there's no server, so no header can refuse that), the app shows nothing but a line
   // saying to open it directly: nothing here should be tapped through someone else's page.
@@ -1059,7 +1059,7 @@
           (mean ? '</p><p class="empty-links"><button type="button" class="link-btn" data-mean="' + esc(mean) + '">Did you mean ' + esc(mean) + "?</button>" : ""))
       : filter.kind === "fav" ? (page === "menu" && favs.size ? "No saved favourites here yet" : [...favs].some((k) => !k.startsWith("city:")) ? "None of your favourites is on a menu now." : "No dishes or drinks saved yet. Open an item and tap ☆ Save.")
       : pick.gluten && !pick.straight && !pick.change ? "" : "Nothing here with no gluten ingredients" + (courseNote() ? courseNote() + ": tap All for everything." : ".");
-    $("list").innerHTML = (mineOnly ? groupH("Your favourites") : "") + (filter.kind === "fav" && !searching() ? favShareBar() : "") + (html ? mine + html : empty ? '<p class="empty">' + empty + "</p>" : "");
+    $("list").innerHTML = (mineOnly ? groupH("Your favourites") : "") + (filter.kind === "fav" && !searching() ? favShareBar() : "") + (html ? mine + html : empty ? '<p class="empty">' + (page === "saved" && !searching() && !favs.size ? treat("saved") : "") + empty + "</p>" : "");
     addJump(!multi && !searching() && page === "menu");
     $("listExtras").innerHTML = html || !searching() ? "" : (page === "home" ? "" : elsewhere($("q").value)) + addMenuLink;
     $("listExtras").hidden = !$("listExtras").innerHTML;
@@ -1188,7 +1188,7 @@
   }
   // Rows that open a page are links, so they say where they go; the ones for a place in a city open its row there
   const optHtml = (attrs, icon, name, line, meta) => "<" + attrs + ">" + icon + '<span class="po-main"><b>' + esc(name) + "</b>" + (line ? "<span>" + esc(line) + "</span>" : "") + "</span>" + meta;
-  const poMeta = (t) => '<span class="po-meta">' + esc(t) + "</span>";
+  const poMeta = (t) => '<span class="po-meta">' + esc(t).split(" · ").join("<br>") + "</span>"; // food over drinks: side by side they squeezed the name
   // a restaurant this phone hasn't opened since it arrived is tagged New (an out-of-date guide outranks it)
   function chainRow(r, line) {
     const about = line || [r.id === store.get(LAST_KEY) ? "Last used" : "", r.type, guideLine(r)].filter(Boolean).join(" · ");
@@ -1236,7 +1236,7 @@
     const total = countText({ stats: { items: sum("items"), food: sum("food"), drinks: sum("drinks") } }); // split, as for one restaurant
     const as = areas(), rows = (some) => chooserOrder(some).map((r) => chainRow(r)).join(""), near = nearRowsHtml();
     list.innerHTML = (near ? groupH("Near you") + near + groupH("Chains") : "") +
-      (rs.length > 1 ? '<p class="pick-share"><a class="link-btn" href="#compare">Compare chains &rsaquo;</a></p>' : "") +
+      (rs.length > 1 ? '<p class="pick-share"><a class="pill" href="#compare">Compare chains</a></p>' : "") +
       optHtml('a class="pick-opt" href="#' + ALL + '"', logoHtml("All restaurants", "icons/icon-192.png"), "All restaurants", "Search and browse everything", poMeta(total)) + "</a>" +
       (as.length > 1 ? as.map((a) => groupH(a) + rows(rs.filter((r) => r.area === a))).join("") + rows(rs.filter((r) => !r.area)) : rows(rs)) +
       '<p class="pick-share">' + addMenuLink + "</p>";
@@ -1258,7 +1258,7 @@
     // first visit: say what the app is, and that the cities are elsewhere
     if (!welcomeNow && !store.get(SEL_KEY) && !store.get(WELCOME_KEY)) { welcomeNow = true; store.set(WELCOME_KEY, "1"); }
     renderHomeNear();
-    $("canHome").innerHTML = data ? CRAVINGS.map(([c, label]) => '<a class="can-btn" href="#can/' + c + '">' + esc(label) + "</a>").join("") : "";
+    $("canHome").innerHTML = data ? CRAVINGS.map(([c, label]) => '<a href="#can/' + c + '">' + treat(c) + "<span>" + esc(label) + "</span></a>").join("") : "";
     $("canPart").hidden = !data;
     $("recent").innerHTML = recents().map((id) => (data && byId(id) ? chainRow(byId(id)) : cities[id] ? cityRow(id) : "")).join("");
     $("recentPart").hidden = !$("recent").innerHTML;
@@ -1267,9 +1267,21 @@
   // folded to a row of its own with the first (nearest) open. A dish opens in its own menu, where the cross-contact warning
   // and Show staff are, so this page is only a way in: it lists dishes with no gluten ingredients (or that need a change,
   // tagged so), and says that the Avoid list isn't part of it.
+  // The treats, each drawn in an arch like a niche in a temple. None is a thing made with gluten: an egg, not toast
+  const TREATS = {
+    hot: "M11 21h21v11a7 7 0 0 1-7 7h-7a7 7 0 0 1-7-7zM32 24h2.5a4.5 4.5 0 0 1 0 9H32M17 15c-2-2.5 2-4 0-6.5M25 15c-2-2.5 2-4 0-6.5",
+    cold: "M14 15h20l-2.5 25h-15zM15 24h18M25 24l4-16h5M20 29l4 1.5-1.5 4-4-1.5z",
+    breakfast: "M12 25c-2.5-7 3-14 10-13 3 .5 4 2 7 2 6 0 10 5 9 11-.7 4-4 5-5 8-1.5 4-5 6-9 5-3-.8-4-3-6-5-2-2.5-5-4.5-6-8zM18.5 24.5a5.5 5.5 0 1 0 11 0 5.5 5.5 0 1 0-11 0",
+    sweet: "M11 26h26c0 6-5 9-10 9h-6c-5 0-10-3-10-9zM24 35v5M18 40h12M14 26a6 6 0 0 1 5-8 6.5 6.5 0 0 1 11 0 6 6 0 0 1 4 8M24 14.5a2 2 0 1 0 0-4 2 2 0 1 0 0 4",
+    meal: "M9 34h30M12 34a12 12 0 0 1 24 0M24 22v-2.5M22 17.5a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 39h24M17 31a7.5 7.5 0 0 1 4.5-5",
+    snack: "M13 23c3 3 19 3 22 0l-3 17H16zM16 23.5V12h4v13M20 16V9h4v16M24 13h4v12M28 11h4v12.5",
+    saved: "M24 10l4.2 8.7 9.5 1.3-6.9 6.6 1.6 9.5-8.4-4.5-8.4 4.5 1.6-9.5-6.9-6.6 9.5-1.3z",
+  };
+  const treat = (c) => TREATS[c] ? '<span class="arch" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="' + TREATS[c] + '"/></svg></span>' : "";
   let canFor = null; // the craving the list on screen is for
   function renderCan() {
-    redraw($("canChips"), CRAVINGS.concat([OTHER]).map(([c, label]) => '<button type="button" data-can="' + c + '" aria-pressed="' + (c === crave) + '">' + esc(label) + "</button>").join(""));
+    $("canChips").className = crave ? "chips wrap" : "can-grid"; // the treats until one is chosen, then a row of chips over its dishes
+    redraw($("canChips"), CRAVINGS.concat([OTHER]).map(([c, label]) => '<button type="button" data-can="' + c + '" aria-pressed="' + (c === crave) + '">' + (crave ? esc(label) : treat(c) + "<span>" + esc(label) + "</span>") + "</button>").join(""));
     // the last answer, whether from a tap or the look-around: each chain's nearest branch that's open, else one with no hours, else a closed one
     const near = osmChains().length && freshNear(), rank = (b) => openRank(b.hours);
     const at = new Map(near ? near.rows.map((x) => [x.rid, (x.all || [x]).slice().sort((a, b) => rank(a) - rank(b) || a.km - b.km)[0]]) : []);
@@ -1282,7 +1294,7 @@
       "<small>" + esc(shortSection(i.section)) + (i.order === "modify" && i.note ? " · " + esc(i.note) : "") + '</small><span class="tag ' + cls + '">' + esc(text) + "</span></span>" + chev + "</a>"; };
     const open = canFor === crave ? [...$("canList").querySelectorAll("details[open]")].map((d) => d.dataset.id) : null;
     canFor = crave;
-    $("canList").innerHTML = !crave ? '<p class="empty">Choose what you fancy above.</p>'
+    $("canList").innerHTML = !crave ? '<p class="empty">Choose what you fancy to see which chains have it.</p>'
       : gs.length ? gs.map((g, n) => '<details class="can-chain" data-id="' + esc(g.r.id) + '"' + ((open ? open.includes(g.r.id) : n === 0) ? " open" : "") + '><summary class="pick-opt">' + logoHtml(g.r.name, g.r.logo) + '<span class="po-main"><b>' + esc(g.r.name) +
           "</b><span>" + esc([...where(at.get(g.r.id)), plural(g.items.length, "dish", "dishes")].filter(Boolean).join(" · ")) + "</span></span>" +
           (isStale(g.r) ? '<span class="tag t-swap">Out of date</span>' : "") + chev + '</summary><div class="card">' + g.items.map((i) => dish(g.r, i)).join("") + "</div></details>").join("")
@@ -1324,7 +1336,7 @@
   const comparing = () => [...new Set((hashText().split("/")[1] || "").split(","))].filter((id) => byId(id)).slice(0, COMPARE_MAX);
   function renderCompare() {
     const on = comparing(), rs = data.restaurants.slice().sort((a, b) => a.name.localeCompare(b.name));
-    redraw($("compareChips"), rs.map((r) => '<button type="button" data-compare="' + esc(r.id) + '" aria-pressed="' + on.includes(r.id) + '">' + esc(r.name) + "</button>").join(""));
+    redraw($("compareChips"), rs.map((r) => '<button type="button" data-compare="' + esc(r.id) + '" aria-pressed="' + on.includes(r.id) + '">' + logoHtml(r.name, r.logo) + esc(r.name) + "</button>").join(""));
     const quote = (n) => '<blockquote class="w-quote">' + esc(n.text) + (n.pages && n.pages.length ? "<cite>Guide page " + esc(n.pages[0]) + "</cite>" : "") + "</blockquote>";
     const none = "Its guide doesn't say.";
     const card = (r) => {
