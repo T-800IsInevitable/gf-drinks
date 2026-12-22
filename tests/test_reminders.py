@@ -38,8 +38,14 @@ class FakeGitHub(BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        self.issues.append({**body, "user": {"login": "github-actions[bot]"}})  # as GitHub answers: the workflow opened it
+        self.issues.append({**body, "number": len(self.issues) + 1, "state": "open", "user": {"login": "github-actions[bot]"}})  # as GitHub answers: the workflow opened it
         self.answer(201, {"html_url": f"https://github.test/o/r/issues/{len(self.issues)}"})
+
+
+    def do_PATCH(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        next(i for i in self.issues if i["number"] == int(self.path.rsplit("/", 1)[1])).update(body)
+        self.answer(200, {})
 
 
 class Reminders(unittest.TestCase):
@@ -87,6 +93,29 @@ class Reminders(unittest.TestCase):
         before = len(titles)
         self.run_reminders()  # the next morning: nothing opened twice
         self.assertEqual(len(FakeGitHub.issues), before)
+
+    def test_a_guide_that_has_ended_is_still_named_and_says_so(self):
+        index = json.loads(self.index.read_text(encoding="utf-8"))
+        index["restaurants"][0]["guide"]["validUntil"] = "2026-10-20"  # six days ago
+        self.index.write_text(json.dumps(index), encoding="utf-8")
+        self.run_reminders()
+        issue = next(i for i in FakeGitHub.issues if i["title"] == "Guide check: Pret A Manger (guide ends 2026-10-20)")
+        self.assertIn("ended on 2026-10-20", issue["body"])
+
+    def test_a_reminder_closes_once_a_newer_guide_is_live(self):
+        self.run_reminders()
+        title = "Guide check: Pret A Manger (guide ends 2026-11-10)"
+        mine = next(i for i in FakeGitHub.issues if i["title"] == title)
+        FakeGitHub.issues.append({"title": title, "number": 99, "state": "open", "user": {"login": "someone"}})  # not the bot's: left alone
+        self.run_reminders()
+        self.assertEqual(mine["state"], "open")  # the same guide is still live
+        index = json.loads(self.index.read_text(encoding="utf-8"))
+        index["restaurants"][0]["guide"]["validUntil"] = "2027-01-10"
+        self.index.write_text(json.dumps(index), encoding="utf-8")
+        self.run_reminders()
+        self.assertEqual(mine["state"], "closed")
+        self.assertEqual([i["title"] for i in FakeGitHub.issues if i.get("state") == "closed"], [title])
+        self.assertEqual(FakeGitHub.issues[-1]["state"], "open")
 
     def test_cities_are_rechecked_monthly_one_a_day(self):
         cities = self.cities

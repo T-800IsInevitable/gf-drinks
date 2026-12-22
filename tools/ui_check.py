@@ -4467,6 +4467,48 @@ def with_branches(browser, at, listing, init="", **kw):
     return ctx, out
 
 
+def check_newer_menus_while_reading(env):
+    """Newer menus arriving under an open row leave it open, with a note half typed still there. And while a check is slow,
+    menus last checked over a week ago say how old they are, until the answer comes."""
+    base, browser, index = env.base, env.browser, env.index
+    problems = []
+    rid = env.ids[0]
+    ctx = browser.new_context(color_scheme="light", service_workers="block", **IPHONE)
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: problems.append(f"newer menus: page error: {e}"))
+    page.goto(base + f"#{rid}")
+    page.wait_for_selector("#list .row")
+    page.wait_for_timeout(500)
+    # the next check is held back until the row is open and a note is being typed, then finds a newer menu
+    newer = menu_of(rid)
+    newer["tips"], newer["hash"] = newer["tips"] + ["A new tip."], "newer"
+    idx = json.loads(json.dumps(index))
+    next(r for r in idx["restaurants"] if r["id"] == rid)["hash"] = "newer"
+    held = []
+    ctx.route("**/data/restaurants.json", lambda route: held.append(route))
+    ctx.route(f"**/data/r/{rid}.json", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(newer)))
+    page.evaluate("localStorage.setItem('gf-last-checked', new Date(Date.now() - 9 * 864e5).toISOString())")
+    page.reload()
+    page.wait_for_selector("#list .row")
+    if page.locator("#age").is_visible():
+        problems.append("newer menus: the age line shows before the check has had a chance to answer")
+    row = page.locator("#list .row").nth(1)
+    slug = row.get_attribute("data-slug")
+    row.locator("summary").click()
+    row.locator("textarea[data-note]").type("half a no")
+    page.wait_for_selector("#age:not([hidden])", timeout=8000)
+    held[0].fulfill(status=200, content_type="application/json", body=json.dumps(idx))
+    page.wait_for_selector('#toast.show:has-text("Menus updated")', timeout=8000)
+    if page.locator("#age").is_visible():
+        problems.append("newer menus: the age line stays after a good check")
+    got = page.evaluate("() => { const t = document.activeElement; return [t.closest('.row') && t.closest('.row').open && t.closest('.row').dataset.slug, t.value]; }")
+    if got != [slug, "half a no"]:
+        problems.append(f"newer menus: the open row and its half-typed note became {got}, expected {[slug, 'half a no']}")
+    ctx.close()
+    print("newer menus: an open row and a half-typed note survive; a slow check says how old the menus are")
+    return problems
+
+
 def check_compare_chains(env):
     """Compare chains: every chain gives the same five rows, each quote is in its guide's notices word for word, three at
     most, and Back returns to Places. And only a chain whose own guide says it's accredited is ever said to say so."""
@@ -6584,6 +6626,7 @@ CHECKS = [
     ("o6", check_o6),
     ("tap_through_one_restaurant", check_tap_through_one_restaurant),
     ("f7_map", check_f7_map),
+    ("newer_menus_while_reading", check_newer_menus_while_reading),
     ("compare_chains", check_compare_chains),
     ("hungry_now", check_hungry_now),
     ("f8_near_me", check_f8_near_me),

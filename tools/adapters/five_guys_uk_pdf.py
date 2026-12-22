@@ -187,7 +187,7 @@ def build(folder, config):
         rows, ing, version, guide_notices, warnings = parse(pdf, pdf_path)
     stars_note = {1: "Available at participating locations only.", 2: "Available in non-halal stores only.",
                   3: "Not available at the Heathrow Airport location."}
-    items, avoid = [], []
+    items, avoid, unlisted = [], [], []
     for r in rows:  # an item listed twice is sorted out after the loop (one_of_each), so no copy hides gluten
         # same name can appear in two sections (the Meat "Hot Dog" sausage vs the Hot Dogs "Hot Dog" in a bun)
         cands = ing.get(norm_name(r["name"]), [])
@@ -197,6 +197,8 @@ def build(folder, config):
         grid_alone = len(cands) > 1 and not match
         if grid_alone:
             warnings.append(f"{r['name']}: several ingredient entries and none in section {r['section']}; grid used alone")
+        if not cands:
+            unlisted.append(r["name"])
         listed = sorted(set(GLUTEN_WORDS.findall(ingredients or "")))
         sec_full = r["section"]
         paren = re.search(r"\((.*?)\)", sec_full)
@@ -238,6 +240,8 @@ def build(folder, config):
         else:
             item["order"] = "asis"
             items.append(item)
+    if unlisted:
+        warnings.append("no entry in the ingredients list, so the grid alone decides: " + ", ".join(sorted(set(unlisted))))
     items, avoid = one_of_each(items, avoid, warnings)
     return result(pdf_path.name, {"title": "Allergen guide", "runs": None, "version": version},
                   "Excludes anything Five Guys marks for cereals containing gluten, either as an ingredient (dot) or as not suitable because of preparation (1).",

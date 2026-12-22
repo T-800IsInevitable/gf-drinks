@@ -83,7 +83,7 @@ Anyone can open **ⓘ → Add a menu**, pick photos or a PDF of a restaurant's a
 
 1. Open **ⓘ → Add a menu → I'm the app's owner**.
 2. The first time, paste a GitHub key (the app shows how to create one; it only needs **Contents: Read and write** on this repository). It's stored on that phone only.
-3. Enter the restaurant and city, choose the PDF or photos, and tap **Upload**. The files go into `inbox/` on the `uploads` branch, all in one commit, so an upload arrives whole or not at all, and it's safe to tap **Upload** again after a dropped signal. Uploads never touch `main`, so a lost key can't change the live app.
+3. Enter the restaurant and city, choose the PDF or photos, and tap **Upload**. The files go into `inbox/` on the `uploads` branch, all in one commit, so an upload arrives whole or not at all, and it's safe to tap **Upload** again after a dropped signal. Uploads never touch `main`, which is protected, so a lost key can't change the live app on its own. It could still add, change or delete files on the repository's other branches, so delete a lost key on GitHub straight away.
 4. Every day a scheduled Claude task follows `tools/SCAN_INSTRUCTIONS.md`: it reads each upload in any language, works out the gluten free options conservatively, translates them, and opens a **pull request**.
 5. Check the pull request (it lists the items it's least sure about and anything left out) and tap **Merge** in the GitHub app to publish. Nothing goes live before that.
 

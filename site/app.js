@@ -3486,6 +3486,18 @@
     if (!loading) loading = loadNow().finally(() => { loading = null; manual = false; });
     return loading;
   }
+  // Newer menus under a page that's being read: the rows that were open stay open, and a note being typed keeps its words and place
+  function renderKeeping() {
+    const key = (d) => (d.querySelector("[data-fav]") || { dataset: {} }).dataset.fav || rowId(d);
+    const open = new Set(menuRows().filter((d) => d.open).map(key)), t = document.activeElement;
+    const typing = t && t.matches("textarea[data-note]") ? [t.dataset.note, t.value, t.selectionStart, t.selectionEnd] : null;
+    const y = window.scrollY;
+    render();
+    menuRows().forEach((d) => { if (open.has(key(d))) d.open = true; });
+    const box = typing && [...document.querySelectorAll("textarea[data-note]")].find((x) => x.dataset.note === typing[0]);
+    if (box) { box.value = typing[1]; box.focus({ preventScroll: true }); box.setSelectionRange(typing[2], typing[3]); }
+    if (open.size) window.scrollTo(0, y);
+  }
   // only the signal changed: the header line, Settings and the how-old line say so, and an open row stays open
   function renderOffline() {
     renderHeader();
@@ -3496,6 +3508,7 @@
     const btn = $("refreshBtn");
     btn.disabled = true;
     btn.textContent = "Checking…";
+    const slow = setTimeout(() => { slowCheck = true; renderAge(); }, SLOW_MS);
     try {
       const idx = await getJSON("data/restaurants.json");
       const prev = raw;
@@ -3528,7 +3541,7 @@
       }
       loadFailed = false;
       if (waiting) settle(); // the address may be one of these menus
-      else if (changed) render();
+      else if (changed) renderKeeping();
       else if (offlineNow || wasOffline) renderOffline(); // still offline: the menus may have passed a week old since
       if (offline) {
         if (manual) toast("No connection. Showing the menus saved on this phone.");
@@ -3552,17 +3565,22 @@
         render();
       }
     } finally {
+      clearTimeout(slow);
+      if (slowCheck) { slowCheck = false; renderAge(); }
       btn.disabled = false;
       btn.textContent = "Check for new menus";
     }
   }
-  // Once a check has failed and the last good one is over a week old (or there never was one), the page says how old
+  // A check that takes this long counts as no answer yet, so old menus say how old they are while it runs
+  const SLOW_MS = 3000;
+  let slowCheck = false;
+  // Once a check has failed (or is slow) and the last good one is over a week old (or there never was one), the page says how old
   // the menus are; a good check takes the line away
   const AGE_MS = 7 * 864e5;
   function renderAge() {
     const iso = store.get(CHECKED_KEY);
     const d = iso ? new Date(iso) : null, known = !!d && !isNaN(d);
-    const old = offlineNow && !!data && (!known || Date.now() - d > AGE_MS);
+    const old = (offlineNow || slowCheck) && !!data && (!known || Date.now() - d > AGE_MS);
     $("age").hidden = !old;
     $("age").innerHTML = !old ? "" : "<p><b>" + (known ? "Menus last checked on " + esc(fmtDate(iso)) : "This phone hasn't checked for new menus yet") +
       ".</b> Check in store before ordering.</p>" + '<p class="tz-btns"><button type="button" class="pill-btn" data-checknow>Check now</button></p>';
