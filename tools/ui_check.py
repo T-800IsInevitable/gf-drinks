@@ -44,6 +44,7 @@ import tempfile
 import threading
 import time
 import unicodedata
+from datetime import datetime, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -2823,7 +2824,7 @@ def check_u4_and_u5(env):
         search_for(page, "")
         page.locator(f'#stale [data-gotorest="{stale_ids[0]}"]').click()  # Home's line opens its page
         page.wait_for_selector("#list .row")
-        if "It covered up to" not in page.locator("#stale").inner_text() or page.evaluate("location.hash") != f"#{stale_ids[0]}":
+        if "was due a check by" not in page.locator("#stale").inner_text() or page.evaluate("location.hash") != f"#{stale_ids[0]}":
             problems.append(f"{stale_ids[0]}: Home's line doesn't open its page with the full out-of-date banner")
     page.goto(base + "#all")
     page.wait_for_selector("#list .row")
@@ -4177,6 +4178,41 @@ def check_x9(env):
         close_sheet(page, "staff")
     print(f"out-of-date guide ({stale_id}): its banner stays while searching, and its staff card says so")
     ctx.close()
+    # the app left open past a guide's last day, or for weeks with no signal, says so when it's next looked at, and the
+    # row being read stays open. Only a guide that names its season is said to have covered up to a date
+    back = "document.dispatchEvent(new Event('visibilitychange'))"
+    now = time.strftime("%Y-%m-%d")
+    guides = [r for r in env.index["restaurants"] if r["guide"]["validUntil"] >= now]
+    for r in [x for x in (next((g for g in guides if g["guide"].get("runs")), None), next((g for g in guides if not g["guide"].get("runs")), None)) if x]:
+        last = datetime.fromisoformat(r["guide"]["validUntil"] + "T12:00:00")
+        ctx = browser.new_context(color_scheme="light", service_workers="block", **IPHONE)
+        page = ctx.new_page()
+        page.clock.install(time=last)
+        page.goto(base + f"#{r['id']}")
+        page.wait_for_selector("#list .row")
+        if page.locator("#stale").is_visible():
+            problems.append(f"{r['id']}: out of date on its guide's last day")
+        page.locator("#list details.row summary").first.click()
+        page.clock.set_system_time(last + timedelta(days=1))
+        page.evaluate(back)
+        try:
+            page.wait_for_selector("#stale:not([hidden])", timeout=3000)
+        except PlaywrightTimeout:
+            problems.append(f"{r['id']}: no out-of-date banner when the app is looked at again the day after its guide ends")
+        said = page.locator("#stale").inner_text()
+        if ("covered up to" in said) != bool(r["guide"].get("runs")):
+            problems.append(f"{r['id']}: the banner gives the wrong kind of date: {said!r}")
+        if not page.locator("#list details.row[open]").count():
+            problems.append(f"{r['id']}: the row being read closed when the day changed")
+        page.route("**/data/**", lambda route: route.abort())
+        for days in (2, 15):  # the signal goes, then stays away for two weeks
+            page.clock.set_system_time(last + timedelta(days=days))
+            page.evaluate(back)
+            page.wait_for_timeout(300)
+        if not page.locator("#age").is_visible():
+            problems.append(f"{r['id']}: two weeks with no signal and the page doesn't say how old the menus are")
+        ctx.close()
+    print("left open: the out-of-date banner and the menus' age show when the app is looked at again")
     return problems
 
 

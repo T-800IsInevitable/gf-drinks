@@ -19,6 +19,7 @@
   "removeNotes": {
     "Vermicelli noodles": {
       "note": "Without the spring roll, please",
+      "part": "spring roll",
       "why": "Bún dishes come with a spring roll, which contains wheat."
     }
   },
@@ -26,7 +27,7 @@
   "tips": [
     "Coeliac UK accredited: Pho says it's audited and tested by Coeliac UK. Its own words are on the Warnings page.",
     "Bún (vermicelli) dishes come with a wheat spring roll: ask for them without it.",
-    "Avoid: crispy and seafood spring rolls, hoisin sauce, kids' chicken nuggets and the beers.",
+    "Avoid: crispy and seafood spring rolls, the Bún with veggie spring rolls, hoisin sauce, kids' chicken nuggets and the beers.",
     "Sauces: the guide lists most dishes without sauce, so check the sauce too."
   ],
   "gaps": [

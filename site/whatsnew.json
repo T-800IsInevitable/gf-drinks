@@ -1,5 +1,17 @@
 [
   {
+    "version": 57,
+    "date": "2026-12-22",
+    "title": "Six items moved to Avoid, at PizzaExpress and Pho",
+    "items": [
+      "PizzaExpress: the Peroni that its guide calls gluten free is now on the Avoid list, because the same guide names barley malt for it.",
+      "PizzaExpress: the Large Mixed Salad and three pasta bakes are sold only through Deliveroo, and the guide says it can't cater for allergies on delivery orders, so they're on the Avoid list too.",
+      "Pho: the Bún with veggie spring rolls is on the Avoid list. The rolls themselves contain wheat, so leaving out the one on the side isn't enough.",
+      "Greggs: the tip on drinks now says that the hot caramel and vanilla lattes may contain wheat.",
+      "An out-of-date warning now shows when you come back to the app, without closing it first. Where a guide gives no end date, the app says when it was due a check instead."
+    ]
+  },
+  {
     "version": 54,
     "date": "2026-12-15",
     "title": "A visit diary and trip packs",

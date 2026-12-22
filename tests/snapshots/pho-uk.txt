@@ -93,7 +93,6 @@ OK    | Vermicelli noodles | Beef | modify note=Without the spring roll, please
 OK    | Vermicelli noodles | King prawn | modify note=Without the spring roll, please
 OK    | Vermicelli noodles | Nem nuong pork balls | modify note=Without the spring roll, please
 OK    | Vermicelli noodles | Tofu & mushroom | modify note=Without the spring roll, please
-OK    | Vermicelli noodles | Veggie spring rolls | modify note=Without the spring roll, please
 OK    | Vermicelli noodles | THIS™ isn’t chicken | modify note=Without the spring roll, please
 OK    | Vermicelli noodles | Chargrilled chicken thigh | modify note=Without the spring roll, please
 OK    | Vermicelli noodles | Chargrilled pork loin | modify note=Without the spring roll, please
@@ -177,6 +176,7 @@ AVOID | Table sauces | Hoi sin sauce in bottle | WHEAT
 AVOID | Starters & Sides | Crispy spring rolls - veggie | WHEAT
 AVOID | Starters & Sides | Crispy spring rolls - pork | WHEAT
 AVOID | Starters & Sides | Seafood spring roll - king prawn, crab & pork | WHEAT
+AVOID | Vermicelli noodles | Veggie spring rolls | WHEAT
 AVOID | Vermicelli noodles | Spring roll added to the bún dish | WHEAT
 AVOID | Vermicelli noodles | Spring roll added to the bún dish | WHEAT
 AVOID | Kids Noodles | with Veggie spring rolls | GLUTEN

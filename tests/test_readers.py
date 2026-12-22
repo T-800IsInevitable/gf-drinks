@@ -215,11 +215,11 @@ class HandKeptMenu(unittest.TestCase):
 
 
 class Pho(unittest.TestCase):
-    def classify(self, **marks):
+    def classify(self, config=None, **marks):
         r = {"note": False, "name": "Pho Bo", "section": "Pho", "sub": None, "page": 3, "sectionOriginal": None, "star": False,
              "footnotes": [], "labels": [], "marks": [], "pink": False, **marks}
         warnings = []
-        kind, item = pho_uk_pdf.classify(r, {}, warnings)
+        kind, item = pho_uk_pdf.classify(r, config or {}, warnings)
         return kind, item, warnings
 
     def test_a_clean_gluten_column_is_listed(self):
@@ -234,6 +234,15 @@ class Pho(unittest.TestCase):
         kind, item, _ = self.classify(marks=["dot"], pink=True)
         self.assertEqual((kind, item["order"], item["note"]), ("ok", "modify", "Without gluten, please"))
         self.assertNotIn("gluten", item)
+
+    def test_a_dish_made_of_the_part_to_leave_out_is_avoid(self):
+        config = {"removeNotes": {"Vermicelli": {"note": "Without the spring roll, please", "part": "spring roll"}}}
+        row = {"config": config, "section": "Vermicelli noodles", "marks": ["dot"], "labels": ["wheat"], "pink": True}
+        kind, item, warnings = self.classify(name="Veggie spring rolls", **row)
+        self.assertEqual((kind, item["gluten"], len(warnings)), ("avoid", ["WHEAT"], 1))
+        self.assertTrue(item["reason"] and item["decided"])
+        kind, item, _ = self.classify(name="Chicken", **row)
+        self.assertEqual((kind, item["note"]), ("ok", "Without the spring roll, please"))
 
     def test_a_shared_fryer_mark_is_avoid_even_on_pink(self):
         for marks in (["fried"], ["dot", "fried"]):
@@ -281,6 +290,27 @@ class PizzaExpress(unittest.TestCase):
         self.assertEqual(len(warnings), 1)
         kind, item, _ = self.classify(gluten={"star"}, coeliacs=False)
         self.assertEqual((kind, item["gluten"], item["tag"]), ("avoid", ["GLUTEN"], "May contain gluten"))
+
+    def test_a_cereal_named_without_a_mark_is_avoid_even_when_ticked_for_coeliacs(self):
+        kind, item, warnings = self.classify(name="Gluten-Free Beer", gluten_words="Barley Malt; Gluten < 20 ppm")
+        self.assertEqual(kind, "avoid")
+        self.assertIn("BARLEY", item["gluten"])
+        self.assertIn('"Barley Malt; Gluten < 20 ppm"', item["reason"])
+        self.assertIn("ticks this as suitable for coeliacs", item["decided"])
+        self.assertEqual(len(warnings), 1)
+
+    def test_a_dish_sold_only_for_delivery_is_avoid_with_the_guides_words(self):
+        quote = "we're unfortunately unable to cater for specific allergies"
+        for more in ({}, {"gluten": {"tick"}, "note": "Suitable for coeliacs with gluten-free pasta"}):
+            r = {"name": "Mixed Salad [Deliveroo Exclusive]", **more}
+            kind, item = pizza_express_uk_pdf.delivery_only(r["name"], *self.classify(**r)[:2], quote)
+            self.assertEqual((kind, item["tag"], item["name"]), ("avoid", "Delivery only", "Mixed Salad"))
+            self.assertIn(f'"{quote}"', item["reason"])
+            self.assertFalse({"order", "note"} & set(item))
+        for name, gluten, want in (("Wings [Dine-Out Exclusive]", (), "ok"), ("Lasagne [Deliveroo Exclusive]", {"tick"}, "avoid")):
+            was = self.classify(name=name, gluten=gluten, coeliacs=not gluten)[:2]
+            self.assertEqual(pizza_express_uk_pdf.delivery_only(name, *was, quote), was)
+            self.assertEqual(was[0], want)
 
     def test_a_gluten_mark_is_listed_only_with_the_change_the_guide_gives(self):
         kind, item, _ = self.classify(gluten={"tick"}, coeliacs=False, note="Suitable for coeliacs on a gluten-free base")

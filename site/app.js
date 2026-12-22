@@ -2,7 +2,7 @@
   "use strict";
   // The release. tools/check.py holds it equal to the service worker's cache number (site/sw.js), and the pull request
   // check makes sure it goes up whenever the app's code changes, so phones notice the new code.
-  const APP_VERSION = 56;
+  const APP_VERSION = 57;
   document.documentElement.dataset.version = APP_VERSION;
   // Inside another site's page (there's no server, so no header can refuse that), the app shows nothing but a line
   // saying to open it directly: nothing here should be tapped through someone else's page.
@@ -184,6 +184,9 @@
   // the phone's own date, not UTC's: in summer the UK is an hour ahead
   const today = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const isStale = (r) => !!(r.guide && r.guide.validUntil && r.guide.validUntil < today());
+  // Only a guide that names its season says when it ends. Any other date (validUntil) is when the app was due to look at
+  // the guide again, so it's never given as the guide's own
+  const endText = (r) => ((r.guides || [r.guide]).every((g) => g.runs) ? "covered up to " : "was due a check by ") + fmtDate(r.guide.validUntil);
   function shortSection(s) {
     const map = {
       "Iced Teas & Starbucks Refresha® Drink": "Iced Teas & Refreshas",
@@ -619,7 +622,7 @@
       $("stale").innerHTML = lines.map((r) => '<button type="button" class="stale-line" data-gotorest="' + esc(r.id) + '"><b>' + esc(r.name) +
         ' guide may be out of date</b> <span class="go">&rsaquo;</span></button>').join("");
     } else $("stale").innerHTML = stale.map((r) =>
-      "<p><b>" + esc(r.name) + " guide may be out of date.</b> It covered up to " + esc(fmtDate(r.guide.validUntil)) +
+      "<p><b>" + esc(r.name) + " guide may be out of date.</b> It " + esc(endText(r)) +
       ". Check in store before ordering" + (safeUrl(r.officialUrl) ? ', or see <a href="' + esc(safeUrl(r.officialUrl)) + '" target="_blank" rel="noopener">their allergen info</a>' : "") + "." +
       (r.latestGuide ? " " + esc(r.latestGuide.note) + " (checked " + esc(fmtDate(r.latestGuide.checked)) + ")" : "") + "</p>").join("");
     renderAge();
@@ -1265,7 +1268,9 @@
     $("resultCount").textContent = !$("q").value.trim() ? "" : n ? n + (n === 1 ? " match" : " matches") : none ? none.textContent : "No matches";
   }
   function renderMenu() { renderFilters(); renderStatus(); renderList(); }
+  let drawnDay = today(); // the day the page was drawn, which decides whether a guide is out of date
   function render() {
+    drawnDay = today();
     // the restaurant or city on screen isn't in the app any more (newer data came in under it)
     if ((page === "menu" && selected !== ALL && data && !byId(selected)) || (page === "city" && !city() && !waiting)) { goTo("", { replace: true }); return; }
     syncSearching();
@@ -1284,6 +1289,17 @@
     renderBanners();
     renderWarnCount();
     renderMenu();
+  }
+
+  // The app is looked at again on another day: a guide may have gone out of date since. A row being read stays open, so
+  // there only the header and the banners are drawn again
+  function newDay() {
+    if (menuRows().some((d) => d.open)) {
+      drawnDay = today();
+      renderHeader();
+      if (data && ["home", "menu", "saved"].includes(page)) renderBanners();
+    } else render();
+    recheckSheets(); // a staff card that's showing says it too
   }
 
   // ---------- pages, their addresses, and Back ----------
@@ -2128,7 +2144,7 @@
       html += "<h3 class=\"kicker\">How the app decided some items</h3><ul class=\"notes\">" +
         decided.map((i) => "<li><b>" + esc(i.name) + ":</b> " + esc(i.decided) + "</li>").join("") + "</ul>";
     }
-    if (isStale(r)) html += '<p class="w-stale">This guide covered up to ' + esc(fmtDate(r.guide.validUntil)) + ". A newer one may be out.</p>";
+    if (isStale(r)) html += '<p class="w-stale">This guide ' + esc(endText(r)) + ". A newer one may be out.</p>";
     return html;
   }
   function openWarnings() {
@@ -2316,7 +2332,7 @@
       (local ? local.card.slice(0, 2).map((x) => '<p class="staff-coeliac" lang="' + esc(r.language) + '">' + esc(x.text) + "</p>").join("") : "") +
       '<p class="staff-coeliac">I have coeliac disease, so I can\'t have any gluten, even a trace.</p>' +
       '<p class="staff-coeliac">Could you please use clean equipment?</p>' +
-      (isStale(r) ? '<p class="staff-coeliac">Please check this is still right: the allergen guide it comes from covered up to ' + esc(fmtDate(r.guide.validUntil)) + " and may be out of date.</p>" : "") +
+      (isStale(r) ? '<p class="staff-coeliac">Please check this is still right: the allergen guide it comes from ' + esc(endText(r)) + " and may be out of date.</p>" : "") +
       (warn ? '<blockquote class="w-quote staff-warn">' + esc(warn.text) + "<cite>" + esc(possessive(r.name)) + " allergen guide" +
         (warn.pages && warn.pages.length ? ", page " + esc(warn.pages[0]) : "") + "</cite></blockquote>" : "") +
       '<p class="muted">Turn the screen towards staff. From ' + esc(possessive(r.name)) + " allergen guide" + (pages.length ? ", " + esc(pageText(pages).toLowerCase()) : "") + ".</p>";
@@ -3344,7 +3360,7 @@
       loadFailed = false;
       if (waiting) settle(); // the address may be one of these menus
       else if (changed) render();
-      else if (wasOffline !== offlineNow) renderOffline();
+      else if (offlineNow || wasOffline) renderOffline(); // still offline: the menus may have passed a week old since
       if (offline) {
         if (manual) toast("No connection. Showing the menus saved on this phone.");
       } else if (prev) {
@@ -3359,7 +3375,8 @@
       if (changed) recheckSheets(); // last, so a card it closes is the notice left showing
     } catch (e) {
       if (data) {
-        if (!offlineNow) { offlineNow = true; renderOffline(); }
+        offlineNow = true;
+        renderOffline();
         if (manual) toast("No connection. Showing the menus saved on this phone.");
       } else {
         loadFailed = true;
@@ -3745,6 +3762,7 @@
     if (document.visibilityState !== "visible") return;
     if ($("staff").open || $("gfcard").open) keepAwake();
     checkForUpdate();
+    if (today() !== drawnDay) newDay();
     // a look that fully succeeded within the last minute isn't repeated (the button in Settings always looks)
     if (!offlineNow && Math.abs(Date.now() - new Date(store.get(CHECKED_KEY) || 0)) < 60000) autoNear(false);
     else load(false).then(() => autoNear(false));

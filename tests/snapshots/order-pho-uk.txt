@@ -99,7 +99,6 @@ TICK  | Vermicelli noodles | Beef | modify note=Without the spring roll, please
 TICK  | Vermicelli noodles | King prawn | modify note=Without the spring roll, please
 TICK  | Vermicelli noodles | Nem nuong pork balls | modify note=Without the spring roll, please
 TICK  | Vermicelli noodles | Tofu & mushroom | modify note=Without the spring roll, please
-TICK  | Vermicelli noodles | Veggie spring rolls | modify note=Without the spring roll, please
 TICK  | Vermicelli noodles | THIS™ isn’t chicken | modify note=Without the spring roll, please
 TICK  | Vermicelli noodles | Chargrilled chicken thigh | modify note=Without the spring roll, please
 TICK  | Vermicelli noodles | Chargrilled pork loin | modify note=Without the spring roll, please
@@ -110,6 +109,7 @@ TICK  | Vermicelli noodles | Nước chấm | asis
 TICK  | Vermicelli noodles | Nước chấm chay | asis
 TICK  | Vermicelli noodles | Sweet chilli (bún dish only) | asis
 TICK  | Vermicelli noodles | Ginger soy | asis
+BLOCK | Vermicelli noodles | Veggie spring rolls | WHEAT
 BLOCK | Vermicelli noodles | Spring roll added to the bún dish | WHEAT
 BLOCK | Vermicelli noodles | Spring roll added to the bún dish | WHEAT
 TICK  | Desserts | Banana fritter | asis
