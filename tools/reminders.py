@@ -75,6 +75,9 @@ def issue_body(r, end, days):
            f"`{folder}guides/` (on GitHub: open the folder, then **Add file → Upload files → Commit changes**). "
            "The publish workflow builds it, and the app shows what changed.")
     config = json.loads((ROOT / folder / "restaurant.json").read_text(encoding="utf-8"))
+    if config.get("reader") == "nandos_uk_json":  # no guide file to download: a page per dish
+        how = ("Nando's has no guide to download. On the PC, run `python tools/fetch_nandos.py` (about four minutes), then open a "
+               f"pull request with the new file in `{folder}guides/`.")
     if config.get("reader") == "manual_csv":
         how = (f"Check the restaurant's allergen information, then update `{folder}menu.csv` and the dates in `{folder}restaurant.json`. "
                f"If there's nothing newer, record the check in `latestGuide` in `{folder}restaurant.json` so the app can say so.")

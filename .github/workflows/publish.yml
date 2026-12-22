@@ -60,13 +60,14 @@ jobs:
         with:
           name: push-message
           path: push-message.json
-          retention-days: 3
+          retention-days: 14 # as long as the site below, so a publish approved late still sends its message
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: site
+          retention-days: 14 # the default is 1, and a publish waits for approval: a later one would find nothing to deploy
 
   deploy:
     needs: build

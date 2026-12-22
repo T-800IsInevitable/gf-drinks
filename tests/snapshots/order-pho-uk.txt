@@ -1,36 +1,6 @@
 # source: Pho-Allergen-Guide-2026_web.pdf
 # intro: Pho's guide lists most dishes without their sauces, and the sauces on their own. Tick a dish and the sauce you'd like with it.
 # card: 
-TICK  | Table sauces | Garlic vinegar | asis
-TICK  | Table sauces | Chilli paste in pot | asis
-TICK  | Table sauces | Sriracha | asis
-TICK  | Table sauces | Fish sauce | asis
-TICK  | Table sauces | Soy sauce - kikoman-gluten free | asis
-BLOCK | Table sauces | Hoi sin sauce in bottle | WHEAT
-TICK  | Starters & Sides | Nước chấm | asis
-TICK  | Starters & Sides | Nước chấm chay | asis
-TICK  | Starters & Sides | Peanut sauce | asis
-TICK  | Starters & Sides | Sweet chilli | asis
-TICK  | Starters & Sides | Sriracha | asis
-TICK  | Starters & Sides | Ginger soy | asis
-TICK  | Starters & Sides | Summer rolls - veggie | asis
-TICK  | Starters & Sides | Summer rolls - chicken | asis
-TICK  | Starters & Sides | Summer rolls - THIS™ isn’t chicken | asis
-TICK  | Starters & Sides | Summer rolls - prawn | asis
-TICK  | Starters & Sides | Chicken wings | asis
-TICK  | Starters & Sides | Pork & lemongrass meatballs | asis
-TICK  | Starters & Sides | Baby squid | asis
-TICK  | Starters & Sides | Beef betel | asis
-TICK  | Starters & Sides | Morning glory - classic or spicy | asis
-TICK  | Starters & Sides | Stir fried Chinese leaf - classic or spicy | asis
-TICK  | Starters & Sides | Vietnamese pancake - tofu | asis
-TICK  | Starters & Sides | Vietnamese pancake - THIS™ isn’t chicken | asis
-TICK  | Starters & Sides | Vietnamese pancake - chicken & prawn | asis
-TICK  | Starters & Sides | Prawn crackers - Without sauce | asis
-TICK  | Starters & Sides | Prawnless crackers - Without sauce | asis
-BLOCK | Starters & Sides | Crispy spring rolls - veggie | WHEAT
-BLOCK | Starters & Sides | Crispy spring rolls - pork | WHEAT
-BLOCK | Starters & Sides | Seafood spring roll - king prawn, crab & pork | WHEAT
 TICK  | Vietnamese salads | Chicken salad (incl. dressing) | asis
 TICK  | Vietnamese salads | Veggie salad - veggie (incl. dressing) | asis
 TICK  | Vietnamese salads | Veggie salad - THIS™ isn’t chicken (incl. dressing) | asis
@@ -41,33 +11,6 @@ TICK  | Vietnamese salads | Green papaya salad - THIS™ isn’t chicken | asis
 TICK  | Vietnamese salads | Green papaya salad - prawn | asis
 TICK  | Vietnamese salads | Mango salad | asis
 TICK  | Vietnamese salads | Prawn & pomelo salad | asis
-TICK  | Vietnamese noodle soup | Chicken stock - alone | asis
-TICK  | Vietnamese noodle soup | Beef stock - alone | asis
-TICK  | Vietnamese noodle soup | Veggie stock - alone | asis
-TICK  | Vietnamese noodle soup | Spicy stock - alone | asis
-TICK  | Vietnamese noodle soup | Beef brisket (beef stock) | asis
-TICK  | Vietnamese noodle soup | Steak (beef stock) | asis
-TICK  | Vietnamese noodle soup | Steak with garlic (beef stock) | asis
-TICK  | Vietnamese noodle soup | Beef combo (beef stock) | asis
-TICK  | Vietnamese noodle soup | Chicken (chicken stock) | asis
-TICK  | Vietnamese noodle soup | King prawns (chicken stock) | asis
-TICK  | Vietnamese noodle soup | King prawns (veggie stock) | asis
-TICK  | Vietnamese noodle soup | Tofu & button mushrooms (chicken stock) | asis
-TICK  | Vietnamese noodle soup | Tofu & button mushrooms (veggie stock) | asis
-TICK  | Vietnamese noodle soup | 3 Mushrooms (chicken stock) | asis
-TICK  | Vietnamese noodle soup | 3 Mushrooms (veggie stock) | asis
-TICK  | Vietnamese noodle soup | Hot & spicy chicken (spicy stock) | asis
-TICK  | Vietnamese noodle soup | Hot & spicy beef brisket - incl. shrimp paste (beef stock) | asis
-TICK  | Vietnamese noodle soup | Hot & spicy king prawn (spicy stock) | asis
-TICK  | Vietnamese noodle soup | Hot & spicy THIS™ isn’t chicken (spicy stock) | asis
-TICK  | Vietnamese noodle soup | Hot & spicy tofu & mushroom (spicy stock) | asis
-TICK  | Vietnamese noodle soup | Hot & spicy 3 mushrooms (spicy stock) | asis
-TICK  | Vietnamese noodle soup | ‘Super Green’ (veggie stock) | asis
-TICK  | Vietnamese noodle soup | ‘Spicy Green’ - chicken, THIS™ isn’t chicken or tofu (veggie stock) | asis
-TICK  | Vietnamese noodle soup | Brisket & mushroom - incl. egg (beef stock) | asis
-TICK  | Vietnamese noodle soup | Crab noodle soup - tomato, crab, steak, tofu, omelette (chicken stock) | asis
-TICK  | Vietnamese noodle soup | Omelette added to Crab noodle soup | asis
-TICK  | Vietnamese noodle soup | Phở house - prawn, chicken, steak (beef stock) | asis
 TICK  | Curry noodle soup | Beef brisket | asis
 TICK  | Curry noodle soup | Chicken | asis
 TICK  | Curry noodle soup | King prawn | asis
@@ -99,7 +42,6 @@ TICK  | Vermicelli noodles | Beef | modify note=Without the spring roll, please
 TICK  | Vermicelli noodles | King prawn | modify note=Without the spring roll, please
 TICK  | Vermicelli noodles | Nem nuong pork balls | modify note=Without the spring roll, please
 TICK  | Vermicelli noodles | Tofu & mushroom | modify note=Without the spring roll, please
-TICK  | Vermicelli noodles | Veggie spring rolls | modify note=Without the spring roll, please
 TICK  | Vermicelli noodles | THIS™ isn’t chicken | modify note=Without the spring roll, please
 TICK  | Vermicelli noodles | Chargrilled chicken thigh | modify note=Without the spring roll, please
 TICK  | Vermicelli noodles | Chargrilled pork loin | modify note=Without the spring roll, please
@@ -110,8 +52,60 @@ TICK  | Vermicelli noodles | Nước chấm | asis
 TICK  | Vermicelli noodles | Nước chấm chay | asis
 TICK  | Vermicelli noodles | Sweet chilli (bún dish only) | asis
 TICK  | Vermicelli noodles | Ginger soy | asis
+BLOCK | Vermicelli noodles | Veggie spring rolls | WHEAT
 BLOCK | Vermicelli noodles | Spring roll added to the bún dish | WHEAT
 BLOCK | Vermicelli noodles | Spring roll added to the bún dish | WHEAT
+TICK  | Vietnamese noodle soup | Chicken stock - alone | asis
+TICK  | Vietnamese noodle soup | Beef stock - alone | asis
+TICK  | Vietnamese noodle soup | Veggie stock - alone | asis
+TICK  | Vietnamese noodle soup | Spicy stock - alone | asis
+TICK  | Vietnamese noodle soup | Beef brisket (beef stock) | asis
+TICK  | Vietnamese noodle soup | Steak (beef stock) | asis
+TICK  | Vietnamese noodle soup | Steak with garlic (beef stock) | asis
+TICK  | Vietnamese noodle soup | Beef combo (beef stock) | asis
+TICK  | Vietnamese noodle soup | Chicken (chicken stock) | asis
+TICK  | Vietnamese noodle soup | King prawns (chicken stock) | asis
+TICK  | Vietnamese noodle soup | King prawns (veggie stock) | asis
+TICK  | Vietnamese noodle soup | Tofu & button mushrooms (chicken stock) | asis
+TICK  | Vietnamese noodle soup | Tofu & button mushrooms (veggie stock) | asis
+TICK  | Vietnamese noodle soup | 3 Mushrooms (chicken stock) | asis
+TICK  | Vietnamese noodle soup | 3 Mushrooms (veggie stock) | asis
+TICK  | Vietnamese noodle soup | Hot & spicy chicken (spicy stock) | asis
+TICK  | Vietnamese noodle soup | Hot & spicy beef brisket - incl. shrimp paste (beef stock) | asis
+TICK  | Vietnamese noodle soup | Hot & spicy king prawn (spicy stock) | asis
+TICK  | Vietnamese noodle soup | Hot & spicy THIS™ isn’t chicken (spicy stock) | asis
+TICK  | Vietnamese noodle soup | Hot & spicy tofu & mushroom (spicy stock) | asis
+TICK  | Vietnamese noodle soup | Hot & spicy 3 mushrooms (spicy stock) | asis
+TICK  | Vietnamese noodle soup | ‘Super Green’ (veggie stock) | asis
+TICK  | Vietnamese noodle soup | ‘Spicy Green’ - chicken, THIS™ isn’t chicken or tofu (veggie stock) | asis
+TICK  | Vietnamese noodle soup | Brisket & mushroom - incl. egg (beef stock) | asis
+TICK  | Vietnamese noodle soup | Crab noodle soup - tomato, crab, steak, tofu, omelette (chicken stock) | asis
+TICK  | Vietnamese noodle soup | Omelette added to Crab noodle soup | asis
+TICK  | Vietnamese noodle soup | Phở house - prawn, chicken, steak (beef stock) | asis
+TICK  | Starters & Sides | Nước chấm | asis
+TICK  | Starters & Sides | Nước chấm chay | asis
+TICK  | Starters & Sides | Peanut sauce | asis
+TICK  | Starters & Sides | Sweet chilli | asis
+TICK  | Starters & Sides | Sriracha | asis
+TICK  | Starters & Sides | Ginger soy | asis
+TICK  | Starters & Sides | Summer rolls - veggie | asis
+TICK  | Starters & Sides | Summer rolls - chicken | asis
+TICK  | Starters & Sides | Summer rolls - THIS™ isn’t chicken | asis
+TICK  | Starters & Sides | Summer rolls - prawn | asis
+TICK  | Starters & Sides | Chicken wings | asis
+TICK  | Starters & Sides | Pork & lemongrass meatballs | asis
+TICK  | Starters & Sides | Baby squid | asis
+TICK  | Starters & Sides | Beef betel | asis
+TICK  | Starters & Sides | Morning glory - classic or spicy | asis
+TICK  | Starters & Sides | Stir fried Chinese leaf - classic or spicy | asis
+TICK  | Starters & Sides | Vietnamese pancake - tofu | asis
+TICK  | Starters & Sides | Vietnamese pancake - THIS™ isn’t chicken | asis
+TICK  | Starters & Sides | Vietnamese pancake - chicken & prawn | asis
+TICK  | Starters & Sides | Prawn crackers - Without sauce | asis
+TICK  | Starters & Sides | Prawnless crackers - Without sauce | asis
+BLOCK | Starters & Sides | Crispy spring rolls - veggie | WHEAT
+BLOCK | Starters & Sides | Crispy spring rolls - pork | WHEAT
+BLOCK | Starters & Sides | Seafood spring roll - king prawn, crab & pork | WHEAT
 TICK  | Desserts | Banana fritter | asis
 TICK  | Desserts | Pandan waffle | asis
 TICK  | Desserts | Chocolate waffle | asis
@@ -190,3 +184,9 @@ TICK  | Teas & Coffees | Fresh lemongrass tea | asis
 TICK  | Teas & Coffees | Iced tea | asis
 TICK  | Teas & Coffees | Vietnamese coffee - black, hot or iced | asis
 TICK  | Teas & Coffees | Vietnamese coffee - white, hot or iced | asis
+TICK  | Table sauces | Garlic vinegar | asis
+TICK  | Table sauces | Chilli paste in pot | asis
+TICK  | Table sauces | Sriracha | asis
+TICK  | Table sauces | Fish sauce | asis
+TICK  | Table sauces | Soy sauce - kikoman-gluten free | asis
+BLOCK | Table sauces | Hoi sin sauce in bottle | WHEAT
