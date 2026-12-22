@@ -63,7 +63,7 @@ Live at **https://t-800isinevitable.github.io/gf-drinks/**
 
 **PizzaExpress:** upload the new "Allergen Information, England, Scotland, Wales and Jersey" PDF (pizzaexpress.com/allergens-and-nutritionals) to `restaurants/pizza-express-uk/guides/`. The month and version on its cover are used. The ingredients list and the other regions' guides are ignored if they land there too.
 
-**Côte:** Côte has no guide file, only a web page per menu. Run `python tools/fetch_cote.py` (about five minutes, with a pause between pages) and open a pull request with the new file.
+**Côte and Bill's:** neither has a guide file, only a web page per menu. Run `python tools/fetch_cote.py` (about five minutes, with a pause between pages) or `python tools/fetch_bills.py` (about one) and open a pull request with the new file.
 
 **Nando's:** Nando's has no guide file, only a page per dish. Run `python tools/fetch_nandos.py` (about four minutes; it reads the dishes in Nando's sitemap one at a time) and open a pull request with the new `restaurants/nandos-uk/guides/nandos-allergens-<date>.json`. The app asks for a new one 61 days after the last.
 
@@ -122,6 +122,7 @@ If a restaurant publishes a regular PDF guide, a reader can be written for it (l
 - **Starbucks food:** the same rule as the drinks, using each product's ingredients and its Allergens column.
 - **Pho:** the guide's "Cereals containing gluten" column. A dot means avoid. A dot on a pink cell means the restaurant can remove the gluten on request, so the app says what to ask for. A cereal named without a dot (Daura Damm, a beer made from barley malt with the gluten removed) is treated as containing gluten. Pho is accredited by Coeliac UK, and its own words about that are on the Warnings page.
 - **Côte:** its gluten mark (contains or may contain), its Gluten Free mark and the ingredients. If the ingredients name a gluten cereal (oats included), or rusk that isn't said to be gluten free, the dish is on the Avoid list whatever the marks say. A dish that contains gluten on the usual menu and passes on the copy Côte calls Gluten Free is listed as Ask. One marked "Gluten Free Optional" with no changed copy to check stays on the Avoid list.
+- **Bill's:** what each dish's box says it contains or may contain, its "Suitable for Coeliacs" mark, and any gluten cereal in its name or description (Bill's lists no ingredients). Bill's marks some dishes that declare oats, barley or wheat as suitable for coeliacs, because its mark is about the amount of gluten in the finished dish; here they're on the Avoid list, with that said. A dish that contains gluten on the usual menu and passes on the copy Bill's calls gluten free is listed as Ask.
 - **Blank Street:** each item's ingredients and its "May Contain" line. "May contain" oats or gluten counts as gluten, which puts every milk drink on the Avoid list: the dairy versions may contain oat, and the oat versions contain it.
 - **Hand-kept restaurants (Knoops):** whatever is entered in `menu.csv`, checked against the restaurant's allergen information. For Knoops, oats (including gluten free oats) and "MCT" (may contain traces) count as gluten.
 
@@ -171,6 +172,7 @@ Detail that only one kind of task needs. `CLAUDE.md` holds the rules and points 
 - `decided` is one plain-English sentence the app shows on the item ("How the app decided") and in the Warnings sheet. The raw `warnings` strings are for the build log only.
 - Readers, automatic from PDFs in `guides/` (newest edition wins): `starbucks_uk_pdf`, `starbucks_uk_food_pdf`, `pret_uk_pdf`, `five_guys_uk_pdf`, `pho_uk_pdf`, `blank_street_uk_pdf`, `greggs_uk_pdf`, `caffe_nero_uk_pdf`, `pizza_express_uk_pdf`.
 - `cote_uk_json` reads the snapshot `tools/fetch_cote.py` saves: Côte's guide is a web page per menu. `PREFIX` names every menu it knows (weekday and weekend are one), and `SAME` and `EGGS` pair a dish with its other name on the Gluten Free copy. A menu neither the tool nor the reader knows stops it.
+- `bills_uk_json` reads the snapshot `tools/fetch_bills.py` saves, a web page per menu like Côte's. The tool checks the words against the page's own label codes and stops if they disagree. `MENUS` pairs each menu with its gluten free copy. The pages show no date, so the guide's date is the day they were read.
 - `nandos_uk_json` reads the snapshot `tools/fetch_nandos.py` saves, since Nando's publishes its allergens only as a page per dish.
 - `manual_csv` reads a hand-kept `menu.csv` (see `restaurants/_template/`; used for Knoops).
 - Every PDF reader needs a `newest_pdf(guides_folder)`.
@@ -440,6 +442,7 @@ Detail that only one kind of task needs. `CLAUDE.md` holds the rules and points 
 - `site/phrases.json`: gluten free card phrases (add a language here)
 - `site/cities.json`: hand-checked places in cities (`"group": "uk"` for a UK city, anything else for Abroad)
 - `tools/fetch_cote.py`: saves Côte's allergen pages as a snapshot for its reader
+- `tools/fetch_bills.py`: saves Bill's allergen pages as a snapshot for its reader
 - `tools/fetch_nandos.py`: saves Nando's allergen pages as a snapshot for its reader
 - `site/`: the app (HTML, CSS, JavaScript, offline support, icons)
 
