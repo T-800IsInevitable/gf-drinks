@@ -14,16 +14,12 @@ OK    | Appetisers, Dough Balls & Starters | Pepperoni Bites | asis
 OK    | Appetisers, Dough Balls & Starters | Slow-Roasted Tomatoes | asis
 OK    | Sides | Halloumi Bites | asis
 OK    | Sides | Halloumi Bites Sharer | asis
-OK    | Sides | Large Mixed Salad | asis
 OK    | Sides | Mac & Cheese | modify note=With GF fusilli pasta, please
 OK    | Sides | Mac & Cheese with ‘Nduja | modify note=With GF fusilli pasta, please
 OK    | Sides | Mixed Salad | asis
 OK    | Salads | Niçoise (with Dough Sticks) | modify note=With GF dough balls, please
-OK    | Al Forno | Chicken, Pesto & Mushroom Pasta Bake | modify note=With GF fusilli pasta, please
-OK    | Al Forno | Mozzarella & Tomato Pasta Bake | modify note=With GF fusilli pasta, please
 OK    | Al Forno | Peperonata | modify note=With GF fusilli pasta, please
 OK    | Al Forno | Pollo Pesto | modify note=With GF fusilli pasta, please
-OK    | Al Forno | Vegan Tomato & Basil Pasta Bake | modify note=With GF fusilli pasta, please
 OK    | Pizza (Classic, Romana & Large Classic) | American | modify note=On the GF base, please
 OK    | Pizza (Classic, Romana & Large Classic) | American Hot | modify note=On the GF base, please
 OK    | Pizza (Classic, Romana & Large Classic) | BBQ Burnt Ends | modify note=On the GF base, please
@@ -293,7 +289,6 @@ OK    | Spirits & Liqueurs | Pimm’s No.1 | asis
 OK    | Spirits & Liqueurs | Sipsmith Dry Gin | asis
 OK    | Beer & Cider | Cornish Orchards Cider (Gold) | asis
 OK    | Beer & Cider | Cornish Orchards Cider (Raspberry & Elderflower) | asis
-OK    | Beer & Cider | Gluten-Free Peroni Nastro Azzurro | asis
 OK    | Coffee & Tea | Americano no milk | asis
 OK    | Coffee & Tea | Cappuccino | asis
 OK    | Coffee & Tea | Espresso | asis
@@ -368,6 +363,7 @@ AVOID | Appetisers, Dough Balls & Starters | Truffle Cacio e Pepe Bites | BARLEY
 AVOID | Appetisers, Dough Balls & Starters | Vegan Dough Balls ‘PizzaExpress’ | WHEAT
 AVOID | Appetisers, Dough Balls & Starters | Vegan Dough Ball Sharer | WHEAT
 AVOID | Sides | Dough Sticks | WHEAT
+AVOID | Sides | Large Mixed Salad |  tag=Delivery only
 AVOID | Sides | Polenta Chips | WHEAT
 AVOID | Sides | Sprout & Pancetta Slaw | GLUTEN tag=May contain gluten
 AVOID | Salads | Goat’s Cheese & Beetroot Buddha Bowl (with Dough Sticks) | BARLEY;SPELT;WHEAT
@@ -375,9 +371,12 @@ AVOID | Salads | Grand Chicken Caesar (with Dough Sticks) | WHEAT
 AVOID | Salads | Vegan Buddha Bowl (with Dough Sticks) | BARLEY;SPELT;WHEAT
 AVOID | Salads | Warm Roasted Veg & Chicken Bowl | GLUTEN tag=May contain gluten
 AVOID | Al Forno | Cannelloni | WHEAT
+AVOID | Al Forno | Chicken, Pesto & Mushroom Pasta Bake |  tag=Delivery only
 AVOID | Al Forno | Large Lasagne | WHEAT
 AVOID | Al Forno | Lasagna Classica | WHEAT
+AVOID | Al Forno | Mozzarella & Tomato Pasta Bake |  tag=Delivery only
 AVOID | Al Forno | Mushroom & Truffle Pappardelle | WHEAT
+AVOID | Al Forno | Vegan Tomato & Basil Pasta Bake |  tag=Delivery only
 AVOID | Pizza (Classic, Romana & Large Classic) | Create Your Own | GLUTEN tag=Not guaranteed
 AVOID | Pizza (Classic, Romana & Large Classic) | Duo Romana | GLUTEN tag=Not guaranteed
 AVOID | Vegan Pizza (Leggera) | Leggera Vegan Giardiniera | WHEAT
@@ -429,6 +428,7 @@ AVOID | Ingredients | Truffle Cacio e Pepe Bites (ingredient) | BARLEY;WHEAT rol
 AVOID | Ingredients | Vanilla Cheesecake – Round (ingredient) | OAT;WHEAT role=ingredient
 AVOID | Ingredients | Wafer | WHEAT role=ingredient
 AVOID | Ingredients | White Chocolate Blondie (ingredient) | WHEAT role=ingredient
+AVOID | Beer & Cider | Gluten-Free Peroni Nastro Azzurro | BARLEY;GLUTEN;MALT
 AVOID | Beer & Cider | London Pride | BARLEY
 AVOID | Beer & Cider | Meantime Pizza Pale IPA | BARLEY
 AVOID | Beer & Cider | Peroni Nastro Azzurro | BARLEY

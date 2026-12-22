@@ -72,6 +72,12 @@ class Fallback(unittest.TestCase):
         self.assertEqual(written, live)
         self.assertFalse(self.asked)
 
+    def test_a_push_asks_when_a_chain_is_new_to_the_app(self):
+        live = live_list(fetched=date.today().isoformat())
+        live["chains"] = live["chains"][:-1]
+        self.run_main([node(1, 51.53, -0.12, name="Pret")], live, ["--reuse-days", "7"])
+        self.assertTrue(self.asked)
+
     def test_a_push_asks_when_the_live_list_is_a_week_old(self):
         live = live_list(fetched=(date.today() - timedelta(days=8)).isoformat(), pret=1, nandos=0)
         written, _ = self.run_main([node(1, 51.53, -0.12, name="Pret")], live, ["--reuse-days", "7"])

@@ -94,6 +94,10 @@ def grid_rows(page, pno):
             rows.append({"section": section, "name": text, "top": line[0]["top"], "bottom": line[-1]["bottom"]})
     out, used = [], set()
     for r in filter(None, rows):
+        odd = sorted({c["text"] for c in page.chars if c["text"].strip() and c["text"] != "*" and c["x0"] > left
+                      and abs((c["x0"] + c["x1"]) / 2 - gx) < 15 and r["top"] <= (c["top"] + c["bottom"]) / 2 <= r["bottom"]})
+        if odd:
+            raise SystemExit(f"ERROR: p.{pno}: {r['name']!r} has {odd} in the Gluten column, not the guide's star. Menu not updated.")
         hit = [c for c in stars if r["top"] - 3 <= (c["top"] + c["bottom"]) / 2 <= r["bottom"] + 3]
         used |= {id(c) for c in hit}
         gluten = any(abs((c["x0"] + c["x1"]) / 2 - gx) < 15 for c in hit)

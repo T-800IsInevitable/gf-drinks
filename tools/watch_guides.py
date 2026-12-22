@@ -232,7 +232,7 @@ def what_changed(rid):
         return {"failed": (run.stdout + run.stderr).strip().splitlines()[-15:]}
     built = json.loads((ROOT / "site" / "data" / "r" / f"{rid}.json").read_text(encoding="utf-8"))
     c = built.get("changes")
-    return {"summary": changes.summary(c), "nowAvoid": [x["name"] + " (" + x["section"] + ")" for x in (c or {}).get("nowAvoid") or []]}
+    return {"summary": changes.summary(c), **{k: [x["name"] + " (" + x["section"] + ")" for x in (c or {}).get(k) or []] for k in ("nowAvoid", "nowOk")}}
 
 
 def changed_text(c):
@@ -250,6 +250,8 @@ def changed_text(c):
     text = f"**What changed, from the build:** `{quoted(c.get('summary', ''))}`."
     if c.get("nowAvoid"):
         text += "\n\n**Now on the Avoid list (contain gluten):** " + ", ".join(f"`{quoted(x)}`" for x in c["nowAvoid"]) + "."
+    if c.get("nowOk"):  # the ones where a misreading would do harm, so they're named to be checked
+        text += "\n\n**No longer on the Avoid list (check each one in the guide):** " + ", ".join(f"`{quoted(x)}`" for x in c["nowOk"]) + "."
     return text
 
 

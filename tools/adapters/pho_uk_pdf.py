@@ -224,8 +224,14 @@ def classify(r, config, warnings):
         return "avoid", {**item, "gluten": gluten, "tag": "Shared fryer",
                          "reason": "The guide marks it as possibly fried in oil also used for something containing gluten."}
     if r["marks"] == ["dot"] and r["pink"]:
-        # removeNotes: {"<section starts with>": {"note": "<what to ask for>", "why": "<optional extra detail>"}}
+        # removeNotes: {"<section starts with>": {"note": "<what to ask for>", "why": "<optional extra detail>",
+        #               "part": "<what is left out>"}}. A dish made of that part isn't fixed by leaving one out
         hint = next((h for sec, h in config.get("removeNotes", {}).items() if r["section"].startswith(sec)), {})
+        if hint.get("part") and hint["part"].lower() in r["name"].lower():
+            warnings.append(f"{where}: marked as removable, but the dish is made of the part to leave out; treated as containing gluten")
+            why = (f"The guide marks the gluten as removable, but this dish is made with {hint['part']}s, which it marks as containing gluten "
+                   "elsewhere. The app treats it as containing gluten.")
+            return "avoid", {**item, "gluten": gluten, "reason": why, "decided": why}
         why = " ".join(x for x in ("The guide says the gluten can be removed on request.", hint.get("why")) if x)
         item["info"] = clean(" ".join(x for x in (item.get("info"), why) if x))
         return "ok", {**item, "order": "modify", "note": hint.get("note") or "Without gluten, please"}

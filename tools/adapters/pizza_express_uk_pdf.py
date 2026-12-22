@@ -206,6 +206,12 @@ def classify(r, extra, warnings):
                          "decided": "The guide marks no gluten for this and ticks it for coeliacs (it uses gluten free oat drink), "
                                     "but this app counts oats as gluten, so it's on the Avoid list.",
                          **({"info": " ".join(notes)} if notes else {})}
+    if codes:  # a cereal named in the gluten column without its mark ("Barley Malt; Gluten < 20 ppm")
+        warnings.append(f"p.{r['page']} {name}: the gluten column names {', '.join(named)} but has no mark; treated as containing gluten")
+        return "avoid", {**item, "gluten": codes, "reason": f'The guide\'s gluten column says: "{r["gluten_words"]}"',
+                         "decided": "The guide names " + " and ".join([n for n in named if n != "gluten"] or named) + " for this without its usual gluten mark"
+                                    + (", and ticks this as suitable for coeliacs" if coeliac else "") + ". The app treats it as containing gluten.",
+                         **({"info": " ".join(notes)} if notes else {})}
     if not coeliac:
         return "avoid", {**item, "gluten": [], "reason": "PizzaExpress doesn't mark this as suitable for coeliacs, though the guide shows no gluten mark.",
                          "tag": "Not marked for coeliacs", **({"info": " ".join(notes)} if notes else {})}
@@ -215,6 +221,15 @@ def classify(r, extra, warnings):
     if notes:
         out["info"] = " ".join(notes)
     return "ok", out
+
+
+def delivery_only(raw_name, kind, item, quote):
+    """A dish sold only through Deliveroo goes on the Avoid list, with the guide's own words on delivery orders and
+    allergies (quote): there's no way to order it that the guide says is suitable."""
+    if kind != "ok" or "Deliveroo Exclusive" not in raw_name:
+        return kind, item
+    return "avoid", {**{k: v for k, v in item.items() if k not in ("order", "note")}, "gluten": [], "tag": "Delivery only",
+                     "reason": "Sold for delivery only." + (f' The guide says: "{quote}"' if quote else "")}
 
 
 def edition(pdf):
@@ -259,9 +274,10 @@ def build(folder, config):
         guide_notices = notices.collect(pdf, intro)
     if len(found) < MIN_ROWS:
         raise SystemExit(f"ERROR: {pdf_path.name} doesn't look like PizzaExpress's allergen guide ({len(found)} rows). Menu not updated.")
+    delivery = next((re.sub(r"^DELIVERY\s+", "", n["text"]) for n in guide_notices if "delivery partners" in n["text"]), None)
     for r in found:
         extra = ['The guide says breakfast is at "Selected Restaurants Only".'] if r["breakfast"] else []
-        kind, item = classify(r, extra, warnings)
+        kind, item = delivery_only(r["name"], *classify(r, extra, warnings), delivery)
         (ok if kind == "ok" else avoid).append(item)
     # a dish twice in a section: no copy hides a stricter one, and two that say to order it differently are checked in store
     ok, avoid = one_of_each(ok, avoid, warnings)

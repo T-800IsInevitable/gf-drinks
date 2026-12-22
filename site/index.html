@@ -59,7 +59,7 @@
 
 <main>
   <div id="installTip" class="tip hide-searching" hidden>
-    <p><b>Install on your iPhone:</b> in Safari, tap <b>•••</b> (or <b>Share</b>), then <b>Add to Home Screen</b>. Keep <b>Open as Web App</b> switched on.</p>
+    <p><b>Install on your iPhone:</b> in Safari, tap <b>•••</b> (or <b>Share</b>), then <b>Add to Home Screen</b>. Keep <b>Open as Web App</b> switched on. Do it before you save much: the Home Screen app keeps its own favourites, notes and diary, and starts empty.</p>
     <button type="button" id="installClose" class="link-btn">Got it</button>
   </div>
   <!-- First visit only: what the app lists, that nothing in it is certified, and where the cities are -->
@@ -310,7 +310,7 @@
           <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
           <li>Keep <b>Open as Web App</b> switched on, then tap <b>Add</b>. If it's off, you get a plain bookmark instead.</li>
         </ol>
-        <p>It opens full screen and works without signal using the last menus it downloaded. Notifications about new menus are only offered in the Home Screen app, on this page.</p>
+        <p>It keeps its own favourites, usual orders, notes and visit diary, so what you saved in Safari may not be there. It opens full screen and works without signal using the last menus it downloaded. Notifications about new menus are only offered in the Home Screen app, on this page.</p>
       </details>
       <details class="more">
         <summary>Menus in this app</summary>
@@ -456,6 +456,17 @@
       <button type="button" id="diaryDelete" class="link-btn" hidden>Delete</button>
       <button type="button" id="diarySave" class="pill-btn">Save</button>
     </div>
+  </form>
+</dialog>
+
+<!-- A long menu's sections (addJump) -->
+<dialog id="jumpTo" class="full" aria-labelledby="jumpTitle">
+  <form method="dialog" class="sheet">
+    <div class="sheet-head">
+      <h2 id="jumpTitle">Jump to</h2>
+      <button class="link-btn" value="close">Done</button>
+    </div>
+    <div id="jumpBody" class="pick-list"></div>
   </form>
 </dialog>
 

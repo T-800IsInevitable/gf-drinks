@@ -44,6 +44,7 @@ import tempfile
 import threading
 import time
 import unicodedata
+from datetime import datetime, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -2821,9 +2822,11 @@ def check_u4_and_u5(env):
         if "Out of date" not in head.first.inner_text():
             problems.append(f"{stale_ids[0]}: a search on Home lists its items with no word that its guide is out of date")
         search_for(page, "")
-        page.locator(f'#stale [data-gotorest="{stale_ids[0]}"]').click()  # Home's line opens its page
+        page.locator("#stale .stale-line").click()  # Home's line opens its page or, for several guides, the chains
+        if len(stale_ids) > 1:
+            places_row(page, stale_ids[0]).click()
         page.wait_for_selector("#list .row")
-        if "It covered up to" not in page.locator("#stale").inner_text() or page.evaluate("location.hash") != f"#{stale_ids[0]}":
+        if "was due a check by" not in page.locator("#stale").inner_text() or page.evaluate("location.hash") != f"#{stale_ids[0]}":
             problems.append(f"{stale_ids[0]}: Home's line doesn't open its page with the full out-of-date banner")
     page.goto(base + "#all")
     page.wait_for_selector("#list .row")
@@ -4177,6 +4180,41 @@ def check_x9(env):
         close_sheet(page, "staff")
     print(f"out-of-date guide ({stale_id}): its banner stays while searching, and its staff card says so")
     ctx.close()
+    # the app left open past a guide's last day, or for weeks with no signal, says so when it's next looked at, and the
+    # row being read stays open. Only a guide that names its season is said to have covered up to a date
+    back = "document.dispatchEvent(new Event('visibilitychange'))"
+    now = time.strftime("%Y-%m-%d")
+    guides = [r for r in env.index["restaurants"] if r["guide"]["validUntil"] >= now]
+    for r in [x for x in (next((g for g in guides if g["guide"].get("runs")), None), next((g for g in guides if not g["guide"].get("runs")), None)) if x]:
+        last = datetime.fromisoformat(r["guide"]["validUntil"] + "T12:00:00")
+        ctx = browser.new_context(color_scheme="light", service_workers="block", **IPHONE)
+        page = ctx.new_page()
+        page.clock.install(time=last)
+        page.goto(base + f"#{r['id']}")
+        page.wait_for_selector("#list .row")
+        if page.locator("#stale").is_visible():
+            problems.append(f"{r['id']}: out of date on its guide's last day")
+        page.locator("#list details.row summary").first.click()
+        page.clock.set_system_time(last + timedelta(days=1))
+        page.evaluate(back)
+        try:
+            page.wait_for_selector("#stale:not([hidden])", timeout=3000)
+        except PlaywrightTimeout:
+            problems.append(f"{r['id']}: no out-of-date banner when the app is looked at again the day after its guide ends")
+        said = page.locator("#stale").inner_text()
+        if ("covered up to" in said) != bool(r["guide"].get("runs")):
+            problems.append(f"{r['id']}: the banner gives the wrong kind of date: {said!r}")
+        if not page.locator("#list details.row[open]").count():
+            problems.append(f"{r['id']}: the row being read closed when the day changed")
+        page.route("**/data/**", lambda route: route.abort())
+        for days in (2, 15):  # the signal goes, then stays away for two weeks
+            page.clock.set_system_time(last + timedelta(days=days))
+            page.evaluate(back)
+            page.wait_for_timeout(300)
+        if not page.locator("#age").is_visible():
+            problems.append(f"{r['id']}: two weeks with no signal and the page doesn't say how old the menus are")
+        ctx.close()
+    print("left open: the out-of-date banner and the menus' age show when the app is looked at again")
     return problems
 
 
@@ -6154,7 +6192,176 @@ def check_focus_and_large_text(env):
     return problems
 
 
+def check_saved_dishes_follow(env):
+    """A favourite follows a renamed section, with its note, only when no other dish had its name; the same guide read
+    again still says what's now to avoid."""
+    base, ids, browser = env.base, env.ids, env.browser
+    problems = []
+    low = lambda s: " ".join(s.lower().split())
+    trim = lambda d: {"source": d["source"], "guide": {}, "items": [{k: i[k] for k in ("name", "section", "order", "ok", "not", "note") if k in i} for i in d["items"]],
+                      "avoid": [{k: a[k] for k in ("name", "section", "gluten") if k in a} for a in d["avoid"]]}
+    rid, dish = next((r, i) for r in ids for i in menu_of(r)["items"] if not i.get("role")
+                     and sum(low(x["name"]) == low(i["name"]) for x in menu_of(r)["items"] + menu_of(r)["avoid"]) == 1)
+    menu, old = menu_of(rid), {"name": dish["name"], "section": "An older section", "order": "asis"}
+    key, now = f"{rid}|An older section|{dish['name']}", f"{rid}|{dish['section']}|{dish['name']}"
+    for twin in (False, True):
+        was = trim(menu)
+        was["source"] = "an-older-guide.pdf"
+        was["items"] = [old] + [i for i in was["items"] if twin or low(i["name"]) != low(dish["name"])]
+        ctx, page, errors = visit(browser, base + f"#{rid}", init="if (!sessionStorage.getItem('once')) { sessionStorage.setItem('once', '1');"
+                                  f"localStorage.setItem('gf-looked', JSON.stringify({{{json.dumps(rid)}: {json.dumps(was)}}}));"
+                                  f"localStorage.setItem('gf-notes', JSON.stringify({{{json.dumps(key)}: 'no sauce'}}));"
+                                  f"localStorage.setItem('gf-favourites', JSON.stringify([{json.dumps(key)}])); }}")
+        saved, notes = (page.evaluate(f"JSON.parse(localStorage.getItem('{k}'))") for k in ("gf-favourites", "gf-notes"))
+        want = key if twin else now
+        if saved != [want] or notes != {want: "no sauce"}:
+            problems.append(f"favourite in a renamed section ({'one of two' if twin else 'the only one'} with its name): saved {saved}, notes {notes}, expected {want!r}")
+        if page.locator("#favAlert").is_visible() != twin:
+            problems.append(f"favourite ({'one of two' if twin else 'the only one'} with its name): the alert is {'missing' if twin else 'showing'}")
+        problems += [f"favourite in a renamed section: {e}" for e in errors]
+        ctx.close()
+    # the same guide, read again: an item the phone last saw on the list is on the Avoid list
+    bad = next(a for a in menu["avoid"] if a.get("gluten"))
+    was = trim(menu)
+    was["avoid"] = [a for a in was["avoid"] if low(a["name"]) != low(bad["name"])]
+    was["items"].append({"name": bad["name"], "section": bad["section"], "order": "asis"})
+    ctx, page, errors = visit(browser, base + f"#{rid}", init="if (!sessionStorage.getItem('once')) { sessionStorage.setItem('once', '1');"
+                              f"localStorage.setItem('gf-looked', JSON.stringify({{{json.dumps(rid)}: {json.dumps(was)}}})); }}")
+    news = norm_ws(page.locator("#news").inner_text()) if page.locator("#news").is_visible() else ""
+    if "has a correction" not in news or "now contain gluten" not in news:
+        problems.append(f"the same guide read again: the note says {news!r}")
+    else:
+        page.locator("#news [data-news]").first.click()
+        page.wait_for_selector("#changes[open]")
+        if bad["name"] not in page.locator("#changesBody").inner_text() or "reading of it was corrected" not in page.locator("#changesBody").inner_text():
+            problems.append("the same guide read again: What changed doesn't name the item and say the reading was corrected")
+        close_sheet(page, "changes")
+        page.locator("#news [data-seen]").first.click()
+        page.reload()
+        page.wait_for_selector("#list .row")
+        if page.locator("#news").is_visible():
+            problems.append("the same guide read again: the note comes back after Dismiss")
+    problems += [f"the same guide read again: {e}" for e in errors]
+    ctx.close()
+    print("saved dishes: a renamed section is followed with its note, one of two dishes with a name isn't; a corrected guide is said once")
+    return problems
+
+
+def check_search_words(env):
+    """A word that is a milk, or the start of a chain's name, still finds the dish it's in; a misspelling is offered, not guessed."""
+    base, ids, browser = env.base, env.ids, env.browser
+    problems = []
+    words = lambda s: re.findall(r"[a-z]+", s.lower())
+    menus = {rid: menu_of(rid) for rid in ids}
+    rows = [(rid, i) for rid in ids for i in menus[rid]["items"] + menus[rid]["avoid"]]
+    milks = {w for _, i in rows for o in i.get("not") or [] for w in words(o)} - {w for _, i in rows for o in i.get("ok") or [] for w in words(o)}
+    ctx = browser.new_context(color_scheme="light", **IPHONE)
+    ctx.add_init_script("localStorage.setItem('gf-selected', 'all')")
+    page = ctx.new_page()
+    page.goto(base + "#all")
+    page.wait_for_selector("#list .row")
+    found = lambda: page.evaluate("[...document.querySelectorAll('#list .row .nm, #avoid .row .nm')].map((n) => n.firstChild.textContent.trim() || n.textContent)")
+    named = list(dict.fromkeys(i["name"] for _, i in rows if len(words(i["name"])) > 1 and set(words(i["name"])) & milks))
+    eaten = {i["name"] for _, i in rows if i["course"] == "food" and not i.get("not")}
+    for name in named[:: max(1, len(named) // 12)]:
+        search_for(page, name)
+        page.wait_for_timeout(200)
+        if not any(name in f for f in found()):
+            problems.append(f"search {name!r}: the dish of that name isn't found ({found()[:3]})")
+        # in the name of something to eat the word isn't a milk, so nothing is said about milks
+        if name in eaten and page.locator("#searchNote").is_visible():
+            problems.append(f"search {name!r}: answered as if it asked for a milk ({norm_ws(page.locator('#searchNote').inner_text())[:90]!r})")
+    # a dish word that also starts a chain's name
+    chain = {r["id"]: words(r["name"]) for r in env.index["restaurants"]}
+    both = next(((w, rid) for rid, i in rows for w in words(i["name"]) if len(w) > 3
+                 and any(o != rid and any(n.startswith(w) and n != w for n in ns) for o, ns in chain.items())
+                 and not any(n.startswith(w) for n in chain[rid])), None)
+    if both:
+        search_for(page, both[0])
+        page.wait_for_timeout(200)
+        shown = " ".join(page.locator("#list .rest-h, #avoid > .sub-h").all_inner_texts()).lower()
+        name = next(r["name"] for r in env.index["restaurants"] if r["id"] == both[1])
+        if name.lower() not in shown:
+            problems.append(f"search {both[0]!r}: {name}'s dish isn't shown, only {shown[:120]!r}")
+    # one letter missing
+    dish = next(w for _, i in rows for w in words(i["name"]) if len(w) > 7 and w.isascii())
+    wrong = dish[:4] + dish[5:]
+    search_for(page, wrong)
+    page.wait_for_timeout(200)
+    if page.locator("#list .row, #avoid .row").count() or "or the Avoid list" not in page.locator("#list").inner_text():
+        problems.append(f"search {wrong!r}: it doesn't say neither list has it ({page.locator('#list').inner_text()[:120]!r})")
+    if not page.locator("#list [data-mean]").count():
+        problems.append(f"search {wrong!r}: nothing offered for the misspelling of {dish!r}")
+    else:
+        page.locator("#list [data-mean]").click()
+        page.wait_for_timeout(200)
+        if not page.locator("#list .row, #avoid .row").count():
+            problems.append(f"search {wrong!r}: Did you mean finds nothing")
+    print(f"search words: {len(named)} dishes named after a ruled-out milk are found; {both and both[0]!r} isn't only a chain; {wrong!r} offers the dish")
+    ctx.close()
+    return problems
+
+
+def check_long_menus_and_first_screens(env):
+    """A menu opens on dishes, a long one jumps to its sections, the welcome stays on Home, and out-of-date guides are one line."""
+    base, ids, browser = env.base, env.ids, env.browser
+    problems = []
+    ctx, page, errors = visit(browser, base, wait="#pickWelcome:not([hidden])")
+    tab(page, "saved").click()
+    page.wait_for_selector("#savedView:not([hidden])")
+    if page.locator("#pickWelcome").is_visible():
+        problems.append("the welcome card follows from Home to Saved")
+    jumped = 0
+    for rid in ids:
+        menu = menu_of(rid)
+        first = next(s for s in menu["sections"] if any(i["section"] == s for i in menu["items"]))
+        if all(i.get("addon") or i.get("role") for i in menu["items"] if i["section"] == first):
+            problems.append(f"{rid}: opens on {first!r}, which has no dish to order")
+        page.goto(base + f"#{rid}")
+        page.wait_for_selector("#list .row")
+        heads = page.locator("#list .group-h")
+        jump = page.locator("#list .jump")
+        if heads.count() < 6:
+            continue
+        if jump.count() != 1:
+            problems.append(f"{rid}: {heads.count()} sections and no Jump to")
+            continue
+        jumped += 1
+        box = jump.bounding_box()
+        if box["height"] < 44 or box["width"] < 44:
+            problems.append(f"{rid}: Jump to is {box['width']:.0f} by {box['height']:.0f}pt")
+        jump.click()
+        page.wait_for_selector("#jumpTo[open]")
+        page.locator("#jumpBody [data-to]").nth(heads.count() - 3).click()
+        page.wait_for_timeout(300)
+        at = page.evaluate("""() => { const h = document.activeElement; return { on: h.matches('.group-h'), top: h.getBoundingClientRect().top,
+            under: document.querySelector('.top').getBoundingClientRect().bottom }; }""")
+        if not at["on"] or not at["under"] - 1 <= at["top"] < 300 or page.locator("#jumpTo[open]").count():
+            problems.append(f"{rid}: Jump to leaves the section's heading at {at}")
+    problems += [f"long menus: {e}" for e in errors]
+    ctx.close()
+    ctx = browser.new_context(color_scheme="light", service_workers="block", **IPHONE)
+    page = ctx.new_page()
+    page.clock.install(time=datetime.now() + timedelta(days=800))
+    page.goto(base)
+    page.wait_for_selector("#stale:not([hidden])")
+    lines = page.locator("#stale .stale-line")
+    said = lines.first.inner_text()
+    if lines.count() != 1 or not said.startswith(f"{len(ids)} guides") or any(r["name"] not in said for r in env.index["restaurants"]):
+        problems.append(f"{len(ids)} out-of-date guides on Home: {lines.count()} lines, the first {said!r}")
+    lines.first.click()
+    page.wait_for_selector("#placesView:not([hidden])")
+    if page.locator("#placesView .tag", has_text="Out of date").count() != len(ids):
+        problems.append("the out-of-date line on Home doesn't open the chains, each tagged Out of date")
+    ctx.close()
+    print(f"long menus: every menu opens on a dish; {jumped} jump to their sections; one line on Home for {len(ids)} out-of-date guides")
+    return problems
+
+
 CHECKS = [
+    ("saved_dishes_follow", check_saved_dishes_follow),
+    ("search_words", check_search_words),
+    ("long_menus", check_long_menus_and_first_screens),
     ("focus_and_large_text", check_focus_and_large_text),
     ("pages_and_back", check_pages_and_back),
     ("city_with_no_places", check_city_with_no_places),

@@ -431,6 +431,7 @@ class OneFailureDoesntStopTheRest(unittest.TestCase):
         self.assertNotIn("update `watch`", opened[0][1])  # it isn't a moved page: the watch itself stopped
         # what changed comes from the step that read the PDF: quoted here, and a plan that isn't shaped right says nothing
         self.assertIn("`Bun (Food)`", w.changed_text({"summary": "1 now to avoid", "nowAvoid": ["Bun (Food)"]}))
+        self.assertIn("check each one in the guide):** `Mocha (Drinks)`", w.changed_text({"summary": "1 no longer to avoid", "nowOk": ["Mocha (Drinks)"]}))
         self.assertIn("`[x](https://e.test) '''`", w.changed_text({"summary": "[x](https://e.test) ```"}))
         self.assertIn("see the **Menu build** summary", w.changed_text("**anything** at all"))
         self.assertIn("a-uk", str(stop.exception))

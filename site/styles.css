@@ -275,9 +275,12 @@ body.ordering { padding-bottom: calc(var(--tabs-h, 65px) + var(--order-h, 66px) 
 .list { display: flex; flex-direction: column; }
 .group-h {
   font-family: var(--display); font-weight: 500; font-size: 0.9375rem; color: var(--muted);
-  text-transform: none; margin: 14px 0 3px; display: flex; justify-content: space-between; align-items: baseline;
+  text-transform: none; margin: 14px 0 3px; display: flex; justify-content: space-between; align-items: baseline; gap: 0 8px; flex-wrap: wrap; overflow-wrap: anywhere;
 }
 .group-h:first-child { margin-top: 0; }
+.group-h:focus { outline: none; }
+/* in the heading's line without making it taller: the tap target overhangs it */
+.jump { margin: -14px 0 -14px auto; min-height: 44px; min-width: 44px; }
 .group-h small { font-family: var(--body); font-weight: 400; font-size: 0.7812rem; }
 .rest-h { font-family: var(--display); font-weight: 600; font-size: 1.25rem; margin: 18px 0 2px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; overflow-wrap: anywhere; }
 .rest-h:first-child { margin-top: 0; }

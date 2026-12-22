@@ -53,34 +53,6 @@ BLOCK | Sides | Hearty Grains | BARLEY;SPELT;WHEAT
 BLOCK | Sides | Loaded PERi-Mac | WHEAT
 BLOCK | Sides | PERi-Mac & Cheese | WHEAT
 BLOCK | Sides | Tombstone Chips | BARLEY;GLUTEN;MALT
-TICK  | Sides, Extras & Garnish | Baked Beans | asis
-TICK  | Sides, Extras & Garnish | Egg | asis
-TICK  | Sides, Extras & Garnish | Grilled Tomatoes | asis
-TICK  | Sides, Extras & Garnish | Hash Browns | asis
-TICK  | Sides, Extras & Garnish | Mushroom | asis
-TICK  | Drinks | Bombay Sapphire Gin & Tonic Can | asis
-TICK  | Drinks | Bottomless Rubro | asis
-TICK  | Drinks | Cloudy Lemonade | asis
-TICK  | Drinks | Pink Berry & Tropical Crush | asis
-TICK  | Drinks | Frozen Cocktails | asis
-TICK  | Drinks | Hot Drinks with Milk | asis
-TICK  | Drinks | Karma Drinks Gingerella | asis
-TICK  | Drinks | Mimosa | asis
-TICK  | Drinks | Momo Elderflower Kombucha | asis
-TICK  | Drinks | Orange Juice | asis
-TICK  | Drinks | Portuguese Sparkling | asis
-TICK  | Drinks | Rubro Iced Tea | asis
-TICK  | Drinks | Soft Drinks | asis
-TICK  | Drinks | Sxollie Cider | asis
-TICK  | Drinks | Tea | asis
-TICK  | Drinks | Pickle House Bloody | asis
-TICK  | Drinks | Water | asis
-TICK  | Drinks | Wines | asis
-BLOCK | Drinks | Beavertown Lazer Crush Alcohol Free IPA | BARLEY;MALT
-BLOCK | Drinks | Beer | BARLEY;GLUTEN;MALT;WHEAT
-BLOCK | Drinks | Bero Kingston Golden Pils | BARLEY;MALT
-BLOCK | Drinks | Hot Drinks with Oat | OAT
-BLOCK | Drinks | Kinsale Pale Ale | BARLEY;GLUTEN;MALT
 TICK  | Starters | Chicken Chorizo | asis
 TICK  | Starters | HalloOoOoOoumi Sticks | asis
 TICK  | Starters | Halloumi Sticks & Chilli Jam | asis
@@ -141,3 +113,31 @@ BLOCK | Breakfast Rolls | The Daybreaker | OAT;WHEAT
 BLOCK | Breakfast Rolls | Veggie Breakfast Roll | OAT;WHEAT
 BLOCK | The Works | The Big Breakfast | BARLEY;MALT;WHEAT
 BLOCK | The Works | The Big Veggie Breakfast | BARLEY;MALT;WHEAT
+TICK  | Drinks | Bombay Sapphire Gin & Tonic Can | asis
+TICK  | Drinks | Bottomless Rubro | asis
+TICK  | Drinks | Cloudy Lemonade | asis
+TICK  | Drinks | Pink Berry & Tropical Crush | asis
+TICK  | Drinks | Frozen Cocktails | asis
+TICK  | Drinks | Hot Drinks with Milk | asis
+TICK  | Drinks | Karma Drinks Gingerella | asis
+TICK  | Drinks | Mimosa | asis
+TICK  | Drinks | Momo Elderflower Kombucha | asis
+TICK  | Drinks | Orange Juice | asis
+TICK  | Drinks | Portuguese Sparkling | asis
+TICK  | Drinks | Rubro Iced Tea | asis
+TICK  | Drinks | Soft Drinks | asis
+TICK  | Drinks | Sxollie Cider | asis
+TICK  | Drinks | Tea | asis
+TICK  | Drinks | Pickle House Bloody | asis
+TICK  | Drinks | Water | asis
+TICK  | Drinks | Wines | asis
+BLOCK | Drinks | Beavertown Lazer Crush Alcohol Free IPA | BARLEY;MALT
+BLOCK | Drinks | Beer | BARLEY;GLUTEN;MALT;WHEAT
+BLOCK | Drinks | Bero Kingston Golden Pils | BARLEY;MALT
+BLOCK | Drinks | Hot Drinks with Oat | OAT
+BLOCK | Drinks | Kinsale Pale Ale | BARLEY;GLUTEN;MALT
+TICK  | Sides, Extras & Garnish | Baked Beans | asis
+TICK  | Sides, Extras & Garnish | Egg | asis
+TICK  | Sides, Extras & Garnish | Grilled Tomatoes | asis
+TICK  | Sides, Extras & Garnish | Hash Browns | asis
+TICK  | Sides, Extras & Garnish | Mushroom | asis
