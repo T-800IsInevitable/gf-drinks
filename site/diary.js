@@ -10,7 +10,7 @@
   const MAX = 1000, PLACE_MAX = 80, NOTE_MAX = 400, MARK = "treat-temple-diary";
 
   const words = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
-  const realDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(s + "T00:00:00Z").toISOString().slice(0, 10) === s;
+  const realDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + "T00:00:00Z")) && new Date(s + "T00:00:00Z").toISOString().slice(0, 10) === s;
   const pick = (v, list) => (list.some(([k]) => k === v) ? v : "");
 
   // one entry as the diary keeps it, or null when it can't be one (no id, no real date or no place)

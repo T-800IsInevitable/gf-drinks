@@ -60,6 +60,23 @@ class AvoidDrop(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.run_drop(menu(3, 12), blind(menu(3, 12)))  # few rows, but a fifth of the menu
 
+    def test_the_build_itself_runs_the_guard_before_it_writes_the_menu(self):
+        # the guard is only as good as its call in main(): a blind reader must leave the last menu's file as it was
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for p in ("restaurants/test-cafe", "site/data/r", "previous/r"):
+                (root / p).mkdir(parents=True)
+            (root / "restaurants/test-cafe/restaurant.json").write_text("{}", encoding="utf-8")
+            live, out = menu(15, 174), root / "site/data/r/test-cafe.json"
+            (root / "previous/r/test-cafe.json").write_text(json.dumps(live), encoding="utf-8")
+            out.write_text("the last menu", encoding="utf-8")
+            with mock.patch.object(build, "ROOT", root), mock.patch.object(build, "build_one", lambda f: ({"id": f.name}, blind(live))), \
+                    mock.patch.object(sys, "argv", ["build.py", "--previous", str(root / "previous")]):
+                with self.assertRaises(SystemExit) as stop:
+                    build.main()
+            self.assertIn("avoidDropOk", str(stop.exception))
+            self.assertEqual(out.read_text(encoding="utf-8"), "the last menu")
+
     def test_a_seasons_avoid_rows_leaving_the_menu_is_not_a_reader_failing(self):
         # six to avoid, two of them seasonal drinks that go; new seasonal drinks arrive on the list: the Avoid share
         # falls from 4% to under 3%, and nothing that was to avoid is now listed

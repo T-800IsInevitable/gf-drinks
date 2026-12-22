@@ -4,7 +4,8 @@ Save a snapshot of Nando's UK allergen information, for tools/adapters/nandos_uk
 
 Nando's publishes no allergen guide as a file: each dish has its own page under nandos.co.uk/allergens/, with a
 table of the 14 allergens (Contains, May Contain, Further Information) and its ingredients. This reads the dish pages
-the site lists in its sitemap (robots.txt allows them), one at a time with a pause between, and writes what they say to
+its allergens page lists, under that page's own section headings, and every other dish in the last copy that still has a
+page (Gatwick's breakfast menu isn't on the list), one at a time with a pause between, and writes what they say to
 restaurants/nandos-uk/guides/nandos-allergens-<date>.json. Run it by hand when Nando's says its allergens have changed,
 or when the app says the menu is due a re-check; then open a pull request as for any new guide.
 
@@ -20,6 +21,7 @@ import json
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 from datetime import date
 from pathlib import Path
@@ -56,6 +58,9 @@ def marked(cell):
 
 
 def dish(slug, page):
+    page, end, _ = page.partition("</main>")  # the ingredients come last, so the footer would join them
+    if not end:
+        raise ValueError("no end to the main part of the page")
     title = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S)
     if not title:
         raise ValueError("no title")
@@ -77,9 +82,7 @@ def dish(slug, page):
         raise ValueError("no allergen summary line")
     # Some tables list every allergen, some only those present; the summary says the same in words. Both are kept.
     ingredients = re.search(r"\bIngredients\b(.*?)(?:Important Allergy Information|$)", flat)
-    flight = page.replace('\\"', '"')
-    category = re.search(r'"category":\[\{"name":"([^"]+)"', flight)
-    return {"slug": slug, "name": name, "variant": variant, "category": html.unescape(json.loads('"' + category.group(1) + '"')) if category else None,
+    return {"slug": slug, "name": name, "variant": variant, "category": None,
             "updated": updated.group(1) if updated else None, "url": f"{SITE}/allergens/{slug}",
             "contains": sorted(a for a, r in rows.items() if r["contains"]),
             "mayContain": sorted(a for a, r in rows.items() if r["may"]),
@@ -88,28 +91,56 @@ def dish(slug, page):
             "ingredients": ingredients.group(1).strip()[:4000] if ingredients else ""}
 
 
+def sections(page):
+    """The allergens page's dishes, in its order: slug -> the section headings it's under (a dish can be under two)."""
+    page = re.sub(r"<(script|style).*?</\1>", "", page, flags=re.S)
+    section, found = None, {}
+    for heading, slug in re.findall(r'<h2[^>]*>(.*?)</h2>|href="/allergens/([a-z0-9-]+)"', page, re.S):
+        if heading:
+            section = text(heading)
+        elif section:
+            found.setdefault(slug, [])
+            if section not in found[slug]:
+                found[slug].append(section)
+    return found
+
+
+def last_copy():
+    """The newest saved copy's dishes: slug -> category."""
+    saved = sorted(OUT.glob("nandos-allergens-*.json"))
+    return {d["slug"]: d["category"] for d in json.loads(saved[-1].read_text(encoding="utf-8"))["dishes"]} if saved else {}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, help="only the first n dishes, to try it")
     args = ap.parse_args()
-    sitemap = get(f"{SITE}/UK/rp-sitemap.xml")
-    slugs = sorted(set(re.findall(r"<loc>https://www\.nandos\.co\.uk/allergens/([a-z0-9-]+)</loc>", sitemap)))
-    if len(slugs) < 50:
-        raise SystemExit(f"ERROR: only {len(slugs)} allergen pages in the sitemap. Nothing written.")
+    listing = get(f"{SITE}/allergens")
+    listed, before = sections(listing), last_copy()
+    if len(listed) < 80:
+        raise SystemExit(f"ERROR: only {len(listed)} dishes on the allergens page. Nothing written.")
+    slugs = sorted(set(listed) | set(before))
     if args.limit:
         slugs = slugs[:args.limit]
-    main_page = text(re.sub(r"<script.*?</script>", " ", get(f"{SITE}/allergens"), flags=re.S))
+    main_page = text(re.sub(r"<script.*?</script>", " ", listing, flags=re.S))
     general = re.search(r"All our food is prepared in kitchens where allergens are present[^.]*\.[^.]*\.", main_page)
     dishes = []
     for n, slug in enumerate(slugs, start=1):
         time.sleep(PAUSE)
         try:
             found = dish(slug, get(f"{SITE}/allergens/{slug}"))
+        except urllib.error.HTTPError as e:
+            if e.code != 404 or slug in listed:
+                raise SystemExit(f"ERROR: {slug}: {e}. Nothing written.")
+            print(f"{n}/{len(slugs)} {slug}: not on the site any more", flush=True)
+            continue
         except Exception as e:
             raise SystemExit(f"ERROR: {slug}: {e}. Nothing written.")
         if found is None:
             print(f"{n}/{len(slugs)} {slug}: not a dish page, skipped", flush=True)
             continue
+        # a dish under two headings keeps the section it had, so a saved favourite still finds it
+        found["category"] = before.get(slug) if before.get(slug) in listed.get(slug, [before.get(slug)]) else listed[slug][0]
         dishes.append(found)
         print(f"{n}/{len(slugs)} {slug}: {dishes[-1]['name']} ({dishes[-1]['category']}) contains {dishes[-1]['contains']}", flush=True)
     today = date.today().isoformat()

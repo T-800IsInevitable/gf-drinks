@@ -19,6 +19,7 @@
   "removeNotes": {
     "Vermicelli noodles": {
       "note": "Without the spring roll, please",
+      "part": "spring roll",
       "why": "Bún dishes come with a spring roll, which contains wheat."
     }
   },
@@ -26,7 +27,7 @@
   "tips": [
     "Coeliac UK accredited: Pho says it's audited and tested by Coeliac UK. Its own words are on the Warnings page.",
     "Bún (vermicelli) dishes come with a wheat spring roll: ask for them without it.",
-    "Avoid: crispy and seafood spring rolls, hoisin sauce, kids' chicken nuggets and the beers.",
+    "Avoid: crispy and seafood spring rolls, the Bún with veggie spring rolls, hoisin sauce, kids' chicken nuggets and the beers.",
     "Sauces: the guide lists most dishes without sauce, so check the sauce too."
   ],
   "gaps": [
@@ -34,7 +35,9 @@
     "Daura Damm is a beer made from barley malt with the gluten removed. The guide names barley without its usual mark, so it's on the Avoid list here.",
     "Pho says staff can make mistakes and that all allergens are present in its kitchens."
   ],
+  "sections": {"first": ["Vietnamese salads", "Curry noodle soup", "Curry", "Rice bowls", "Wok fried rice", "Wok fried noodles", "Vermicelli noodles", "Vietnamese noodle soup"], "last": ["Table sauces"]},
   "courses": {"drinks": ["Beer & Cider", "Wine & Sparkling", "Cocktails", "Spirits & Mixers", "Booze-Free", "TRIP Functional drinks", "Fresh juices & Soft drinks", "Teas & Coffees"], "food": ["Table sauces", "Starters & Sides", "Vietnamese salads", "Vietnamese noodle soup", "Curry noodle soup", "Curry", "Rice bowls", "Wok fried rice", "Wok fried noodles", "Vermicelli noodles", "Desserts", "Kids Noodles", "Kids Noodle soup", "Kids Rice", "Kids Skewers"], "addons": ["Table sauces"]},
+  "asks": {"Starters & Sides": "none", "Desserts": "none", "Kids Skewers": "none"},
   "cravings": {
     "sections": {
       "Starters & Sides": "snack",

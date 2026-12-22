@@ -116,6 +116,12 @@ class MenuRules(unittest.TestCase):
         self.assertEqual(len(errors), 1, errors)
         self.assertIn("listed twice under one section", errors[0])
 
+    def test_one_name_on_the_list_and_the_avoid_list_fails(self):
+        # in one section, and in two (a staff card for the safe one would order the other); capitals and spaces don't hide it
+        for section, name, says in (("Drinks", "Latte", "both safe and to avoid"), ("Food", "LATTE ", "named the same")):
+            errors = menu_errors(menu(avoid=[{"name": name, "section": section, "gluten": ["WHEAT"]}]))
+            self.assertEqual(len([e for e in errors if says in e]), 1, (section, errors))
+
     def test_an_empty_avoid_list_fails(self):
         errors = menu_errors(menu(avoid=[], stats={"rows": 1, "items": 1, "avoid": 0}))
         self.assertEqual(errors, ["x: nothing on the Avoid list"])

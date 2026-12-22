@@ -180,6 +180,7 @@ body.searching .hide-searching, body.searching .tools, body.no-alerts .alert-par
 /* on All, an out-of-date guide is one tap target: its name, then a pointer to its own page */
 .stale-line { position: relative; display: block; width: 100%; min-height: 44px; padding: 4px 0 4px 28px; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .stale-line::before { top: 50%; transform: translateY(-50%); }
+.stale:has(> .stale-line) { padding-block: 2px; } /* the line is a button with its own height */
 .stale-line .go { color: var(--accent); font-weight: 600; }
 .search-note { position: relative; background: var(--surface); border: 1px solid var(--line); color: var(--fg); border-radius: 12px; padding: 10px 14px 10px 40px; font-size: 0.875rem; }
 .search-note::before { top: 10px; left: 14px; }
@@ -274,10 +275,13 @@ body.ordering { padding-bottom: calc(var(--tabs-h, 65px) + var(--order-h, 66px) 
 /* ---- the list: grouped rows that open for detail ---- */
 .list { display: flex; flex-direction: column; }
 .group-h {
-  font-family: var(--display); font-weight: 500; font-size: 0.9375rem; color: var(--muted);
-  text-transform: none; margin: 14px 0 3px; display: flex; justify-content: space-between; align-items: baseline;
+  font-family: var(--display); font-weight: 500; font-size: 0.9375rem; color: var(--fg);
+  text-transform: none; margin: 14px 0 3px; display: flex; justify-content: space-between; align-items: baseline; gap: 0 8px; flex-wrap: wrap; overflow-wrap: anywhere;
 }
 .group-h:first-child { margin-top: 0; }
+.group-h:focus { outline: none; }
+/* in the heading's line without making it taller: the tap target overhangs it */
+.jump { margin: -14px 0 -14px auto; min-height: 44px; min-width: 44px; }
 .group-h small { font-family: var(--body); font-weight: 400; font-size: 0.7812rem; }
 .rest-h { font-family: var(--display); font-weight: 600; font-size: 1.25rem; margin: 18px 0 2px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; overflow-wrap: anywhere; }
 .rest-h:first-child { margin-top: 0; }
@@ -426,21 +430,37 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .pick-opt { flex-wrap: wrap; }
 .po-main { display: flex; flex-direction: column; min-width: min(8rem, 100%); flex: 1; overflow-wrap: anywhere; }
 .po-main span { font-size: 0.8125rem; color: var(--muted); }
-.po-meta { font-size: 0.8125rem; color: var(--muted); } /* wraps only at " · ": "Food 104" keeps together (app.js countText) */
+.po-meta { font-size: 0.8125rem; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .pick-note { font-size: 0.8125rem; color: var(--muted); margin: 4px 2px 0; }
 /* a UK city's chains, as compact rows like those under Places */
 .chains-here { gap: 6px; }
 .chains-here .pick-opt { padding: 8px 12px; min-height: 44px; }
 .chains-here .logo-wrap { width: 1.875rem; height: 1.875rem; border-radius: 8px; }
 .pick-share { margin-top: 10px; display: flex; justify-content: center; }
-/* What can I have?: six buttons on Home, then on its page one folded row for each chain, its dishes underneath */
-.can-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.can-btn { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); background: var(--surface); color: inherit; border-radius: 12px; font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
+/* What can I have?: each craving is a treat in an arch, on Home and on its own page until one is chosen. Three across, two at Larger Text */
+.can-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.25rem), 1fr)); gap: 12px 8px; }
+#canChips.can-grid { margin-top: 10px; }
+.empty .arch { width: 7rem; margin: 0 auto 12px; }
+.can-grid > * { display: flex; flex-direction: column; align-items: center; gap: 9px; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; border-radius: 12px; color: inherit; font-size: 0.9375rem; font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; overflow-wrap: anywhere; cursor: pointer; }
+.arch { position: relative; display: grid; place-items: center; width: 100%; max-width: 7rem; height: 5rem; padding-top: 6px; border-radius: 999px 999px 0 0; background: var(--tint); color: var(--accent); border-bottom: 3px solid var(--clay); transition: transform 0.12s; }
+.arch svg { width: 3.75rem; height: 3.75rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.can-grid > :active .arch { transform: scale(0.96); }
+.can-grid [data-can="other"] { grid-column: 1 / -1; align-items: center; justify-content: center; background: var(--chip); border-radius: 999px; }
+/* a craving's page: one folded row for each chain, its dishes underneath */
 .can-chain > summary { list-style: none; cursor: pointer; }
 .can-chain > summary::-webkit-details-marker { display: none; }
 .can-chain .chev { width: 14px; height: 14px; color: var(--muted); flex: none; transition: transform 0.15s; }
 .can-chain[open] > summary .chev { transform: rotate(90deg); }
 .can-chain > .card { margin-top: 6px; }
+/* compare chains */
+#compareChips button { gap: 8px; padding-left: 8px; }
+#compareChips .logo-wrap { width: 1.75rem; height: 1.75rem; border-radius: 8px; }
+.cmp { padding: 14px 16px; margin-top: 10px; }
+.cmp h2 { font-family: var(--display); font-size: 1.25rem; margin: 0 0 8px; }
+.cmp dl, .cmp dd { margin: 0; }
+.cmp dl > div { padding: 8px 0; border-top: 1px solid var(--line); }
+.cmp dt { font-size: 0.8125rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+.cmp .w-quote { overflow-wrap: anywhere; }
 .can-dish { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 9px 14px; color: inherit; text-decoration: none; }
 /* each restaurant's own mark (its site icon) on a light tile, so dark marks show in dark mode too; a lettered badge without one */
 .logo-wrap { position: relative; display: inline-grid; place-items: center; width: 2.375rem; height: 2.375rem; flex: none; border-radius: 10px; background: #fff; border: 1px solid var(--line); overflow: hidden; }
@@ -518,8 +538,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .u-main { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; flex: 1 1 11.5rem; min-width: min(11.5rem, 100%); min-height: 44px; border: 0; background: none; padding: 0; text-align: left; color: inherit; cursor: pointer; }
 /* the visit diary on Saved, and its sheet */
 .d-note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.diary-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 10px; }
-.diary-tools .link-btn { text-align: center; }
+.diary-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 8px; margin-top: 10px; }
+#diaryAdd { grid-column: 1 / -1; }
 #savedTrips .link-btn { align-self: flex-start; }
 /* themes in Settings: a swatch per theme, no inline styles */
 .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-top: 6px; }

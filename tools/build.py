@@ -36,6 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import changes  # noqa: E402  (needs the path above)
+import asks  # noqa: E402
 import cravings  # noqa: E402
 from adapters.common import MONTHS, valid_until  # noqa: E402
 
@@ -195,6 +196,14 @@ def build_one(folder):
     apply_config(data, config, folder.name)
     set_courses(data, config, folder.name)
     cravings.set_cravings(data, config, folder.name)
+    asks.set_asks(data, config, folder.name)
+    # "sections": which go before the rest and which after, so a page opens on dishes, not on sauces. One the guide
+    # doesn't have only warns, because seasonal sections come and go
+    first, last = (config.get("sections", {}).get(k, []) for k in ("first", "last"))
+    for s in first + last:
+        if s not in data["sections"]:
+            print(f"  WARNING: {folder.name}/restaurant.json: sections names {s!r}, which isn't in this guide")
+    data["sections"].sort(key=lambda s: first.index(s) - len(first) if s in first else last.index(s) + 1 if s in last else 0)
     # "order": the order builder's words and which sections come first (parts of dishes). A section it names that
     # the guide no longer has stops the build, like a role that matches nothing.
     order = config.get("order")

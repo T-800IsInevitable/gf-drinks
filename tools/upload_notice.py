@@ -35,7 +35,7 @@ URL = re.compile(r"https://[^\s/<>()\[\]`'\"]+\.[^\s<>()\[\]`'\"]+")  # a websit
 
 
 def git(*args):
-    run = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+    run = subprocess.run(["git", "-c", "core.quotepath=off", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
     return run.stdout.strip() if run.returncode == 0 else None
 
 

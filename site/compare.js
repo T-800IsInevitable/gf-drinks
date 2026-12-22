@@ -35,12 +35,39 @@
     return { byKey, byName };
   }
 
-  // by section and name, then by name alone when only one item has it (sections are sometimes renamed)
-  function find(i, ix) {
+  // by section and name, then by name alone when only one item has it (sections are sometimes renamed). With own (how
+  // often i's own menu uses each name) only when i was the only one there too: of two dishes called Chicken, the one left
+  // may be the other one
+  function find(i, ix, own) {
     const hit = ix.byKey.get(i.section + "\u0000" + norm(i.name));
     if (hit) return hit;
     const named = ix.byName.get(norm(i.name)) || [];
-    return named.length === 1 ? named[0] : null;
+    return named.length === 1 && (!own || own.get(norm(i.name)) === 1) ? named[0] : null;
+  }
+
+  function names(d) {
+    const out = new Map();
+    for (const i of (d.items || []).concat(d.avoid || [])) out.set(norm(i.name), (out.get(norm(i.name)) || 0) + 1);
+    return out;
+  }
+
+  // what prev had on the list that next has on the Avoid list
+  function moved(prev, next) {
+    const oldOk = index(prev.items || []);
+    return (next.avoid || []).filter((a) => find(a, oldOk)).map((a) => brief(a, { gluten: "gluten" in a ? a.gluten : [] }));
+  }
+
+  // the same guide, read again: the changes it came with, plus anything the new reading moved to the Avoid list
+  const KINDS = ["nowAvoid", "nowOk", "changed", "added", "removed"];
+  function reread(prev, next, today) {
+    const nowAvoid = moved(prev, next), live = prev.changes || null;
+    if (!nowAvoid.length) return live;
+    const key = (x) => x.section + "\u0000" + x.name;
+    const gone = new Set(nowAvoid.map(key));
+    const out = Object.assign({}, live || { since: guideLabel(prev), sinceSource: prev.source, reread: true, newAvoid: 0, date: today || localDate() });
+    for (const k of KINDS) out[k] = (out[k] || []).filter((x) => !gone.has(key(x)));
+    out.nowAvoid = out.nowAvoid.concat(nowAvoid);
+    return out;
   }
 
   function guideLabel(d) {
@@ -56,27 +83,26 @@
   // Changes from prev (the older copy) to next (the newer). null if there's nothing to compare with.
   function compare(prev, next, today) {
     if (!prev) return null;
-    if (prev.source === next.source) return prev.changes === undefined ? null : prev.changes;
+    if (prev.source === next.source) return reread(prev, next, today);
     const oldOk = index(prev.items || []), oldAvoid = index(prev.avoid || []);
     const newOk = index(next.items || []), newAvoid = index(next.avoid || []);
+    const oldNames = names(prev), newNames = names(next);
     const out = { since: guideLabel(prev), sinceSource: prev.source, date: today || localDate(),
       nowAvoid: [], nowOk: [], changed: [], added: [], removed: [], newAvoid: 0 };
     for (const i of next.items || []) {
-      const was = find(i, oldOk);
+      const was = find(i, oldOk, newNames);
       if (was) {
         if (!same(how(was), how(i))) out.changed.push(brief(i, { was: how(was), now: how(i) }));
-      } else if (find(i, oldAvoid)) {
+      } else if (find(i, oldAvoid, newNames)) {
         out.nowOk.push(brief(i));
       } else {
         out.added.push(brief(i));
       }
     }
-    for (const a of next.avoid || []) {
-      if (find(a, oldOk)) out.nowAvoid.push(brief(a, { gluten: "gluten" in a ? a.gluten : [] }));
-      else if (!find(a, oldAvoid)) out.newAvoid += 1;
-    }
+    out.nowAvoid = moved(prev, next);
+    out.newAvoid = (next.avoid || []).filter((a) => !find(a, oldOk) && !find(a, oldAvoid)).length;
     for (const i of prev.items || []) {
-      if (!find(i, newOk) && !find(i, newAvoid)) out.removed.push(brief(i));
+      if (!find(i, newOk, oldNames) && !find(i, newAvoid, oldNames)) out.removed.push(brief(i));
     }
     return out;
   }

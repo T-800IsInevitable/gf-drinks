@@ -94,6 +94,10 @@ def grid_rows(page, pno):
             rows.append({"section": section, "name": text, "top": line[0]["top"], "bottom": line[-1]["bottom"]})
     out, used = [], set()
     for r in filter(None, rows):
+        odd = sorted({c["text"] for c in page.chars if c["text"].strip() and c["text"] != "*" and c["x0"] > left
+                      and abs((c["x0"] + c["x1"]) / 2 - gx) < 15 and r["top"] <= (c["top"] + c["bottom"]) / 2 <= r["bottom"]})
+        if odd:
+            raise SystemExit(f"ERROR: p.{pno}: {r['name']!r} has {odd} in the Gluten column, not the guide's star. Menu not updated.")
         hit = [c for c in stars if r["top"] - 3 <= (c["top"] + c["bottom"]) / 2 <= r["bottom"] + 3]
         used |= {id(c) for c in hit}
         gluten = any(abs((c["x0"] + c["x1"]) / 2 - gx) < 15 for c in hit)
@@ -273,6 +277,10 @@ def page_notices(pdf, drinks_pages):
     intro = [n for n in range(1, len(pdf.pages) + 1) if "Within this guide you will find" in (pdf.pages[n - 1].extract_text() or "")]
     # the introduction pages also show a sample product; its table isn't a warning
     found = [n for n in notices.collect(pdf, intro) if not re.search(r"\bKJ\b|\bKcal\b|PRODUCT", n["text"])]
+    for n in intro:  # what its GF label means, in its own words
+        own = re.search(r"Gluten Free \(GF\): (All products[^.]+\.)", clean(pdf.pages[n - 1].extract_text() or ""))
+        if own:
+            found.append({"kind": "accreditation", "label": "What it calls gluten free", "text": own[1], "pages": [n], "pagesTotal": 1})
     for n in drinks_pages:
         text = clean(pdf.pages[n - 1].extract_text() or "")
         for s in re.findall(r"Nutritional & Allergen information does not include whipped cream\.", text, re.I):

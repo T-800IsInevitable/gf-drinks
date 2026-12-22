@@ -207,7 +207,8 @@ def run(base, reuse_days):
     cs = chains()
     print(f"Branch list: {len(cs)} chains")
     live = from_live(base)
-    if live and reuse_days is not None and age_days(live) < reuse_days:
+    same = bool(live) and live["chains"] == [rid for rid, _ in cs]  # a chain added since has no branches in it
+    if same and reuse_days is not None and age_days(live) < reuse_days:
         write(live)
         print(f"  the live list from {live['fetched']} is under {reuse_days} days old: published again ({len(live['b'])} branches)")
         return

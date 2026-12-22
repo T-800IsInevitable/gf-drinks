@@ -139,6 +139,8 @@ def parse_rows(pdf, pdf_path):
                 continue
             is_bar = any(abs(b["top"] - top) < 2 and abs(b["bottom"] - bot) < 2 for b in bars)
             sizes = txt(size_x - 3, size_x + 28)
+            if not is_bar and not sizes and txt(allergen_x, page.width - 20, tol=4):
+                raise SystemExit(f"ERROR: p.{pno}: {name!r} has allergens but no size, so it can't be told from a heading. Menu not updated.")
             if is_bar or not sizes:
                 sub = txt(20, page.width - 20, tol=4) if is_bar else name
                 continue

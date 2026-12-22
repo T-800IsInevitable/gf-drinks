@@ -5,7 +5,7 @@ the dishes down the left and an icon per allergen across the top.
 
 The guide marks each cell with
   ●  contains the allergen, it cannot be removed
-  ● on a pink cell  contains it, but the restaurant can remove it on request
+  ● on a pink cell  contains it, but the restaurant "can endeavour to remove it on request"
   ▼  may have been fried in oil also used for something containing it
 and writes the cereal under the mark ("wheat", "barley").
 
@@ -197,6 +197,8 @@ def parse_page(page, pno, state):
         raise SystemExit(f"ERROR: p.{pno}: marks in the gluten column at y={stray} don't line up with a dish. Menu not updated.")
     for r in rows:
         r["page"], r["footnotes"] = pno, footnotes
+        if r["sub"] is None and r["headNote"] and r["lines"][0]["size"] >= 13:  # a dish set as a heading of its own (Chả cá Lã Vọng)
+            r["headNote"] = None if "includes" in r["headNote"].lower() else r["headNote"]  # what the noodle dishes include isn't its
     return rows
 
 
@@ -224,9 +226,15 @@ def classify(r, config, warnings):
         return "avoid", {**item, "gluten": gluten, "tag": "Shared fryer",
                          "reason": "The guide marks it as possibly fried in oil also used for something containing gluten."}
     if r["marks"] == ["dot"] and r["pink"]:
-        # removeNotes: {"<section starts with>": {"note": "<what to ask for>", "why": "<optional extra detail>"}}
+        # removeNotes: {"<section starts with>": {"note": "<what to ask for>", "why": "<optional extra detail>",
+        #               "part": "<what is left out>"}}. A dish made of that part isn't fixed by leaving one out
         hint = next((h for sec, h in config.get("removeNotes", {}).items() if r["section"].startswith(sec)), {})
-        why = " ".join(x for x in ("The guide says the gluten can be removed on request.", hint.get("why")) if x)
+        if hint.get("part") and hint["part"].lower() in r["name"].lower():
+            warnings.append(f"{where}: marked as removable, but the dish is made of the part to leave out; treated as containing gluten")
+            why = (f"The guide marks the gluten as removable, but this dish is made with {hint['part']}s, which it marks as containing gluten "
+                   "elsewhere. The app treats it as containing gluten.")
+            return "avoid", {**item, "gluten": gluten, "reason": why, "decided": why}
+        why = " ".join(x for x in ('The guide marks this gluten as one it "can endeavour to remove" on request.', hint.get("why")) if x)
         item["info"] = clean(" ".join(x for x in (item.get("info"), why) if x))
         return "ok", {**item, "order": "modify", "note": hint.get("note") or "Without gluten, please"}
     if "dot" in r["marks"]:

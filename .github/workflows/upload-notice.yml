@@ -23,7 +23,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Fetch the uploads branch
-        run: git fetch --depth=1 origin uploads || echo "No uploads branch yet."
+        # no branch yet (2) is fine; a fetch that fails any other way fails the job, so an upload never waits unseen
+        run: |
+          code=0
+          git ls-remote --exit-code --heads origin uploads > /dev/null || code=$?
+          if [ "$code" = 2 ]; then echo "No uploads branch yet."; exit 0; fi
+          [ "$code" = 0 ] && git fetch --depth=1 origin uploads
 
       - name: Open an issue for each upload waiting
         env:

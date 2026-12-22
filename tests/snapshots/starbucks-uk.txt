@@ -1,4 +1,4 @@
-# source: HOL_26_UK_AllergenBook_CORE_BEVERAGE_v03.pdf and HOL26_UK_AllergenBook_CORE_FOOD_v03.pdf
+# source: HOL_26_UK_AllergenBook_CORE_BEVERAGE_v05.pdf and HOL26_UK_AllergenBook_CORE_FOOD_v05.pdf
 OK    | Seasonal | Toffee Nut Latte | except ok=skimmed;semi-skimmed;whole;almond;soya;coconut not=oat
 OK    | Seasonal | Iced Toffee Nut Latte | except ok=skimmed;semi-skimmed;whole;almond;soya;coconut not=oat
 OK    | Seasonal | Toffee Nut Coffee Frappuccino® | except ok=skimmed;semi-skimmed;whole;almond;soya;coconut not=oat
@@ -64,6 +64,7 @@ OK    | Iced Teas & Starbucks Refresha® Drink | Cool Lime Starbucks Refresha® 
 OK    | Iced Teas & Starbucks Refresha® Drink | Mango Dragonfruit Starbucks Refresha® Drink | asis
 OK    | Iced Teas & Starbucks Refresha® Drink | Dragon Coconut Starbucks Refresha® Drink | asis
 OK    | Iced Teas & Starbucks Refresha® Drink | Pink Coconut Starbucks Refresha® | asis
+OK    | Iced Teas & Starbucks Refresha® Drink | Cherry & Pomegranate Starbucks Refresha® | asis
 OK    | Iced Teas & Starbucks Refresha® Drink | Iced Chai Tea Latte | except ok=skimmed;semi-skimmed;whole;almond;soya;coconut not=oat
 OK    | Iced Teas & Starbucks Refresha® Drink | Iced Matcha Green Tea Latte | except ok=skimmed;semi-skimmed;whole;almond;soya;coconut not=oat
 OK    | Iced Coffee | Aerocano | asis
@@ -204,11 +205,14 @@ AVOID | Bakery | Banana Nut Loaf Cake | WHEAT
 AVOID | Bakery | Birthday Cake Pop | WHEAT
 AVOID | Bakery | Carrot Cake | WHEAT
 AVOID | Bakery | Lemon Loaf Cake | WHEAT
+AVOID | Bakery | Bear Cake Pop | WHEAT
+AVOID | Bakery | Victoria Sponge Cake Slice | WHEAT
 AVOID | Bakery | Loaded Double Chocolate Chunk Cookie (Freshly Baked) | WHEAT
 AVOID | Bakery | Loaded Triple Chocolate & Hazelnut Cookie (Freshly Baked) | WHEAT
 AVOID | Bakery | Blueberry Muffin | WHEAT
 AVOID | Bakery | Chocolate Muffin | BARLEY;WHEAT
 AVOID | Bakery | Belgian Chocolate Caramel Shortbread | WHEAT
+AVOID | Bakery | Triple Chocolate Brownie | WHEAT
 AVOID | Breakfast | All-Day Breakfast Bagel | BARLEY;WHEAT
 AVOID | Breakfast | Beyond Meat® Breakfast Sandwich | RYE;WHEAT
 AVOID | Breakfast | Ham & Cheddar Croissant | WHEAT

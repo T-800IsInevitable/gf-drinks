@@ -1,10 +1,10 @@
-# source: nandos-allergens-2026-10-26.json
+# source: nandos-allergens-2026-12-22.json
 OK    | Extras & Garnish | Avocado | asis
 OK    | Sides, Extras & Garnish | Baked Beans | asis
 OK    | Spices & Sauces | Balsamic Vinegar | asis
 OK    | Extras & Garnish | Beanie Patty | asis
 OK    | Drinks | Bombay Sapphire Gin & Tonic Can | asis
-OK    | Chicken | Boneless Platter | asis
+OK    | Chicken | Boneless Butterfly Platter | asis
 OK    | Drinks | Bottomless Rubro | asis
 OK    | Sides | Charred Corn | asis
 OK    | Extras & Garnish | Cheddar Cheese Slice | asis
@@ -15,6 +15,7 @@ OK    | Chicken | Chicken Thighs | asis
 OK    | Extras & Garnish | Chilli Jam | asis
 OK    | Sides | Chips | asis
 OK    | Drinks | Cloudy Lemonade | asis
+OK    | Drinks | Coffee with No Milk | asis
 OK    | Sides | Coleslaw | asis
 OK    | Sides | Corn on the Cob | asis
 OK    | Sides | Creamy Mash | asis
@@ -27,7 +28,6 @@ OK    | Drinks | Frozen Cocktails | asis
 OK    | Extras & Garnish | Garlic PERinaise | asis
 OK    | Extras & Garnish | Grilled Halloumi Cheese | asis
 OK    | Sides, Extras & Garnish | Grilled Tomatoes | asis
-OK    | Starters | HalloOoOoOoumi Sticks | asis
 OK    | Starters | Halloumi Sticks & Chilli Jam | asis
 OK    | Starters | Halloumi Sticks & PERi-Honey | asis
 OK    | Sides, Extras & Garnish | Hash Browns | asis
@@ -121,7 +121,6 @@ AVOID | Sides | PERi-Mac & Cheese | WHEAT
 AVOID | Starters | PERi-PERi Nuts | GLUTEN tag=May contain gluten
 AVOID | Extras & Garnish | PERi-Plant Fillet | GLUTEN;WHEAT
 AVOID | The Classics | PERi-Powered Avo Toast | OAT;WHEAT
-AVOID | Chicken | Phantom Wings | BARLEY;GLUTEN;MALT
 AVOID | Extras & Garnish | Pitta | WHEAT
 AVOID | Extras & Garnish | Rustic Portuguese Roll | OAT;WHEAT
 AVOID | Breakfast Rolls | Sausage Breakfast Roll | OAT;WHEAT
@@ -131,11 +130,11 @@ AVOID | Burgers, Pittas, Wraps | Sunset Burger | OAT;WHEAT
 AVOID | The Works | The Big Breakfast | BARLEY;MALT;WHEAT
 AVOID | Burgers, Pittas, Wraps | The Big Cheese | OAT;WHEAT
 AVOID | The Works | The Big Veggie Breakfast | BARLEY;MALT;WHEAT
+AVOID | Burgers, Pittas, Wraps | The Christmas Cracker | OAT;WHEAT
 AVOID | Breakfast Rolls | The Daybreaker | OAT;WHEAT
 AVOID | Burgers, Pittas, Wraps | 'The Great Imitator' Wrap | GLUTEN;WHEAT
 AVOID | The Classics | Toast | BARLEY;MALT;WHEAT
 AVOID | Desserts | Toffee Apple Pastel de Nata | WHEAT
-AVOID | Sides | Tombstone Chips | BARLEY;GLUTEN;MALT
 AVOID | Extras & Garnish | Tortilla Wrap | WHEAT
 AVOID | Desserts | Ultimate Chocolate Brownie | WHEAT
 AVOID | Breakfast Rolls | Veggie Breakfast Roll | OAT;WHEAT

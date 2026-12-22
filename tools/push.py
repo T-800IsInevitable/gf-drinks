@@ -66,24 +66,30 @@ def counts(c):
 
 
 def plan(previous=ROOT / ".previous", data=SITE / "data"):
-    """The message for this publish, or None when no restaurant has a new guide."""
+    """The message for this publish, or None when no restaurant has a new guide or a correction to warn about."""
     new_index = read(data / "restaurants.json")
     if not new_index:
         raise SystemExit("ERROR: no built menus (run tools/build.py first)")
     old = {r["id"]: r for r in (read(previous / "restaurants.json") or {"restaurants": []})["restaurants"]}
-    news, keys = [], []
+    news, keys, corrected = [], [], 0
     for r in new_index["restaurants"]:
         was = old.get(r["id"])
-        if was and was.get("source") == r.get("source"):
-            continue
         full = read(data / "r" / f"{r['id']}.json") or {}
+        before = read(previous / "r" / f"{r['id']}.json") or {}
         c = full.get("changes") if was else None  # a restaurant new to the app has nothing to compare with
+        again = bool(was) and was.get("source") == r.get("source")
+        if again:  # the same guide: only a corrected reading that moves something to the Avoid list is news
+            c = {"nowAvoid": changes.moved(before, full)}
+            if not c["nowAvoid"]:
+                continue
+            corrected += 1
         guide = (r.get("guide") or {}).get("title") or ""
+        kind = "corrected" if again else guide + " guide" if guide and guide != "Allergen guide" else "new guide"
         what = counts(c) if was else f"{(r.get('stats') or {}).get('items', 0)} items with no gluten ingredients"
-        news.append(f"{r['name']}: {guide + ' guide' if guide and guide != 'Allergen guide' else 'new guide'}" + (f": {what}" if what else ""))
+        news.append(f"{r['name']}: {kind}" + (f": {what}" if what else ""))
         # the key a favourite was saved under is the live item's (its section and spelling then), found the way the
         # comparison found it; the phone matches it ignoring only capitals and spacing (site/sw.js)
-        live = changes._index((read(previous / "r" / f"{r['id']}.json") or {}).get("items", []))
+        live = changes._index(before.get("items", []))
         for x in (c or {}).get("nowAvoid") or []:
             o = changes._find(x, live) or x
             keys.append(f"{r['id']}|{o.get('section', '')}|{o.get('name', '')}")
@@ -95,7 +101,7 @@ def plan(previous=ROOT / ".previous", data=SITE / "data"):
         url = "#" + next(r["id"] for r in new_index["restaurants"] if news[0].startswith(r["name"] + ":"))
     # a tag of its own: iPhones replace a notification with the same tag silently (no banner), so one still in the
     # Notification Centre would swallow the next
-    msg = {"title": TITLE, "body": body[:400], "tag": "gf-menus-" + str(new_index.get("built", ""))[:16], "url": url, "nowAvoid": keys[:KEYS_MOST], "badge": len(news)}
+    msg = {"title": TITLE if corrected < len(news) else "A correction in Treat Temple", "body": body[:400], "tag": "gf-menus-" + str(new_index.get("built", ""))[:16], "url": url, "nowAvoid": keys[:KEYS_MOST], "badge": len(news)}
     while msg["nowAvoid"] and len(json.dumps(msg, ensure_ascii=False).encode("utf-8")) > MAX_BYTES:
         msg["nowAvoid"].pop()  # a big change must still arrive; the phone's favourites check then covers fewer items
     return msg

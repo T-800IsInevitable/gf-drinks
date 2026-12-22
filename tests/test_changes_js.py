@@ -115,6 +115,19 @@ class SameAnswerInTheApp(unittest.TestCase):
         live = dict(now, changes={"since": "x", "added": []})
         self.assertEqual(in_js([(live, now)]), [live["changes"]])
 
+    def test_one_guide_read_again_and_two_dishes_with_one_name(self):
+        pairs = []
+        for f in sorted(FIX.glob("menu-*.json")):
+            now = json.loads(f.read_text(encoding="utf-8"))
+            for seed in range(1, 5):
+                was = {**older(now, f"{f.stem}-again-{seed}"), "source": now["source"]}
+                pairs += [(was, now), ({**was, "changes": changes.compare(older(now, f"{f.stem}-before-{seed}"), was, TODAY)}, now)]
+        got = self.check(pairs)
+        self.assertTrue(any(g and g.get("reread") for g in got) and any(g and not g.get("reread") for g in got))
+        dish = lambda s: {"name": "Chicken", "section": s, "order": "asis"}
+        two = {"source": "a", "items": [dish("Bowls"), dish("Wraps")], "avoid": []}
+        self.check([(two, {**two, "source": "b", "items": two["items"][1:]}), ({**two, "source": "b", "items": [], "avoid": [dish("Rolls")]}, two)])
+
 
 if __name__ == "__main__":
     unittest.main()

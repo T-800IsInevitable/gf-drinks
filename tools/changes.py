@@ -5,13 +5,18 @@ The publish workflow downloads the live data (tools/fetch_previous.py) before
 building. When a restaurant's guide has changed, build.py stores the result of
 compare() in that restaurant's data as "changes"; when the guide is the same,
 the live "changes" are carried forward, so they stay visible until the next
-guide arrives.
+guide arrives. A corrected reading of the same guide that moves an item to the
+Avoid list is added to them.
 
 Items are matched by section and name, then by name alone (sections are
 sometimes renamed between editions).
 """
+from collections import Counter
 from datetime import date, datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+
+KINDS = ("nowAvoid", "nowOk", "changed", "added", "removed")
 
 
 def _norm(s):
@@ -35,13 +40,41 @@ def _index(items):
     return by_key, by_name
 
 
-def _find(i, index):
+def _find(i, index, own=None):
+    """By section and name, then by name alone when only one item has it (sections are sometimes renamed). With own (how
+    often i's own menu uses each name) only when i was the only one there too: of two dishes called Chicken, the one left
+    may be the other one."""
     by_key, by_name = index
     hit = by_key.get((i["section"], _norm(i["name"])))
     if hit:
         return hit
     same = by_name.get(_norm(i["name"]), [])
-    return same[0] if len(same) == 1 else None
+    return same[0] if len(same) == 1 and (own is None or own[_norm(i["name"])] == 1) else None
+
+
+def _names(d):
+    return Counter(_norm(i["name"]) for i in d.get("items", []) + d.get("avoid", []))
+
+
+def moved(prev, new):
+    """What prev had on the list that new has on the Avoid list."""
+    old_ok = _index(prev.get("items", []))
+    return [_brief(a, gluten=a.get("gluten", [])) for a in new.get("avoid", []) if _find(a, old_ok)]
+
+
+def _reread(prev, new, today):
+    """The same guide, read again: the changes it came with, plus anything the new reading moved to the Avoid list."""
+    now_avoid, live = moved(prev, new), prev.get("changes")
+    if not now_avoid:
+        return live
+    key = lambda x: (x["section"], x["name"])
+    gone = {key(x) for x in now_avoid}
+    out = {**(live or {"since": guide_label(prev), "sinceSource": prev.get("source"), "reread": True, "newAvoid": 0,
+                       "date": (today or uk_today()).isoformat()})}
+    for k in KINDS:
+        out[k] = [x for x in out.get(k) or [] if key(x) not in gone]
+    out["nowAvoid"] += now_avoid
+    return out
 
 
 def uk_today():
@@ -62,27 +95,25 @@ def compare(prev, new, today=None):
     if not prev:
         return None
     if prev.get("source") == new.get("source"):
-        return prev.get("changes")
+        return _reread(prev, new, today)
     old_ok, old_avoid = _index(prev.get("items", [])), _index(prev.get("avoid", []))
     new_ok, new_avoid = _index(new.get("items", [])), _index(new.get("avoid", []))
+    old_names, new_names = _names(prev), _names(new)
     out = {"since": guide_label(prev), "sinceSource": prev.get("source"), "date": (today or uk_today()).isoformat(),
            "nowAvoid": [], "nowOk": [], "changed": [], "added": [], "removed": [], "newAvoid": 0}
     for i in new.get("items", []):
-        was = _find(i, old_ok)
+        was = _find(i, old_ok, new_names)
         if was:
             if _how(was) != _how(i):
                 out["changed"].append(_brief(i, was=_how(was), now=_how(i)))
-        elif _find(i, old_avoid):
+        elif _find(i, old_avoid, new_names):
             out["nowOk"].append(_brief(i))
         else:
             out["added"].append(_brief(i))
-    for a in new.get("avoid", []):
-        if _find(a, old_ok):
-            out["nowAvoid"].append(_brief(a, gluten=a.get("gluten", [])))
-        elif not _find(a, old_avoid):
-            out["newAvoid"] += 1
+    out["nowAvoid"] = moved(prev, new)
+    out["newAvoid"] = sum(not _find(a, old_ok) and not _find(a, old_avoid) for a in new.get("avoid", []))
     for i in prev.get("items", []):
-        if not _find(i, new_ok) and not _find(i, new_avoid):
+        if not _find(i, new_ok, old_names) and not _find(i, new_avoid, old_names):
             out["removed"].append(_brief(i))
     return out
 

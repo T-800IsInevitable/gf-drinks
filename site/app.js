@@ -2,7 +2,7 @@
   "use strict";
   // The release. tools/check.py holds it equal to the service worker's cache number (site/sw.js), and the pull request
   // check makes sure it goes up whenever the app's code changes, so phones notice the new code.
-  const APP_VERSION = 56;
+  const APP_VERSION = 60;
   document.documentElement.dataset.version = APP_VERSION;
   // Inside another site's page (there's no server, so no header can refuse that), the app shows nothing but a line
   // saying to open it directly: nothing here should be tapped through someone else's page.
@@ -184,6 +184,9 @@
   // the phone's own date, not UTC's: in summer the UK is an hour ahead
   const today = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const isStale = (r) => !!(r.guide && r.guide.validUntil && r.guide.validUntil < today());
+  // Only a guide that names its season says when it ends. Any other date (validUntil) is when the app was due to look at
+  // the guide again, so it's never given as the guide's own
+  const endText = (r) => ((r.guides || [r.guide]).every((g) => g.runs) ? "covered up to " : "was due a check by ") + fmtDate(r.guide.validUntil);
   function shortSection(s) {
     const map = {
       "Iced Teas & Starbucks Refresha® Drink": "Iced Teas & Refreshas",
@@ -276,7 +279,7 @@
   const sinceCache = new WeakMap();
   function sinceLooked(r) {
     const base = looked[r.id];
-    if (!base || base.source === r.source || typeof self.gfCompare !== "function") return null;
+    if (!base || typeof self.gfCompare !== "function") return null; // the same guide read again: only what's now to avoid
     const hit = sinceCache.get(r);
     if (hit && hit.base === base) return hit.c;
     const c = splitCheck(r, self.gfCompare(base, r));
@@ -298,7 +301,7 @@
       for (const [c, own] of [[mine, true], [r.changes, false]]) {
         if (!c) continue;
         for (const kind of ["added", "changed", "nowOk", "nowAvoid", "nowCheck"]) {
-          (c[kind] || []).forEach((x) => { const k = x.section + "|" + x.name; if (!map.has(k)) map.set(k, { kind, ...x, since: c.since, own }); });
+          (c[kind] || []).forEach((x) => { const k = x.section + "|" + x.name; if (!map.has(k)) map.set(k, { kind, ...x, since: c.since, reread: c.reread, own }); });
         }
       }
       m = { mine, map };
@@ -310,6 +313,7 @@
   const CHG_LABEL = { added: "New", changed: "Order changed", nowOk: "No longer to avoid", nowAvoid: "Now contains gluten", nowCheck: "Now to check in store" };
   function changeNote(r, c) {
     const since = "the " + esc(c.since) + " guide" + (c.own ? " you last looked at" : "");
+    if (c.reread) return "<div class=\"chg-note bad\"><b>" + CHG_LABEL[c.kind] + ".</b> It was on the list until this app's reading of the guide was corrected.</div>";
     if (c.kind === "added") return "<div class=\"chg-note\"><b>New</b> since " + since + ".</div>";
     if (c.kind === "nowOk") return "<div class=\"chg-note\"><b>No longer to avoid.</b> It was on the Avoid list in " + since + ".</div>";
     if (c.kind === "nowAvoid") return "<div class=\"chg-note bad\"><b>Now contains gluten.</b> It had no gluten ingredients in " + since + ".</div>";
@@ -390,6 +394,8 @@
         ? "<div><b>Comes with " + esc(std) + " as standard.</b> Ask for " + esc(listOr(i.ok)) + ".</div>"
         : "<div><b>Usually made with " + esc(std) + "</b> (going by its name). Ask for " + esc(listOr(i.ok)) + ".</div>");
     }
+    const about = (i.asks || []).filter((a) => ASKS[a]).map((a) => ASKS[a].about);
+    if (about.length) out.push("<div>Ask about " + esc(about.join(" and ")) + ". The question is on the staff card.</div>");
     if (i.ok) {
       out.push('<div class="milks">' + i.ok.map((m) => '<span class="milk">' + esc(m) + "</span>").join("") +
         (i.not || []).map((m) => '<span class="milk no"><span class="vh">not </span>' + esc(m) + "</span>").join("") + "</div>");
@@ -517,7 +523,7 @@
     if (n >= 0 && el.children[n]) el.children[n].focus({ preventScroll: true });
   }
   // Which parts of the page show, and the header: one heading, a line under it, and the controls this page has
-  const TITLES = { home: "Treat Temple", places: "Places", map: "Map", saved: "Saved", settings: "Settings", can: "What can I have?" };
+  const TITLES = { home: "Treat Temple", places: "Places", map: "Map", saved: "Saved", settings: "Settings", can: "What can I have?", compare: "Compare chains" };
   const TABS = ["home", "places", "map", "saved"];
   const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
   function renderHeader() {
@@ -531,6 +537,7 @@
     $("guideLine").textContent = page === "home" ? new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + offlineTag()
       : page === "places" ? (data ? [plural(data.restaurants.length, "chain"), Object.keys(cities).length ? plural(Object.keys(cities).length, "city", "cities") : ""].filter(Boolean).join(" · ") + offlineTag() : notYet)
       : page === "can" ? (data ? "Dishes with no gluten ingredients, across the chains" + offlineTag() : notYet)
+      : page === "compare" ? (data ? "What each chain's own guide says" + offlineTag() : notYet)
       : page === "saved" ? (usuals.length ? plural(usuals.length, "usual order") + " · " : "") + plural(favs.size, "favourite") + " · " + plural(Object.keys(notes).length, "note") + offlineTag()
       : r ? (guideLine(r) || r.covers) + offlineTag()
       : page === "menu" ? (data ? plural(data.restaurants.length, "restaurant") + offlineTag() : notYet)
@@ -538,7 +545,7 @@
     $("guideLine").hidden = !$("guideLine").textContent;
     $("backBtn").hidden = TABS.includes(page);
     $("infoBtn").hidden = page !== "home";
-    $("searchBox").hidden = ["map", "saved", "settings", "can"].includes(page);
+    $("searchBox").hidden = ["map", "saved", "settings", "can", "compare"].includes(page);
     $("q").placeholder = r || c ? "Search " + title : page === "places" ? "Search places" : page === "menu" ? "Search all restaurants" : "Search menus and places";
     $("region").hidden = page !== "places" || !Object.keys(cities).length;
     $("filterBtn").hidden = page !== "menu";
@@ -558,6 +565,7 @@
     $("ukView").hidden = !data || !(page === "menu" || page === "saved" || (page === "home" && searching()));
     $("savedView").hidden = page !== "saved";
     $("canView").hidden = page !== "can" || !data;
+    $("compareView").hidden = page !== "compare" || !data;
     $("cityView").hidden = page !== "city" || (loadFailed && !city());
     $("mapPage").hidden = page !== "map";
     $("info").hidden = page !== "settings";
@@ -616,10 +624,12 @@
     // a search leaves a restaurant's own banner up: elsewhere each menu's heading in the results says it's out of date
     $("stale").classList.toggle("hide-searching", selected === ALL);
     if (selected === ALL) {
-      $("stale").innerHTML = lines.map((r) => '<button type="button" class="stale-line" data-gotorest="' + esc(r.id) + '"><b>' + esc(r.name) +
+      // more than one is one line: they'd push everything else off the screen
+      $("stale").innerHTML = lines.length > 1 ? '<button type="button" class="stale-line" data-gotorest="places"><b>' + lines.length + " guides may be out of date:</b> " +
+        esc(listOr(lines.map((r) => r.name), "and")) + ' <span class="go">&rsaquo;</span></button>' : lines.map((r) => '<button type="button" class="stale-line" data-gotorest="' + esc(r.id) + '"><b>' + esc(r.name) +
         ' guide may be out of date</b> <span class="go">&rsaquo;</span></button>').join("");
     } else $("stale").innerHTML = stale.map((r) =>
-      "<p><b>" + esc(r.name) + " guide may be out of date.</b> It covered up to " + esc(fmtDate(r.guide.validUntil)) +
+      "<p><b>" + esc(r.name) + " guide may be out of date.</b> It " + esc(endText(r)) +
       ". Check in store before ordering" + (safeUrl(r.officialUrl) ? ', or see <a href="' + esc(safeUrl(r.officialUrl)) + '" target="_blank" rel="noopener">their allergen info</a>' : "") + "." +
       (r.latestGuide ? " " + esc(r.latestGuide.note) + " (checked " + esc(fmtDate(r.latestGuide.checked)) + ")" : "") + "</p>").join("");
     renderAge();
@@ -636,7 +646,7 @@
     $("openStrip").hidden = full || page === "home";
     // the headline tip, then "Not certified gluten free." A restaurant that says it's accredited has that claim in the
     // sheet, in its own words; with a headline to fit, the line keeps to what to watch for
-    const claims = r && (r.notices || []).some((n) => n.kind === "accreditation");
+    const claims = r && accreditation(r).length;
     $("stripText").innerHTML = (r && r.headline ? "<b>" + esc(r.headline) + "</b> " : "") + (claims && r.headline ? "" : esc(certShort(scope()))) +
       (selected === ALL && stale.length ? " " + stale.length + (stale.length === 1 ? " guide" : " guides") + " may be out of date." : "");
     $("stripLabel").textContent = tips.length ? "Tips and warnings" : "Warnings";
@@ -665,14 +675,28 @@
   }
   $("introDone").addEventListener("click", () => { introNow.delete(MENUS); renderBanners(); });
   $("cityStrip").addEventListener("click", () => { introNow.add(region); renderCity(); }); // the folded city introduction, in full for this visit
+  // Where a guide says the restaurant is accredited. A guide can call its own food gluten free without saying that (Greggs),
+  // and both kinds of notice are "accreditation" in the data
+  const accreditation = (r) => (r.notices || []).filter((n) => n.kind === "accreditation" && /accredit/i.test(n.text));
+  const ownClaim = (r) => (r.notices || []).some((n) => n.kind === "accreditation");
   // The certified-or-not card in a few words, for the folded line
   function certShort(rs) {
-    const claim = rs.filter((r) => (r.notices || []).some((n) => n.kind === "accreditation"));
+    const claim = rs.filter((r) => accreditation(r).length);
     if (!claim.length) return "Not certified gluten free.";
     const names = listOr(claim.map((r) => r.name)).replace(/ or /, " and ");
     return (rs.length === 1 ? "" : "Only ") + names + (claim.length === 1 ? " says it's" : " say they're") + " accredited by Coeliac UK.";
   }
 
+  // A saved dish whose section has been renamed since. Its name alone finds it only when this menu, and the one it was
+  // saved from (as last looked at), have one dish of that name: of two called Chicken, the one left may be the other one.
+  // named: every row with the name now, for a link, which has no older menu to go by
+  function followed(r, section, name) {
+    const is = (x) => norm(x.name) === norm(name), named = r.items.concat(r.avoid).filter(is);
+    const here = named.filter((x) => x.section === section), old = looked[r.id];
+    const was = old ? old.items.concat(old.avoid).filter(is) : [];
+    const one = here.length === 1 ? here[0] : named.length === 1 && was.length === 1 && was[0].section === section ? named[0] : null;
+    return { i: one && r.items.includes(one) ? one : null, named, was };
+  }
   // Saved favourites that are now on the Avoid list, or missing from the latest guide. These stay until removed.
   function favProblems() {
     const out = [];
@@ -682,10 +706,11 @@
       const name = rest.join("|");
       const r = byId(rid);
       if (!r || r.items.some((i) => i.section === section && i.name === name)) continue;
-      const same = r.items.filter((i) => norm(i.name) === norm(name));
-      if (same.length === 1) { // only its section was renamed: follow it quietly
+      const { i: same } = followed(r, section, name);
+      if (same) { // only its section was renamed: follow it quietly, with its note
         favs.delete(k);
-        favs.add(favKey(r, same[0]));
+        favs.add(favKey(r, same));
+        if (noteOf(k) && !noteOf(favKey(r, same)) && setNote(favKey(r, same), noteOf(k))) setNote(k, "");
         moved = true;
         continue;
       }
@@ -721,7 +746,7 @@
     if (go) goTo(go.dataset.gotorest);
   });
 
-  $("stale").addEventListener("click", (e) => { const go = e.target.closest("[data-gotorest]"); if (go) goTo(go.dataset.gotorest); });
+  $("stale").addEventListener("click", (e) => { const go = e.target.closest("[data-gotorest]"); if (go) goTo(go.dataset.gotorest, go.dataset.gotorest === "places" ? { view: { sec: UK } } : {}); });
 
   const seen = () => new Set(savedKeys(SEEN_KEY));
   const counts = (c) => [["nowAvoid", "now contain gluten"], ["nowCheck", "now to check in store"], ["nowOk", "no longer to avoid"], ["changed", "ordered differently"],
@@ -772,7 +797,7 @@
       (selected === ALL ? '<button type="button" class="pill-btn" data-gotorest="' + esc(r.id) + '">Open</button>' : "") +
       '<button type="button" class="link-btn" data-seen-new="' + esc(r.id) + '">Dismiss</button></p></div>').join("") +
       news.map(([r, c]) => '<div class="news-row' + (c.nowAvoid.length || (c.nowCheck || []).length ? " bad" : "") + '"><p><b>' + esc(r.name) +
-      (skipped(r, c) ? " has new guides.</b> Since the " + esc(c.since) + " guide you last looked at: " : " has a new guide.</b> Since " + esc(c.since) + ": ") +
+      (c.reread ? " has a correction.</b> The app read its guide again: " : skipped(r, c) ? " has new guides.</b> Since the " + esc(c.since) + " guide you last looked at: " : " has a new guide.</b> Since " + esc(c.since) + ": ") +
       esc(counts(c).join(", ")) + "." + esc(favLine(r, c)) + '</p><p class="news-btns">' +
       '<button type="button" class="pill-btn" data-news="' + esc(r.id) + '">See what changed</button>' +
       '<button type="button" class="link-btn" data-seen="' + esc(r.id) + '">Dismiss</button></p></div>').join("");
@@ -794,6 +819,7 @@
     renderNews();
     renderList();
   });
+  const REREAD = "The guide is the same one. The app's reading of it was corrected.";
   function openChanges(r) {
     if (!r) return;
     const mine = sinceLooked(r), theirs = r.changes;
@@ -813,21 +839,22 @@
     $("changesTitle").textContent = r.name + ": what changed";
     $("changesBody").innerHTML =
       (showMine ? (both ? '<h3 class="kicker chg-part">Since you last looked</h3>' : "") +
-        part(mine, "Compared with the " + esc(mine.since) + " guide, the last one you looked at.") : "") +
+        part(mine, mine.reread ? REREAD : "Compared with the " + esc(mine.since) + " guide, the last one you looked at.") : "") +
       (showTheirs ? (both ? '<h3 class="kicker chg-part">This guide\'s own list</h3>' : "") +
-        part(theirs, "Compared with the " + esc(theirs.since) + " guide. Noticed " + esc(fmtDate(theirs.date)) + ".") : "");
+        part(theirs, (theirs.reread ? REREAD : "Compared with the " + esc(theirs.since) + " guide.") + " Noticed " + esc(fmtDate(theirs.date)) + ".") : "");
     openDialog($("changes"));
   }
 
   // The note under the search box, adjusted when a restaurant's own guide makes a gluten free claim.
   function renderCertNote() {
     const rs = scope();
-    const claim = rs.filter((r) => (r.notices || []).some((n) => n.kind === "accreditation"));
+    const claim = rs.filter((r) => accreditation(r).length);
     const names = (arr) => listOr(arr.map((r) => r.name)).replace(/ or /, " and ");
     $("certText").innerHTML = "<b>No gluten ingredients isn't the same as certified gluten free.</b> " + (claim.length
       ? esc(names(claim)) + (claim.length === 1 ? " says it's" : " say they're") + " accredited by Coeliac UK: see " +
-        (claim.length === 1 ? "its" : "their") + " own words in the warnings." + (claim.length < rs.length ? " The others don't call the items listed here gluten free." : "") +
+        (claim.length === 1 ? "its" : "their") + " own words in the warnings." + (claim.length < rs.length ? " The others' guides don't say that." : "") +
         (rs.length === 1 ? " It doesn't guarantee against cross-contact." : " No restaurant here guarantees against cross-contact.")
+      : rs.length === 1 && ownClaim(rs[0]) ? esc(rs[0].name) + " calls some items gluten free: see its own words in the warnings. Its guide doesn't say it's accredited, and it doesn't guarantee against cross-contact."
       : rs.length === 1 ? esc(rs[0].name) + " doesn't call the items listed here gluten free, and doesn't guarantee against cross-contact."
       : "These restaurants don't call the items listed here gluten free, and don't guarantee against cross-contact.");
   }
@@ -837,8 +864,14 @@
   function searchTerms(rs, q) {
     let ts = terms(q);
     const words = (arr) => (arr || []).flatMap((o) => terms(o));
-    const out = ts.map((t) => ({ t, rs: rs.filter((r) => r.items.some((i) => words(i.not).includes(t))) }))
-      .filter((o) => o.rs.length && !o.rs.some((r) => r.items.some((i) => words(i.ok).includes(t))));
+    const ruledOut = (i, t) => words(i.not).includes(t);
+    let out = ts.map((t) => ({ t, rs: rs.filter((r) => r.items.some((i) => ruledOut(i, t))) }))
+      .filter((o) => o.rs.length && !o.rs.some((r) => r.items.some((i) => words(i.ok).includes(o.t))));
+    // the word means the milk when the search says so ("oat milk"), stands alone, or goes with a drink that has a choice
+    // ("oat latte"). In "oat cookie" or "almond croissant" it's part of the name, and stays in the search
+    const others = ts.filter((t) => !out.some((o) => o.t === t));
+    out = out.filter((o) => !others.length || o.rs.some((r) => others.some((t) => terms(r.optionLabel || "").includes(t)) ||
+      r.items.some((i) => ruledOut(i, o.t) && matches(i, others))));
     if (!out.length) {
       // "soya milk latte": soya is searched among the milks that are fine, and "milk" itself is dropped
       const labels = new Set(rs.flatMap((r) => terms(r.optionLabel || "")));
@@ -846,10 +879,13 @@
       return { ts: rest.length ? rest : ts, note: "" };
     }
     const label = out[0].rs[0].optionLabel || "option";
-    ts = ts.filter((t) => !out.some((o) => o.t === t) && !terms(label).includes(t));
+    const asked = ts;
+    ts = others.filter((t) => !terms(label).includes(t));
+    const swaps = ts.length && rs.some((r) => r.items.some((i) => (i.ok || []).length && matches(i, ts)));
+    if (!ts.length) ts = asked.filter((t) => !terms(label).includes(t)); // the milk alone: whatever is named after it
     const note = out.map((o) => "<b>" + esc(cap(o.t) + " " + label) + " isn't an option at " + esc(listOr(o.rs.map((r) => r.name))) + ".</b> " +
       (o.t === "oat" ? "Oats count as gluten here, because " + (o.rs.length === 1 ? "its guide lists" : "their guides list") + " them as a gluten cereal." : (o.rs.length === 1 ? "Its guide doesn't" : "Their guides don't") + " show it free from gluten.")).join(" ") +
-      (ts.length ? " These have no gluten ingredients with another " + esc(label) + ":" : "");
+      (swaps ? " These have no gluten ingredients with another " + esc(label) + ":" : "");
     return { ts, note };
   }
 
@@ -863,9 +899,11 @@
     if (selected !== ALL || rs.length < 2) return { rs, q };
     const words = terms(q);
     for (let n = Math.min(3, words.length); n > 0; n--) {
-      const head = words.slice(0, n);
-      const hit = rs.filter((r) => { const nm = terms(r.name); return head.every((t) => nm.some((w) => nameWord(t, w))); });
-      if (hit.length === 1) return { rs: hit, q: words.slice(n).join(" ") };
+      const head = words.slice(0, n), whole = (r) => terms(r.name).join("") === head.join(""); // "pizza express" too
+      const hit = rs.filter((r) => { const nm = terms(r.name); return whole(r) || head.every((t) => nm.some((w) => nameWord(t, w))); });
+      // one word that's also a dish somewhere else ("pizza") is the dish, unless it's the restaurant's whole name
+      const dish = n === 1 && hit.length === 1 && !whole(hit[0]) && rs.some((r) => r !== hit[0] && r.items.concat(r.avoid).some((i) => terms(i.name).includes(head[0])));
+      if (hit.length === 1 && !dish) return { rs: hit, q: words.slice(n).join(" ") };
     }
     return { rs, q };
   }
@@ -905,6 +943,24 @@
         : [...new Set(ps.map(([cid]) => cid))].map((cid) => { const n = ps.filter(([x]) => x === cid).length;
           return '<button type="button" class="link-btn" data-elsewhere="' + esc(cid) + '">' + plural(n, "place") + " in " + esc(cities[cid].name) + " &rsaquo;</button>"; }).join(""));
   }
+  // how many letters differ between two words (added, dropped, changed)
+  function lettersApart(a, b) {
+    let row = [...b].map((_, k) => k + 1);
+    [...a].forEach((x, n) => { let left = n + 1, corner = n; row = [...b].map((y, k) => { const here = Math.min(left + 1, row[k] + 1, corner + (x === y ? 0 : 1)); corner = row[k]; left = here; return here; }); });
+    return row[row.length - 1];
+  }
+  // A search that found nothing on either list: the same words with a misspelt one put right from the dishes' own names,
+  // offered as a button and never searched for unasked. "" when nothing close would find anything
+  function didYouMean(rs, typed) {
+    const rows = rs.flatMap((r) => r.items.concat(r.avoid)), split = (s) => norm(s).split(/[^a-z0-9ßäöü]+/).filter(Boolean);
+    const known = new Set(rows.flatMap((i) => split(i.name)).filter((w) => w.length > 3));
+    const fixed = split(typed).map((w) => {
+      if (w.length < 4 || !terms(w).length || rows.some((i) => matches(i, w))) return w;
+      const [best, d] = [...known].map((k) => [k, lettersApart(w, k)]).sort((a, b) => a[1] - b[1])[0] || ["", 9];
+      return d <= (w.length < 6 ? 1 : 2) ? best : w;
+    }).join(" ");
+    return fixed !== split(typed).join(" ") && rows.some((i) => matches(i, fixed)) ? fixed : "";
+  }
   // What the search box and the chip leave to show: the restaurants in scope, and each one's matching items and
   // Avoid rows (the status buttons are applied by the callers, so the counts on them can be worked out here too).
   function visibleRows() {
@@ -920,6 +976,36 @@
     const avoid = new Map(rs.map((r) => [r, r.avoid.filter((a) => matches(a, ts) && inFilter(r, a) && inCourse(a))]));
     return { q, rs, ts, note, multi, items, avoid };
   }
+  // A long menu's first heading has a "Jump to" button for the others: in the heading's own line, so the first dish stays
+  // put. (Not a select: WebKit's own style for one breaks the content security policy)
+  const JUMP_FROM = 6;
+  const jumpHeads = () => [...$("list").querySelectorAll(".group-h")];
+  function addJump(on) {
+    const heads = jumpHeads();
+    if (!on || heads.length < JUMP_FROM) return;
+    heads.forEach((h) => { h.tabIndex = -1; });
+    heads[0].insertAdjacentHTML("beforeend", '<button type="button" class="link-btn jump" data-jump aria-haspopup="dialog">Jump to &rsaquo;</button>');
+  }
+  $("list").addEventListener("click", (e) => {
+    if (!e.target.closest("[data-jump]")) return;
+    $("jumpBody").innerHTML = jumpHeads().map((h, k) => '<button type="button" class="pick-opt" data-to="' + k + '"><span class="po-main"><b>' + esc(h.firstChild.textContent) + "</b></span></button>").join("");
+    openDialog($("jumpTo"));
+  });
+  $("jumpBody").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-to]");
+    if (!b) return;
+    $("jumpTo").close();
+    const to = jumpHeads()[Number(b.dataset.to)];
+    to.scrollIntoView({ block: "start" });
+    to.focus({ preventScroll: true });
+  });
+  $("list").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mean]");
+    if (!b) return;
+    $("q").value = b.dataset.mean;
+    $("q").dispatchEvent(new Event("input", { bubbles: true }));
+    $("q").focus();
+  });
   function renderList() {
     if (page === "home") { // only a search shows rows on Home: what it finds by name, then the matching items
       $("hits").innerHTML = hitsHtml($("q").value);
@@ -967,11 +1053,14 @@
     }
     const glutenHits = rs.reduce((n, r) => n + avoidFound.get(r).length, 0);
     // what to say when no row shows. Above the Avoid list on its own (the Filter sheet's Avoid) there's nothing to say
-    const empty = searching() ? 'No items with no gluten ingredients match "' + esc($("q").value.trim()) + '".' +
-        (glutenHits ? " " + plural(glutenHits, "match is", "matches are") + " on the Avoid list below." : "")
+    const mean = searching() && !shown && !glutenHits ? didYouMean(rs, q) : "";
+    const empty = searching() ? (glutenHits ? 'No items with no gluten ingredients match "' + esc($("q").value.trim()) + '". ' + plural(glutenHits, "match is", "matches are") + " on the Avoid list below."
+        : 'Nothing matches "' + esc($("q").value.trim()) + '", on the list or the Avoid list.' +
+          (mean ? '</p><p class="empty-links"><button type="button" class="link-btn" data-mean="' + esc(mean) + '">Did you mean ' + esc(mean) + "?</button>" : ""))
       : filter.kind === "fav" ? (page === "menu" && favs.size ? "No saved favourites here yet" : [...favs].some((k) => !k.startsWith("city:")) ? "None of your favourites is on a menu now." : "No dishes or drinks saved yet. Open an item and tap ☆ Save.")
       : pick.gluten && !pick.straight && !pick.change ? "" : "Nothing here with no gluten ingredients" + (courseNote() ? courseNote() + ": tap All for everything." : ".");
-    $("list").innerHTML = (mineOnly ? groupH("Your favourites") : "") + (filter.kind === "fav" && !searching() ? favShareBar() : "") + (html ? mine + html : empty ? '<p class="empty">' + empty + "</p>" : "");
+    $("list").innerHTML = (mineOnly ? groupH("Your favourites") : "") + (filter.kind === "fav" && !searching() ? favShareBar() : "") + (html ? mine + html : empty ? '<p class="empty">' + (page === "saved" && !searching() && !favs.size ? treat("saved") : "") + empty + "</p>" : "");
+    addJump(!multi && !searching() && page === "menu");
     $("listExtras").innerHTML = html || !searching() ? "" : (page === "home" ? "" : elsewhere($("q").value)) + addMenuLink;
     $("listExtras").hidden = !$("listExtras").innerHTML;
     // matches on both lists: the ones to avoid are further down, so the top says they're there
@@ -1099,7 +1188,7 @@
   }
   // Rows that open a page are links, so they say where they go; the ones for a place in a city open its row there
   const optHtml = (attrs, icon, name, line, meta) => "<" + attrs + ">" + icon + '<span class="po-main"><b>' + esc(name) + "</b>" + (line ? "<span>" + esc(line) + "</span>" : "") + "</span>" + meta;
-  const poMeta = (t) => '<span class="po-meta">' + esc(t) + "</span>";
+  const poMeta = (t) => '<span class="po-meta">' + esc(t).split(" · ").join("<br>") + "</span>"; // food over drinks: side by side they squeezed the name
   // a restaurant this phone hasn't opened since it arrived is tagged New (an out-of-date guide outranks it)
   function chainRow(r, line) {
     const about = line || [r.id === store.get(LAST_KEY) ? "Last used" : "", r.type, guideLine(r)].filter(Boolean).join(" · ");
@@ -1147,6 +1236,7 @@
     const total = countText({ stats: { items: sum("items"), food: sum("food"), drinks: sum("drinks") } }); // split, as for one restaurant
     const as = areas(), rows = (some) => chooserOrder(some).map((r) => chainRow(r)).join(""), near = nearRowsHtml();
     list.innerHTML = (near ? groupH("Near you") + near + groupH("Chains") : "") +
+      (rs.length > 1 ? '<p class="pick-share"><a class="pill" href="#compare">Compare chains</a></p>' : "") +
       optHtml('a class="pick-opt" href="#' + ALL + '"', logoHtml("All restaurants", "icons/icon-192.png"), "All restaurants", "Search and browse everything", poMeta(total)) + "</a>" +
       (as.length > 1 ? as.map((a) => groupH(a) + rows(rs.filter((r) => r.area === a))).join("") + rows(rs.filter((r) => !r.area)) : rows(rs)) +
       '<p class="pick-share">' + addMenuLink + "</p>";
@@ -1167,9 +1257,8 @@
   function renderHome() {
     // first visit: say what the app is, and that the cities are elsewhere
     if (!welcomeNow && !store.get(SEL_KEY) && !store.get(WELCOME_KEY)) { welcomeNow = true; store.set(WELCOME_KEY, "1"); }
-    $("pickWelcome").hidden = !welcomeNow;
     renderHomeNear();
-    $("canHome").innerHTML = data ? CRAVINGS.map(([c, label]) => '<a class="can-btn" href="#can/' + c + '">' + esc(label) + "</a>").join("") : "";
+    $("canHome").innerHTML = data ? CRAVINGS.map(([c, label]) => '<a href="#can/' + c + '">' + treat(c) + "<span>" + esc(label) + "</span></a>").join("") : "";
     $("canPart").hidden = !data;
     $("recent").innerHTML = recents().map((id) => (data && byId(id) ? chainRow(byId(id)) : cities[id] ? cityRow(id) : "")).join("");
     $("recentPart").hidden = !$("recent").innerHTML;
@@ -1178,32 +1267,97 @@
   // folded to a row of its own with the first (nearest) open. A dish opens in its own menu, where the cross-contact warning
   // and Show staff are, so this page is only a way in: it lists dishes with no gluten ingredients (or that need a change,
   // tagged so), and says that the Avoid list isn't part of it.
+  // The treats, each drawn in an arch like a niche in a temple. None is a thing made with gluten: an egg, not toast
+  const TREATS = {
+    hot: "M11 21h21v11a7 7 0 0 1-7 7h-7a7 7 0 0 1-7-7zM32 24h2.5a4.5 4.5 0 0 1 0 9H32M17 15c-2-2.5 2-4 0-6.5M25 15c-2-2.5 2-4 0-6.5",
+    cold: "M14 15h20l-2.5 25h-15zM15 24h18M25 24l4-16h5M20 29l4 1.5-1.5 4-4-1.5z",
+    breakfast: "M12 25c-2.5-7 3-14 10-13 3 .5 4 2 7 2 6 0 10 5 9 11-.7 4-4 5-5 8-1.5 4-5 6-9 5-3-.8-4-3-6-5-2-2.5-5-4.5-6-8zM18.5 24.5a5.5 5.5 0 1 0 11 0 5.5 5.5 0 1 0-11 0",
+    sweet: "M11 26h26c0 6-5 9-10 9h-6c-5 0-10-3-10-9zM24 35v5M18 40h12M14 26a6 6 0 0 1 5-8 6.5 6.5 0 0 1 11 0 6 6 0 0 1 4 8M24 14.5a2 2 0 1 0 0-4 2 2 0 1 0 0 4",
+    meal: "M9 34h30M12 34a12 12 0 0 1 24 0M24 22v-2.5M22 17.5a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 39h24M17 31a7.5 7.5 0 0 1 4.5-5",
+    snack: "M13 23c3 3 19 3 22 0l-3 17H16zM16 23.5V12h4v13M20 16V9h4v16M24 13h4v12M28 11h4v12.5",
+    saved: "M24 10l4.2 8.7 9.5 1.3-6.9 6.6 1.6 9.5-8.4-4.5-8.4 4.5 1.6-9.5-6.9-6.6 9.5-1.3z",
+  };
+  const treat = (c) => TREATS[c] ? '<span class="arch" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="' + TREATS[c] + '"/></svg></span>' : "";
   let canFor = null; // the craving the list on screen is for
   function renderCan() {
-    redraw($("canChips"), CRAVINGS.concat([OTHER]).map(([c, label]) => '<button type="button" data-can="' + c + '" aria-pressed="' + (c === crave) + '">' + esc(label) + "</button>").join(""));
-    const near = osmChains().length && nearAnswer(), km = new Map(near ? near.rows.map((x) => [x.rid, x.km]) : []);
-    const rs = data.restaurants, closest = rs.filter((r) => km.has(r.id)).sort((a, b) => km.get(a.id) - km.get(b.id));
-    const gs = canGroups(closest.concat(chooserOrder(rs.filter((r) => !km.has(r.id)))), crave, kindOf);
+    $("canChips").className = crave ? "chips wrap" : "can-grid"; // the treats until one is chosen, then a row of chips over its dishes
+    redraw($("canChips"), CRAVINGS.concat([OTHER]).map(([c, label]) => '<button type="button" data-can="' + c + '" aria-pressed="' + (c === crave) + '">' + (crave ? esc(label) : treat(c) + "<span>" + esc(label) + "</span>") + "</button>").join(""));
+    // the last answer, whether from a tap or the look-around: each chain's nearest branch that's open, else one with no hours, else a closed one
+    const near = osmChains().length && freshNear(), rank = (b) => openRank(b.hours);
+    const at = new Map(near ? near.rows.map((x) => [x.rid, (x.all || [x]).slice().sort((a, b) => rank(a) - rank(b) || a.km - b.km)[0]]) : []);
+    const rs = data.restaurants, closest = rs.filter((r) => at.has(r.id)).sort((a, b) => rank(at.get(a.id)) - rank(at.get(b.id)) || at.get(a.id).km - at.get(b.id).km);
+    const gs = canGroups(closest.concat(chooserOrder(rs.filter((r) => !at.has(r.id)))), crave, kindOf);
+    const where = (b) => (b ? [metres(b.km), openText(b.hours) || "hours not known", b.where] : []);
     const label = (CRAVINGS.concat([OTHER]).find((c) => c[0] === crave) || [])[1];
     const old = canUnmapped(rs);
     const dish = (r, i) => { const [cls, text] = tagFor(r, i); return '<a class="row can-dish" href="#' + esc(itemRef(r, i)) + '"><span class="nm">' + esc(i.name) +
       "<small>" + esc(shortSection(i.section)) + (i.order === "modify" && i.note ? " · " + esc(i.note) : "") + '</small><span class="tag ' + cls + '">' + esc(text) + "</span></span>" + chev + "</a>"; };
     const open = canFor === crave ? [...$("canList").querySelectorAll("details[open]")].map((d) => d.dataset.id) : null;
     canFor = crave;
-    $("canList").innerHTML = !crave ? '<p class="empty">Choose what you fancy above.</p>'
+    $("canList").innerHTML = !crave ? '<p class="empty">Choose what you fancy to see which chains have it.</p>'
       : gs.length ? gs.map((g, n) => '<details class="can-chain" data-id="' + esc(g.r.id) + '"' + ((open ? open.includes(g.r.id) : n === 0) ? " open" : "") + '><summary class="pick-opt">' + logoHtml(g.r.name, g.r.logo) + '<span class="po-main"><b>' + esc(g.r.name) +
-          "</b><span>" + esc([km.has(g.r.id) ? metres(km.get(g.r.id)) : "", plural(g.items.length, "dish", "dishes")].filter(Boolean).join(" · ")) + "</span></span>" +
+          "</b><span>" + esc([...where(at.get(g.r.id)), plural(g.items.length, "dish", "dishes")].filter(Boolean).join(" · ")) + "</span></span>" +
           (isStale(g.r) ? '<span class="tag t-swap">Out of date</span>' : "") + chev + '</summary><div class="card">' + g.items.map((i) => dish(g.r, i)).join("") + "</div></details>").join("")
       : '<p class="empty">Nothing for "' + esc(label) + '" in the menus on this phone.</p>';
     $("canNote").textContent = !crave ? "" : "Only dishes with no gluten ingredients, or that need a change (tagged), are listed. Anything on a restaurant's Avoid list is left out. Open a dish for its restaurant's warnings, and tell staff when you order." +
-      (near ? "" : " Near me on Home puts the closest first.") + (old.length ? " " + old.map((r) => r.name).join(", ") + (old.length === 1 ? " is" : " are") + " from before this page, so " + (old.length === 1 ? "it shows" : "they show") + " once the phone checks for new menus." : "");
+      (near ? " Open places come first, then those with hours not known, then closed, from where you were " + fmtWhen(near.when) + ". Branches and hours are from OpenStreetMap, which may be out of date." : "") + (old.length ? " " + old.map((r) => r.name).join(", ") + (old.length === 1 ? " is" : " are") + " from before this page, so " + (old.length === 1 ? "it shows" : "they show") + " once the phone checks for new menus." : "");
     $("canNote").hidden = !crave;
+    $("canNear").hidden = !crave || !osmChains().length;
   }
+  // Near me on this page: one look, for this tap only. It doesn't switch the look-around on
+  let canBusy = false;
+  $("canNearBtn").addEventListener("click", async () => {
+    if (canBusy) return;
+    canBusy = true;
+    const say = (t) => { $("canNearNote").textContent = t; };
+    say("Finding your location…");
+    try {
+      const pos = await new Promise((ok, bad) => navigator.geolocation.getCurrentPosition(ok, bad, { timeout: 10000, maximumAge: 120000 }));
+      const at = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+      store.set(NEAR_GRANTED, "1");
+      const rows = inUK(at) ? await lookNear(at) : [];
+      say(!inUK(at) ? "Near me covers the chains' UK branches, and you're outside the UK." : !rows ? NO_LIST
+        : rows.length ? "" : "None of the app's chains is listed within 1 km of you.");
+      if (rows && rows.length) toast("Places near you first");
+      canFor = null; // the first (nearest) opens afresh
+      if (page === "can") renderCan();
+    } catch (e) { say("Couldn't get your location. Check Location Services for Safari in Settings."); }
+    canBusy = false;
+  });
   $("canChips").addEventListener("click", (e) => {
     const b = e.target.closest("[data-can]");
     if (!b) return;
     goTo("can/" + b.dataset.can, { replace: true });
     $("canChips").querySelector('[data-can="' + b.dataset.can + '"]').focus({ preventScroll: true }); // the same page, so the focus stays on the chip
+  });
+  // Compare chains: up to three, chosen in the address (#compare/a,b), each on a card with the same five rows. Their guides'
+  // words are quoted, and what a guide leaves out is said. No score and no tick: the app hasn't been in anyone's kitchen
+  const COMPARE_MAX = 3;
+  const comparing = () => [...new Set((hashText().split("/")[1] || "").split(","))].filter((id) => byId(id)).slice(0, COMPARE_MAX);
+  function renderCompare() {
+    const on = comparing(), rs = data.restaurants.slice().sort((a, b) => a.name.localeCompare(b.name));
+    redraw($("compareChips"), rs.map((r) => '<button type="button" data-compare="' + esc(r.id) + '" aria-pressed="' + on.includes(r.id) + '">' + logoHtml(r.name, r.logo) + esc(r.name) + "</button>").join(""));
+    const quote = (n) => '<blockquote class="w-quote">' + esc(n.text) + (n.pages && n.pages.length ? "<cite>Guide page " + esc(n.pages[0]) + "</cite>" : "") + "</blockquote>";
+    const none = "Its guide doesn't say.";
+    const card = (r) => {
+      const acc = accreditation(r), cc = crossContact(r), shared = r.avoid.filter((a) => a.tag === "Shared fryer").length;
+      const rows = [["Accreditation", acc.length ? acc.map(quote).join("") : "Its guide doesn't say it has any."],
+        ["Shared kitchen", cc ? quote(cc) : none],
+        ["Fryer", shared ? "Its guide marks dishes that may be fried in oil also used for something containing gluten. " + plural(shared, "dish is", "dishes are") + " on the Avoid list for that." : none],
+        ["Guide's age", esc((r.guide.version ? "Dated " + fmtDate(r.guide.version) + ". " : "") + (r.guide.validUntil ? (isStale(r) ? "It " + endText(r) + ", so it may be out of date." : "Next check due by " + fmtDate(r.guide.validUntil) + ".") : ""))],
+        ["No gluten ingredients", esc(r.stats.food == null ? r.stats.items + " items" : "Food " + r.stats.food + " · Drinks " + (r.stats.drinks || 0))]];
+      return '<section class="card cmp" data-id="' + esc(r.id) + '"><h2>' + esc(r.name) + "</h2><dl>" + rows.map(([t, d]) => "<div><dt>" + t + "</dt><dd>" + d + "</dd></div>").join("") +
+        '</dl><a class="link-btn" href="#' + esc(r.id) + '">Open its menu &rsaquo;</a></section>';
+    };
+    $("compareList").innerHTML = on.length ? rs.filter((r) => on.includes(r.id)).map(card).join("") : '<p class="empty">Choose two or three chains above.</p>';
+  }
+  $("compareChips").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-compare]");
+    if (!b) return;
+    const id = b.dataset.compare, on = comparing(), next = on.includes(id) ? on.filter((x) => x !== id) : on.concat([id]);
+    if (next.length > COMPARE_MAX) { toast("Three at most: tap one to take it out first"); return; }
+    goTo("compare" + (next.length ? "/" + next.join(",") : ""), { replace: true });
+    $("compareChips").querySelector('[data-compare="' + id + '"]').focus({ preventScroll: true });
   });
   // Saved: the favourites are the menus' own rows (renderList); under them, saved places in cities and every note
   function renderSaved() {
@@ -1265,7 +1419,9 @@
     $("resultCount").textContent = !$("q").value.trim() ? "" : n ? n + (n === 1 ? " match" : " matches") : none ? none.textContent : "No matches";
   }
   function renderMenu() { renderFilters(); renderStatus(); renderList(); }
+  let drawnDay = today(); // the day the page was drawn, which decides whether a guide is out of date
   function render() {
+    drawnDay = today();
     // the restaurant or city on screen isn't in the app any more (newer data came in under it)
     if ((page === "menu" && selected !== ALL && data && !byId(selected)) || (page === "city" && !city() && !waiting)) { goTo("", { replace: true }); return; }
     syncSearching();
@@ -1280,10 +1436,23 @@
     else if (page === "city") renderCity();
     else if (page === "saved" && data) renderSaved();
     else if (page === "can" && data) renderCan();
+    else if (page === "compare" && data) renderCompare();
+    $("pickWelcome").hidden = page !== "home" || !welcomeNow;
     if (!data || !["home", "menu", "saved"].includes(page)) return;
     renderBanners();
     renderWarnCount();
     renderMenu();
+  }
+
+  // The app is looked at again on another day: a guide may have gone out of date since. A row being read stays open, so
+  // there only the header and the banners are drawn again
+  function newDay() {
+    if (menuRows().some((d) => d.open)) {
+      drawnDay = today();
+      renderHeader();
+      if (data && ["home", "menu", "saved"].includes(page)) renderBanners();
+    } else render();
+    recheckSheets(); // a staff card that's showing says it too
   }
 
   // ---------- pages, their addresses, and Back ----------
@@ -1747,8 +1916,9 @@
       const km = b && kmTo(b, at);
       if (!b || km > 1) continue;
       const cur = best.get(b.rid);
-      if (!cur) best.set(b.rid, { ...b, km, n: 1 });
-      else { cur.n++; if (km < cur.km) Object.assign(cur, b, { km, n: cur.n }); }
+      const one = { km, hours: b.hours, where: b.where }; // all: every branch in reach, so an open one can stand in for a nearer closed one
+      if (!cur) best.set(b.rid, { ...b, km, n: 1, all: [one] });
+      else { cur.n++; cur.all.push(one); if (km < cur.km) Object.assign(cur, b, { km }); }
     }
     return [...best.values()].sort((a, b) => a.km - b.km);
   }
@@ -1788,9 +1958,15 @@
     }
     return spans;
   }
-  // "open now" (until midnight or all day), "open until 19:00", "opens 08:00", "closed today", or "" when the hours
+  // "open now" (until midnight or all day), "open until 19:00", "opens 08:00", "closed now" (shut for the day), "closed today", or "" when the hours
   // aren't known in a plain form. UK time, wherever the phone is: the branches are in the UK.
+  // A tag that gives the week's hours with bank holidays off says so, because the app doesn't know which day is one.
   function openText(tag) {
+    const t = openToday(tag);
+    return t && !t.startsWith("closed") && /\bPH\s+(off|closed)\b/.test(tag) ? t + " (not bank holidays)" : t;
+  }
+  const openRank = (tag) => { const t = openToday(tag); return !t ? 1 : t.startsWith("open ") ? 0 : 2; }; // open, not known, closed
+  function openToday(tag) {
     const { day, min } = cityNow({ timeZone: "Europe/London" });
     const spans = osmToday(tag, day);
     if (spans === null) return "";
@@ -1798,7 +1974,7 @@
     if (on) return on[1] >= 1440 ? "open now" : "open until " + hhmm(on[1]);
     const later = spans.filter(([o]) => o > min);
     if (later.length) return "opens " + hhmm(later[0][0]);
-    return "closed today";
+    return spans.length ? "closed now" : "closed today";
   }
   const listDate = (iso) => (iso ? new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "");
   function renderNear(rows, fetched, note) {
@@ -1865,7 +2041,8 @@
   let nearAuto = store.get(NEAR_AUTO_KEY) === "on";
   let nearBusy = false, nearTriedAt = 0;
   // the saved answer while it's fresh and the look-around is on, else null
-  const nearAnswer = () => { const s = savedNear(); return nearAuto && s && s.rows.length && Date.now() - new Date(s.when).getTime() < NEAR_FRESH_MS ? s : null; };
+  const freshNear = () => { const s = savedNear(); return s && s.rows.length && Date.now() - new Date(s.when).getTime() < NEAR_FRESH_MS ? s : null; };
+  const nearAnswer = () => (nearAuto ? freshNear() : null);
   // the pages that show what's near, brought up to date without touching the button that opened Near me (the focus goes back to it)
   function renderNearby() {
     if (page === "home") renderHomeNear();
@@ -2120,27 +2297,29 @@
     } else {
       html += '<p class="muted">No warnings were found in this guide. That doesn\'t mean there aren\'t any risks.</p>';
     }
-    if (r.gaps && r.gaps.length) {
-      html += "<h3 class=\"kicker\">What the guide doesn't tell you</h3><ul class=\"w-gaps\">" + r.gaps.map((g) => "<li>" + esc(g) + "</li>").join("") + "</ul>";
+    const gaps = (r.gaps || []).concat(r.items.some((i) => (i.asks || []).some((a) => ASKS[a])) ? [ASKS_GAP] : []);
+    if (gaps.length) {
+      html += "<h3 class=\"kicker\">What the guide doesn't tell you</h3><ul class=\"w-gaps\">" + gaps.map((g) => "<li>" + esc(g) + "</li>").join("") + "</ul>";
     }
     const decided = r.items.concat(r.avoid).filter((i) => i.decided);
     if (decided.length) {
       html += "<h3 class=\"kicker\">How the app decided some items</h3><ul class=\"notes\">" +
         decided.map((i) => "<li><b>" + esc(i.name) + ":</b> " + esc(i.decided) + "</li>").join("") + "</ul>";
     }
-    if (isStale(r)) html += '<p class="w-stale">This guide covered up to ' + esc(fmtDate(r.guide.validUntil)) + ". A newer one may be out.</p>";
+    if (isStale(r)) html += '<p class="w-stale">This guide ' + esc(endText(r)) + ". A newer one may be out.</p>";
     return html;
   }
   function openWarnings() {
     if (!data) return;
     const r = byId(selected);
     $("warnTitle").textContent = r ? r.name + (r.tips && r.tips.length ? ": tips and warnings" : ": warnings") : "Warnings";
-    const claim = scope().filter((x) => (x.notices || []).some((n) => n.kind === "accreditation")).map((x) => x.name);
+    const claim = scope().filter((x) => accreditation(x).length).map((x) => x.name);
     $("warnBody").innerHTML =
       '<div class="w-intro"><p><b>"No gluten ingredients" means the restaurant\'s guide lists no gluten cereal for that item.</b> ' +
       (claim.length
         ? "It isn't the app's gluten free claim. " + esc(listOr(claim)) + " says it's accredited by Coeliac UK, in its own words below; " +
           "the app still lists items by their ingredients. "
+        : r && ownClaim(r) ? "It isn't the app's gluten free claim. " + esc(r.name) + " calls some items gluten free, in its own words below; its guide doesn't say it's accredited. "
         : "It isn't a gluten free claim: these guides don't call the items listed here \"gluten free\", and none claim to test for gluten or promise " +
           "there's been no contact with it. ") +
       "If you have coeliac disease, ask staff about shared equipment such as toasters, fryers and tongs.</p></div>" +
@@ -2293,6 +2472,18 @@
       default: return "Please check this with staff.";
     }
   }
+  // The questions a dish's own staff card asks (tools/asks.py picks which): the app's own words, so never a claim
+  const ASKS = {
+    fryer: { about: "the fryer", ask: "If it's fried, is the oil also used for anything with gluten?" },
+    toaster: { about: "the toaster", ask: "Could you use a clean toaster or grill, not one that's had bread on it?" },
+    jug: { about: "the milk jug", ask: "Could you use a clean milk jug and steam wand?" },
+  };
+  const ASKS_GAP = "The staff card for some dishes asks about the fryer, toaster or milk jug. Those questions are this app's own, for dishes that are likely to need them. No question on a dish doesn't mean it's cooked separately.";
+  // each question once, naming its dishes when the order has more than one
+  const asksHtml = (lines) => Object.keys(ASKS).map((k) => {
+    const names = [...new Set(lines.filter((l) => (l.i.asks || []).includes(k)).map((l) => l.i.name))];
+    return names.length ? '<p class="staff-coeliac staff-q">' + (lines.length > 1 ? "<b>" + esc(names.join(", ")) + ":</b> " : "") + esc(ASKS[k].ask) + "</p>" : "";
+  }).join("");
   // Every staff card, for one item, the order being built or a usual. It's only ever made from what checkItems allows on
   // the menu as it is now: with anything wrong there's no card, and what's wrong is named.
   let card = null; // the card on screen: { rid, saved: items as order.js keeps them, one: an item's own card, name: a usual's }
@@ -2315,8 +2506,8 @@
           '<p class="staff-order">' + esc((r.order && r.order.cardLine) || "Only what's listed here, please.") + "</p>") +
       (local ? local.card.slice(0, 2).map((x) => '<p class="staff-coeliac" lang="' + esc(r.language) + '">' + esc(x.text) + "</p>").join("") : "") +
       '<p class="staff-coeliac">I have coeliac disease, so I can\'t have any gluten, even a trace.</p>' +
-      '<p class="staff-coeliac">Could you please use clean equipment?</p>' +
-      (isStale(r) ? '<p class="staff-coeliac">Please check this is still right: the allergen guide it comes from covered up to ' + esc(fmtDate(r.guide.validUntil)) + " and may be out of date.</p>" : "") +
+      '<p class="staff-coeliac">Could you please use clean equipment?</p>' + asksHtml(lines) +
+      (isStale(r) ? '<p class="staff-coeliac">Please check this is still right: the allergen guide it comes from ' + esc(endText(r)) + " and may be out of date.</p>" : "") +
       (warn ? '<blockquote class="w-quote staff-warn">' + esc(warn.text) + "<cite>" + esc(possessive(r.name)) + " allergen guide" +
         (warn.pages && warn.pages.length ? ", page " + esc(warn.pages[0]) : "") + "</cite></blockquote>" : "") +
       '<p class="muted">Turn the screen towards staff. From ' + esc(possessive(r.name)) + " allergen guide" + (pages.length ? ", " + esc(pageText(pages).toLowerCase()) : "") + ".</p>";
@@ -2352,17 +2543,18 @@
   const orderable = (r, k) => r.items.find((i) => canOrder(i) && favKey(r, i) === k) || null;
   const orderLines = (r) => checkItems(r, [...new Set(r && Array.isArray(orders[r.id]) ? orders[r.id] : [])].filter((k) => typeof k === "string")
     .map((k) => ({ key: k, name: k.split("|").slice(2).join("|"), opt: typeof orderOpts[k] === "string" ? orderOpts[k] : "" })));
-  const saveOrders = () => { store.set(ORDER_KEY, JSON.stringify(orders)); store.set(ORDER_OPTS_KEY, JSON.stringify(orderOpts)); };
+  const saveOrders = () => (store.set(ORDER_KEY, JSON.stringify(orders)) && store.set(ORDER_OPTS_KEY, JSON.stringify(orderOpts))) || noRoom();
   function setOrder(r, keys) {
     orders[r.id] = keys;
     for (const k of Object.keys(orderOpts)) if (k.startsWith(r.id + "|") && !keys.includes(k)) delete orderOpts[k];
-    saveOrders();
+    return saveOrders();
   }
   // true: added; false: taken out; null: refused, because it isn't on the list of items with no gluten ingredients
+  let orderKept = true; // whether the phone had room for the last change: if not, that has been said, and the order lasts this visit
   function toggleOrder(r, k) {
     if (!orderable(r, k)) { toast("That can't go in an order: it isn't on " + possessive(r.name) + " list of items with no gluten ingredients"); return null; }
     const keys = Array.isArray(orders[r.id]) ? orders[r.id] : [], on = !keys.includes(k);
-    setOrder(r, on ? keys.concat(k) : keys.filter((x) => x !== k));
+    orderKept = setOrder(r, on ? keys.concat(k) : keys.filter((x) => x !== k));
     syncOrderButtons(r);
     return on;
   }
@@ -2470,7 +2662,7 @@
     const r = byId(key.split("|")[0]);
     if (!r) return;
     const on = toggleOrder(r, key);
-    if (on !== null) toast(on ? "Added to your " + r.name + " order (" + orderLines(r).length + ")" : "Taken out of your " + r.name + " order");
+    if (on !== null && orderKept) toast(on ? "Added to your " + r.name + " order (" + orderLines(r).length + ")" : "Taken out of your " + r.name + " order");
   }
 
   // ---------- usual orders: an order kept under a name, shown to staff from Home ----------
@@ -2626,6 +2818,7 @@
       showUploadState();
     } catch (e) {
       store.remove(KEY_KEY);
+      if (e instanceof TypeError) { toast("Couldn't reach GitHub to check that key. Check your signal, then save it again."); return; } // what was pasted stays in the box
       toast("That key can't upload to " + repo.name + ". Check " + repo.name + " is picked and Contents is Read and write.");
     }
   });
@@ -3035,8 +3228,12 @@
       const name = nameParts.join("|"), r = byId(head);
       if (!r) { skip.push({ label: name, why: "is from a restaurant not in this app" }); continue; }
       let i = r.items.find((x) => x.section === section && x.name === name);
-      if (!i) { const same = r.items.filter((x) => norm(x.name) === norm(name)); if (same.length === 1) i = same[0]; }
-      const label = (i ? i.name : name) + " at " + r.name;
+      let label = name + " at " + r.name;
+      if (!i) {
+        const f = followed(r, section, name);
+        i = f.i || (f.was.length < 2 && f.named.length === 1 && r.items.includes(f.named[0]) ? f.named[0] : null);
+        if (i && i.section !== section) label = i.name + " at " + r.name + ", now under " + shortSection(i.section); // seen before it's added
+      }
       if (i) { if (favs.has(favKey(r, i))) have.push(label); else add.set(favKey(r, i), label); continue; }
       const a = r.avoid.find((x) => x.section === section && x.name === name) || r.avoid.find((x) => norm(x.name) === norm(name));
       skip.push({ label, why: a ? "is now on the Avoid list" : "is no longer in the guide" });
@@ -3301,6 +3498,18 @@
     if (!loading) loading = loadNow().finally(() => { loading = null; manual = false; });
     return loading;
   }
+  // Newer menus under a page that's being read: the rows that were open stay open, and a note being typed keeps its words and place
+  function renderKeeping() {
+    const key = (d) => (d.querySelector("[data-fav]") || { dataset: {} }).dataset.fav || rowId(d);
+    const open = new Set(menuRows().filter((d) => d.open).map(key)), t = document.activeElement;
+    const typing = t && t.matches("textarea[data-note]") ? [t.dataset.note, t.value, t.selectionStart, t.selectionEnd] : null;
+    const y = window.scrollY;
+    render();
+    menuRows().forEach((d) => { if (open.has(key(d))) d.open = true; });
+    const box = typing && [...document.querySelectorAll("textarea[data-note]")].find((x) => x.dataset.note === typing[0]);
+    if (box) { box.value = typing[1]; box.focus({ preventScroll: true }); box.setSelectionRange(typing[2], typing[3]); }
+    if (open.size) window.scrollTo(0, y);
+  }
   // only the signal changed: the header line, Settings and the how-old line say so, and an open row stays open
   function renderOffline() {
     renderHeader();
@@ -3311,6 +3520,7 @@
     const btn = $("refreshBtn");
     btn.disabled = true;
     btn.textContent = "Checking…";
+    const slow = setTimeout(() => { slowCheck = true; renderAge(); }, SLOW_MS);
     try {
       const idx = await getJSON("data/restaurants.json");
       const prev = raw;
@@ -3343,8 +3553,8 @@
       }
       loadFailed = false;
       if (waiting) settle(); // the address may be one of these menus
-      else if (changed) render();
-      else if (wasOffline !== offlineNow) renderOffline();
+      else if (changed) renderKeeping();
+      else if (offlineNow || wasOffline) renderOffline(); // still offline: the menus may have passed a week old since
       if (offline) {
         if (manual) toast("No connection. Showing the menus saved on this phone.");
       } else if (prev) {
@@ -3359,24 +3569,30 @@
       if (changed) recheckSheets(); // last, so a card it closes is the notice left showing
     } catch (e) {
       if (data) {
-        if (!offlineNow) { offlineNow = true; renderOffline(); }
+        offlineNow = true;
+        renderOffline();
         if (manual) toast("No connection. Showing the menus saved on this phone.");
       } else {
         loadFailed = true;
         render();
       }
     } finally {
+      clearTimeout(slow);
+      if (slowCheck) { slowCheck = false; renderAge(); }
       btn.disabled = false;
       btn.textContent = "Check for new menus";
     }
   }
-  // Once a check has failed and the last good one is over a week old (or there never was one), the page says how old
+  // A check that takes this long counts as no answer yet, so old menus say how old they are while it runs
+  const SLOW_MS = 3000;
+  let slowCheck = false;
+  // Once a check has failed (or is slow) and the last good one is over a week old (or there never was one), the page says how old
   // the menus are; a good check takes the line away
   const AGE_MS = 7 * 864e5;
   function renderAge() {
     const iso = store.get(CHECKED_KEY);
     const d = iso ? new Date(iso) : null, known = !!d && !isNaN(d);
-    const old = offlineNow && !!data && (!known || Date.now() - d > AGE_MS);
+    const old = (offlineNow || slowCheck) && !!data && (!known || Date.now() - d > AGE_MS);
     $("age").hidden = !old;
     $("age").innerHTML = !old ? "" : "<p><b>" + (known ? "Menus last checked on " + esc(fmtDate(iso)) : "This phone hasn't checked for new menus yet") +
       ".</b> Check in store before ordering.</p>" + '<p class="tz-btns"><button type="button" class="pill-btn" data-checknow>Check now</button></p>';
@@ -3560,7 +3776,7 @@
       else toast("Couldn't copy them.");
     }
   });
-  ["filters", "gfcard", "warnings", "staff", "changes", "report", "favImport", "order", "usual", "near", "whatsNew"].forEach((id) => $(id).addEventListener("click", (e) => { if (e.target === $(id)) $(id).close(); }));
+  ["filters", "gfcard", "warnings", "staff", "changes", "report", "favImport", "order", "usual", "near", "whatsNew", "jumpTo"].forEach((id) => $(id).addEventListener("click", (e) => { if (e.target === $(id)) $(id).close(); }));
   ["staff", "gfcard"].forEach((id) => $(id).addEventListener("close", () => { if (!$("staff").open && !$("gfcard").open) letGo(); }));
   $("refreshBtn").addEventListener("click", () => load(true));
   const APP_LINE = "Food and drinks with no gluten ingredients at restaurants and coffee shops";
@@ -3745,6 +3961,7 @@
     if (document.visibilityState !== "visible") return;
     if ($("staff").open || $("gfcard").open) keepAwake();
     checkForUpdate();
+    if (today() !== drawnDay) newDay();
     // a look that fully succeeded within the last minute isn't repeated (the button in Settings always looks)
     if (!offlineNow && Math.abs(Date.now() - new Date(store.get(CHECKED_KEY) || 0)) < 60000) autoNear(false);
     else load(false).then(() => autoNear(false));
