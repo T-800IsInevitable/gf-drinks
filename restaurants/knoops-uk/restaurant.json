@@ -35,6 +35,7 @@
     "The guide lists chocolates and milks separately, not finished drinks, so it doesn't say how each drink is made."
   ],
   "courses": {"drinks": ["Hot chocolate", "Milks and cream", "Sauces and ice cream", "To take home"], "food": ["Bakery"], "addons": ["Milks and cream", "Sauces and ice cream"]},
+  "asks": {"Hot chocolate": "jug"},
   "cravings": {
     "sections": {
       "Hot chocolate": "hot",

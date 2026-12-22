@@ -1,5 +1,17 @@
 [
   {
+    "version": 59,
+    "date": "2026-12-22",
+    "title": "Better questions, and hungry now",
+    "items": [
+      "The staff card asks about the fryer for chips, a clean toaster for a toastie and a clean milk jug for a latte. An order asks each question once and names its dishes.",
+      "What can I have? has its own Near me button. Tap it and the nearest places thought to be open come first. A branch with no hours listed says so.",
+      "Compare chains, under Places: up to three together, in their guides' own words. There's no score, because the app hasn't inspected anywhere.",
+      "Corrected: the app said that Greggs says it's accredited by Coeliac UK. Its guide doesn't say that. Pho's and PizzaExpress' guides do.",
+      "Pho's Bún dishes now use the guide's own words: Pho says it \"can endeavour to remove\" the gluten, which isn't a promise that it can."
+    ]
+  },
+  {
     "version": 58,
     "date": "2026-12-22",
     "title": "Search that finds more, and corrections you can see",

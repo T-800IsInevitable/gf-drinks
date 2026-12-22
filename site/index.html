@@ -145,8 +145,15 @@
   <div id="listExtras" class="empty-links" hidden></div>
   </div>
   <!-- What can I have?: a craving's dishes across the chains (renderCan) -->
+  <div id="compareView" class="view" hidden>
+    <p class="pick-note">These are the restaurants' own words, from their allergen guides. The app hasn't inspected any kitchen, and doesn't say which is safest.</p>
+    <div id="compareChips" class="chips wrap" role="group" aria-label="Chains to compare"></div>
+    <div id="compareList" class="pick-list"></div>
+  </div>
   <div id="canView" class="view" hidden>
     <div id="canChips" class="chips wrap" role="group" aria-label="What you fancy"></div>
+    <p id="canNear" class="pick-share" hidden><button type="button" id="canNearBtn" class="pill-btn">Near me</button></p>
+    <p id="canNearNote" class="pick-note" role="status"></p>
     <p id="canNote" class="pick-note" hidden></p>
     <div id="canList" class="pick-list"></div>
   </div>

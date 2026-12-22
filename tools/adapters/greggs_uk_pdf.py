@@ -236,7 +236,7 @@ def build(folder, config):
     guide_notices = [n for n in guide_notices if not n["text"].endswith("?")]  # a heading run into its question
     for n in guide_notices:  # Greggs' own gluten free claim and its definition, shown word for word as its claim
         if re.search(r"gluten free products|20 ?mg/kg|statement .gluten free", n["text"], re.I):
-            n["kind"], n["label"] = "accreditation", notices.LABELS["accreditation"]
+            n["kind"], n["label"] = "accreditation", "What it calls gluten free"  # it isn't accredited, so not under that name
     for n in table_notes:
         if not any(n["text"] == o["text"] for o in guide_notices):
             guide_notices.append({"kind": "cross-contact", "label": notices.LABELS["cross-contact"], "text": n["text"],

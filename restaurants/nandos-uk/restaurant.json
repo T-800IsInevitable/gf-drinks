@@ -31,6 +31,7 @@
   ],
   "sections": {"last": ["Drinks", "Sides, Extras & Garnish", "Extras & Garnish", "Spices & Sauces"]},
   "courses": {"drinks": ["Drinks"], "food": ["Extras & Garnish", "Sides, Extras & Garnish", "Spices & Sauces", "Chicken", "Sides", "Starters", "Nandinos", "Desserts", "Salads & Bowls", "Sweet Treats", "The Classics", "Burgers, Pittas, Wraps", "Eggs", "Breakfast Rolls", "The Works"], "addons": ["Extras & Garnish", "Spices & Sauces"], "items": {"Nandinos|Kids Pip Organic": "drink", "Nandinos|Semi-skimmed Milk": "drink"}},
+  "asks": {"Sides|Chips": "fryer", "Sides|Fully Loaded Chips": "fryer", "Sides|PERi-Salted Chips": "fryer", "Nandinos|Nandino Chips": "fryer", "Sides, Extras & Garnish|Hash Browns": "fryer", "Starters|HalloOoOoOoumi Sticks": "fryer", "Starters|Halloumi Sticks & Chilli Jam": "fryer", "Starters|Halloumi Sticks & PERi-Honey": "fryer", "Chicken": "none", "Nandinos|Nandino Chicken Wings": "none", "Extras & Garnish|Grilled Halloumi Cheese": "none", "Drinks|Hot Drinks with Milk": "jug"},
   "cravings": {
     "sections": {
       "Chicken": "meal",

@@ -1797,6 +1797,59 @@ def check_f13_build_an_order(env):
     return problems
 
 
+def check_dish_questions(env):
+    """A dish with something to ask about (tools/asks.py) says so in its opened row and asks it on its staff card. A dish
+    without doesn't. An order asks a question once and names the dishes it's for, and not the others."""
+    base, browser = env.base, env.browser
+    problems, seen = [], set()
+    ctx = browser.new_context(color_scheme="light", service_workers="block", **IPHONE)
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: problems.append(f"dish questions: page error: {e}"))
+    for menu in map(menu_of, env.ids):
+        names = [x["name"] for x in menu["items"] + menu["avoid"]]
+        rows = [i for i in menu["items"] if i["order"] in ("asis", "any", "except", "modify") and not i.get("role") and names.count(i["name"]) == 1]
+        plain = next((i for i in rows if not i.get("asks")), None)
+        kind = next((k for k in ("fryer", "toaster", "jug") if k not in seen and sum(i.get("asks") == [k] for i in rows) > (k != "toaster")), None)
+        if not kind or not plain:
+            continue
+        seen.add(kind)
+        asked, rid = [i for i in rows if i.get("asks") == [kind]][:2], menu["id"]
+        page.goto("about:blank")
+        page.goto(base + f"#{rid}")
+        page.wait_for_selector("#list .row")
+        for i in [*asked, plain]:
+            row = page.locator("#list .row", has=page.locator(f'.order-btn[data-order="{rid}|{i["section"]}|{i["name"]}"]')).first
+            row.locator("summary").click()
+            if ("Ask about the" in row.locator(".detail").inner_text()) != (i in asked):
+                problems.append(f"{rid}: the opened row of {i['name']!r} is wrong about whether there's something to ask")
+            row.locator(".staff-btn").click()
+            page.wait_for_selector("#staff[open]")
+            own = page.locator("#staffBody .staff-q").all_inner_texts()
+            if len(own) != (i in asked) or any(i["name"] in q for q in own):
+                problems.append(f"{rid}: the card of {i['name']!r} asks {own}")
+            if "clean equipment" not in page.locator("#staffBody").inner_text():
+                problems.append(f"{rid}: the card of {i['name']!r} doesn't ask for clean equipment")
+            close_sheet(page, "staff")
+            row.locator(".order-btn").click()
+        page.locator("#orderBarCard").click()
+        page.wait_for_selector("#staff[open]")
+        whole = page.locator("#staffBody .staff-q").all_inner_texts()
+        if len(whole) != 1 or not all(i["name"] in whole[0] for i in asked) or plain["name"] + ":" in whole[0]:
+            problems.append(f"{rid}: an order of {[i['name'] for i in [*asked, plain]]} asks {whole}")
+        if env.args.shots:
+            page.screenshot(path=str(env.args.shots / f"questions-{kind}.png"))
+        close_sheet(page, "staff")
+        page.locator("#openStrip:visible, #openWarnings:visible").first.click()
+        page.wait_for_selector("#warnings[open]")
+        if "Those questions are this app's own" not in page.locator("#warnings").inner_text():
+            problems.append(f"{rid}: Tips and warnings doesn't say whose questions they are")
+    if not seen:
+        problems.append("dish questions: no menu has a question to test")
+    print(f"dish questions: {', '.join(sorted(seen))} each asked on the dish's own card, once on an order's")
+    ctx.close()
+    return problems
+
+
 def check_usual_orders(env):
     """An order saved under a name, with a milk chosen, is one tap from its staff card on Home. When a newer menu moves
     something in it to the Avoid list, drops it, or no longer lists the milk, the card is held back and the item named:
@@ -4409,6 +4462,150 @@ def with_branches(browser, at, listing, init="", **kw):
     return ctx, out
 
 
+def check_newer_menus_while_reading(env):
+    """Newer menus arriving under an open row leave it open, with a note half typed still there. And while a check is slow,
+    menus last checked over a week ago say how old they are, until the answer comes."""
+    base, browser, index = env.base, env.browser, env.index
+    problems = []
+    rid = env.ids[0]
+    ctx = browser.new_context(color_scheme="light", service_workers="block", **IPHONE)
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: problems.append(f"newer menus: page error: {e}"))
+    page.goto(base + f"#{rid}")
+    page.wait_for_selector("#list .row")
+    page.wait_for_timeout(500)
+    # the next check is held back until the row is open and a note is being typed, then finds a newer menu
+    newer = menu_of(rid)
+    newer["tips"], newer["hash"] = newer["tips"] + ["A new tip."], "newer"
+    idx = json.loads(json.dumps(index))
+    next(r for r in idx["restaurants"] if r["id"] == rid)["hash"] = "newer"
+    held = []
+    ctx.route("**/data/restaurants.json", lambda route: held.append(route))
+    ctx.route(f"**/data/r/{rid}.json", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(newer)))
+    page.evaluate("localStorage.setItem('gf-last-checked', new Date(Date.now() - 9 * 864e5).toISOString())")
+    page.reload()
+    page.wait_for_selector("#list .row")
+    if page.locator("#age").is_visible():
+        problems.append("newer menus: the age line shows before the check has had a chance to answer")
+    row = page.locator("#list .row").nth(1)
+    slug = row.get_attribute("data-slug")
+    row.locator("summary").click()
+    row.locator("textarea[data-note]").type("half a no")
+    page.wait_for_selector("#age:not([hidden])", timeout=8000)
+    held[0].fulfill(status=200, content_type="application/json", body=json.dumps(idx))
+    page.wait_for_selector('#toast.show:has-text("Menus updated")', timeout=8000)
+    if page.locator("#age").is_visible():
+        problems.append("newer menus: the age line stays after a good check")
+    got = page.evaluate("() => { const t = document.activeElement; return [t.closest('.row') && t.closest('.row').open && t.closest('.row').dataset.slug, t.value]; }")
+    if got != [slug, "half a no"]:
+        problems.append(f"newer menus: the open row and its half-typed note became {got}, expected {[slug, 'half a no']}")
+    ctx.close()
+    print("newer menus: an open row and a half-typed note survive; a slow check says how old the menus are")
+    return problems
+
+
+def check_compare_chains(env):
+    """Compare chains: every chain gives the same five rows, each quote is in its guide's notices word for word, three at
+    most, and Back returns to Places. And only a chain whose own guide says it's accredited is ever said to say so."""
+    base, browser = env.base, env.browser
+    problems = []
+    ctx, page, errors = visit(browser, base + "#places", wait="#pickList .pick-opt")
+    page.locator('#pickList a[href="#compare"]').click()
+    page.wait_for_selector("#compareChips button")
+    if "Choose" not in page.locator("#compareList").inner_text():
+        problems.append("compare: with nothing chosen it should offer the choice")
+    for n in range(0, len(env.ids), 3):
+        three = env.ids[n:n + 3]
+        for rid in three:
+            page.locator(f'#compareChips [data-compare="{rid}"]').click()
+        for rid in three:
+            card, m = page.locator(f'.cmp[data-id="{rid}"]'), menu_of(rid)
+            heads, said = card.locator("dt").all_inner_texts(), [norm_ws(x["text"]) for x in m["notices"]]
+            if len(heads) != 5 or any(not t.strip() for t in card.locator("dd").all_inner_texts()):
+                problems.append(f"compare: {rid} has rows {heads}, expected five with something in each")
+            for q in card.locator("blockquote").evaluate_all("(qs) => qs.map((q) => q.firstChild.textContent)"):
+                if norm_ws(q) not in said:
+                    problems.append(f"compare: {rid} quotes {q!r}, which isn't in its guide's notices")
+            if (card.locator("dd").first.locator("blockquote").count() > 0) != any("accredit" in t.lower() for t in said):
+                problems.append(f"compare: {rid} is wrong about whether its guide says it's accredited")
+        if len(three) == 3 and len(env.ids) > n + 3 and n == 0:
+            page.locator(f'#compareChips [data-compare="{env.ids[3]}"]').click()
+            if page.locator(".cmp").count() != 3:
+                problems.append("compare: a fourth chain was added")
+            if env.args.shots:
+                page.screenshot(path=str(env.args.shots / "compare.png"), full_page=True)
+        for rid in three:
+            page.locator(f'#compareChips [data-compare="{rid}"]').click()
+    if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+        problems.append("compare: the page scrolls sideways")
+    page.go_back()
+    page.wait_for_selector("#pickList .pick-opt")
+    if page.evaluate("document.body.dataset.page") != "places":
+        problems.append("compare: Back should return to Places")
+    for rid in env.ids:
+        page.goto(base + f"#{rid}")
+        page.wait_for_selector("#list .row")
+        page.locator("#openStrip:visible, #openWarnings:visible").first.click()
+        page.wait_for_selector("#warnings[open]")
+        ours = norm_ws(page.locator("#warnBody .w-intro").inner_text() + " " + page.locator("#certText").text_content() + " " + page.locator("#stripText").text_content())
+        if ("accredited by Coeliac UK" in ours) != any("accredit" in x["text"].lower() for x in menu_of(rid)["notices"]):
+            problems.append(f"{rid}: the app is wrong about whether its guide says it's accredited: {ours[:300]!r}")
+        close_sheet(page, "warnings")
+    ctx.close()
+    print("compare: five rows for every chain, quotes word for word; accreditation claimed only where the guide says so")
+    return problems + [f"compare: {e}" for e in errors]
+
+
+def check_hungry_now(env):
+    """Near me on What can I have?: one tap, with the look-around staying off, puts the chains near you first: open ones
+    by distance, then hours not known, then closed. An open branch stands in for a nearer closed one of the same chain."""
+    base, browser, index = env.base, env.browser, env.index
+    problems = []
+    a, b, c = [r["id"] for r in index["restaurants"] if r.get("osm") and any("hot" in i.get("cravings", []) for i in menu_of(r["id"])["items"])][-3:]
+    at = {"latitude": 51.5308, "longitude": -0.1238}
+    week, late = "Mo-Su 08:00-20:00; PH off", "Mo-Su 18:00-20:00"
+    listing = branch_list(index, at, [(c, 0.1, "", late), (b, 0.2, "", ""), (a, 0.3, "Shut Street", late), (a, 0.6, "Open Street", week)])
+    ctx, outside = with_branches(browser, at, listing)
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: problems.append(f"hungry now: page error: {e}"))
+    page.clock.set_fixed_time("2026-11-03T12:00:00+00:00")  # a Tuesday at midday
+    page.goto(base + "#can/hot")
+    page.wait_for_selector(".can-chain")
+    heads = lambda: [[d.get_attribute("data-id"), norm_ws(d.locator("summary .po-main").inner_text())] for d in page.locator(".can-chain").all()]  # noqa: E731
+    if any(" m " in t for _, t in heads()):
+        problems.append("hungry now: distances show before Near me was tapped")
+    page.locator("#canNearBtn").click()
+    page.wait_for_selector('.can-chain[open] summary:has-text(" m ")', timeout=15000)
+    got = heads()
+    if [x for x, _ in got[:3]] != [a, b, c]:
+        problems.append(f"hungry now: the order is {got[:4]}, expected open {a}, unknown {b}, closed {c}")
+    for (_, text), want in zip(got, ("600 m · open until 20:00 (not bank holidays) · Open Street", "200 m · hours not known", "100 m · opens 18:00")):
+        if want not in text:
+            problems.append(f"hungry now: {text!r} doesn't say {want!r}")
+    if page.evaluate("localStorage.getItem('gf-near-auto')") == "on":
+        problems.append("hungry now: one tap switched the look-around on")
+    if "OpenStreetMap" not in page.locator("#canNote").inner_text():
+        problems.append("hungry now: the note doesn't say where the hours are from")
+    if outside:
+        problems.append(f"hungry now: requests left the phone: {outside[:3]}")
+    if env.args.shots:
+        page.wait_for_timeout(3500)
+        page.screenshot(path=str(env.args.shots / "hungry-now.png"))
+    ctx.close()
+    # refused: it says so, and the list stays
+    ctx = browser.new_context(color_scheme="light", service_workers="block", **IPHONE)
+    page = ctx.new_page()
+    page.goto(base + "#can/hot")
+    page.wait_for_selector(".can-chain")
+    page.locator("#canNearBtn").click()
+    page.wait_for_selector('#canNearNote:has-text("Location Services")', timeout=15000)
+    if not page.locator(".can-chain").count():
+        problems.append("hungry now: with no location the list has gone")
+    ctx.close()
+    print("hungry now: open first, then hours not known, then closed; one tap leaves the look-around off")
+    return problems
+
+
 def check_f8_near_me(env):
     base, browser, index = env.base, env.browser, env.index
     problems = []
@@ -6384,6 +6581,7 @@ CHECKS = [
     ("search", check_search),
     ("food_safety", check_food_safety),
     ("f13_build_an_order", check_f13_build_an_order),
+    ("dish_questions", check_dish_questions),
     ("usual_orders", check_usual_orders),
     ("logos", check_logos),
     ("wording", check_wording),
@@ -6423,6 +6621,9 @@ CHECKS = [
     ("o6", check_o6),
     ("tap_through_one_restaurant", check_tap_through_one_restaurant),
     ("f7_map", check_f7_map),
+    ("newer_menus_while_reading", check_newer_menus_while_reading),
+    ("compare_chains", check_compare_chains),
+    ("hungry_now", check_hungry_now),
     ("f8_near_me", check_f8_near_me),
     ("f16_live_map", check_f16_live_map),
     ("whats_new", check_whats_new),

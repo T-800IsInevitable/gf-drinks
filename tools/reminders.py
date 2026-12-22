@@ -18,6 +18,7 @@ Usage:
 """
 import argparse
 import json
+import re
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -87,12 +88,32 @@ def issue_body(r, end, days):
             "_Opened automatically by `.github/workflows/guide-reminders.yml`._")
 
 
+def close_superseded(index_path=None):
+    """Close the open "Guide check" issues for an end date a restaurant's guide no longer has: a newer guide went live."""
+    index = json.loads((index_path or DATA / "restaurants.json").read_text(encoding="utf-8"))
+    ends = {r["name"]: (r.get("guide") or {}).get("validUntil") for r in index["restaurants"]}
+    stale = []
+    for page in range(1, 11):
+        batch = gh.request("GET", f"/issues?state=open&per_page=100&page={page}")
+        for i in batch:
+            m = re.fullmatch(r"Guide check: (.+) \(guide ends (\d{4}-\d\d-\d\d)\)", i["title"])
+            if m and (i.get("user") or {}).get("login") == gh.BOT and "pull_request" not in i and ends.get(m[1]) and m[2] < ends[m[1]]:
+                stale.append(i)
+        if len(batch) < 100:
+            break
+    for i in stale:
+        gh.request("PATCH", f"/issues/{i['number']}", {"state": "closed", "state_reason": "completed"})
+        print(f"closed, a newer guide is live: {i['title']}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--github", action="store_true", help="open an issue for each guide that's due")
     ap.add_argument("--index", type=Path, help="the restaurants.json to read end dates from (default: site/data, as built; "
                                                 "the workflow passes the live one from .previous/)")
     args = ap.parse_args()
+    if args.github:
+        close_superseded(args.index)
     items = due(date.today(), args.index)
     if not items:
         print(f"No guides end within {WARN_DAYS} days.")
