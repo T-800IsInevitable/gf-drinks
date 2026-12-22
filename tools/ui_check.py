@@ -44,6 +44,7 @@ import tempfile
 import threading
 import time
 import unicodedata
+from collections import Counter
 from datetime import datetime, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -101,7 +102,7 @@ WIDE_JS = """() => {
 ROWS_JS = """() => [...document.querySelectorAll('#list details.row')].map((d) => {
     const nm = d.querySelector('.nm'), tag = d.querySelector('summary .tag');
     return { name: [...nm.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim(),
-             small: (nm.querySelector('small') || { textContent: '' }).textContent, tag: tag.textContent,
+             small: [...nm.querySelectorAll('small')].map((n) => n.textContent).join(' · '), tag: tag.textContent,
              green: tag.classList.contains('t-asis') || tag.classList.contains('t-any'),
              staff: !!d.querySelector('.staff-btn'), detail: d.querySelector('.detail').textContent };
 })"""
@@ -1662,16 +1663,13 @@ def check_food_safety(env):
         for row in rows:
             if row["green"] and " ".join(row["name"].lower().split()) in avoid:
                 problems.append(f"{rid}: {row['name']!r} shows with no gluten ingredients, but an item of the same name is on the Avoid list")
-        for i in (i for i in built["items"] if i.get("role")):
-            for row in (r for r in rows if r["name"] == i["name"]):
-                if row["staff"]:
-                    problems.append(f"{rid}: {i['name']!r} ({i['role']}) has a Show staff card")
-                if "No changes needed" in row["detail"]:
-                    problems.append(f"{rid}: {i['name']!r} ({i['role']}) says 'No changes needed', as if it were a dish")
-                if i["role"] == "ingredient" and (row["green"] or row["tag"] != "Ingredient"):
-                    problems.append(f"{rid}: ingredient {i['name']!r} is tagged {row['tag']!r}, not 'Ingredient'")
-                if i["role"] == "part" and "Part of a dish" not in row["small"]:
-                    problems.append(f"{rid}: {i['name']!r} doesn't say it's part of a dish")
+        # counted by name, because one name can be a dish in one section and a part in another (Bill's halloumi)
+        for (name, role), n in Counter((i["name"], i["role"]) for i in built["items"] if i.get("role")).items():
+            same = [r for r in rows if r["name"] == name]
+            right = [r for r in same if not r["staff"] and "No changes needed" not in r["detail"]
+                     and ("Part of a dish" in r["small"] if role == "part" else r["tag"] == "Ingredient" and not r["green"])]
+            if len(right) < n:
+                problems.append(f"{rid}: {name!r} should show as {role} {n} times, without a staff card or 'No changes needed', but does {len(right)} times")
     # the one found by the capability review, named here so it can't pass just by having no role
     page.goto(base + "#five-guys-uk")
     page.wait_for_selector("#list .row")
@@ -6250,6 +6248,24 @@ OVER_JS = """() => {
 }"""
 
 
+# at the top of a page the header is unfolded and still, and the page has made room for it and for the order bar
+BARS_STILL_JS = """() => {
+    const top = document.querySelector('.top'), px = (n) => parseFloat(document.documentElement.style.getPropertyValue(n));
+    return !(scrollY < 160 && top.classList.contains('collapsed')) && !top.getAnimations({ subtree: true }).length &&
+        (top.classList.contains('collapsed') || px('--top-h') === top.offsetHeight) && px('--order-h') === document.querySelector('#orderBar').offsetHeight + 8;
+}"""
+
+
+def bars_still(page):
+    """Wait for the header to finish unfolding and for the page to make room for it and the order bar: the page grows as
+    they do, so its end isn't where it was, and a busy machine takes longer over it than a fixed pause. If they never
+    settle, OVER_JS finds the bar over the last line."""
+    for _ in range(100):
+        if page.evaluate(BARS_STILL_JS):
+            return
+        page.wait_for_timeout(100)
+
+
 def check_focus_and_large_text(env):
     """A sheet closed after a tap gives the focus back to what opened it (Safari doesn't focus a button on a tap), also when
     that was redrawn or has gone under the sheet; a craving chip keeps it; Saved's favourites have a heading. At very large
@@ -6348,6 +6364,7 @@ def check_focus_and_large_text(env):
                 cut = page.evaluate("(() => { const s = document.querySelector('#orderBarItems'); return s.scrollHeight > s.clientHeight + 1 || s.scrollWidth > s.clientWidth + 1; })()")
                 if cut and "held" in what and px <= 40 and not (font and px > 22):  # a wide font at the largest sizes may need its fifth line
                     problems.append(f"{said}: what holds the card back is cut short ({page.locator('#orderBarItems').inner_text()!r})")
+                bars_still(page)
                 page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
                 page.wait_for_timeout(350)
                 over = page.evaluate(OVER_JS)
@@ -6361,7 +6378,7 @@ def check_focus_and_large_text(env):
     page.locator("#list .row summary").first.click()
     page.locator("#list .row[open] .order-btn").first.click()
     page.wait_for_selector("#orderBar:not([hidden])")
-    page.wait_for_timeout(300)  # the page grows to make room a frame later, so its end isn't where it was
+    bars_still(page)
     page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
     page.wait_for_timeout(350)
     over = page.evaluate(OVER_JS)
