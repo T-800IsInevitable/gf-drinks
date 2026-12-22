@@ -2,7 +2,7 @@
   "use strict";
   // The release. tools/check.py holds it equal to the service worker's cache number (site/sw.js), and the pull request
   // check makes sure it goes up whenever the app's code changes, so phones notice the new code.
-  const APP_VERSION = 59;
+  const APP_VERSION = 60;
   document.documentElement.dataset.version = APP_VERSION;
   // Inside another site's page (there's no server, so no header can refuse that), the app shows nothing but a line
   // saying to open it directly: nothing here should be tapped through someone else's page.
@@ -1262,9 +1262,12 @@
   let canFor = null; // the craving the list on screen is for
   function renderCan() {
     redraw($("canChips"), CRAVINGS.concat([OTHER]).map(([c, label]) => '<button type="button" data-can="' + c + '" aria-pressed="' + (c === crave) + '">' + esc(label) + "</button>").join(""));
-    const near = osmChains().length && nearAnswer(), km = new Map(near ? near.rows.map((x) => [x.rid, x.km]) : []);
-    const rs = data.restaurants, closest = rs.filter((r) => km.has(r.id)).sort((a, b) => km.get(a.id) - km.get(b.id));
-    const gs = canGroups(closest.concat(chooserOrder(rs.filter((r) => !km.has(r.id)))), crave, kindOf);
+    // the last answer, whether from a tap or the look-around: each chain's nearest branch that's open, else one with no hours, else a closed one
+    const near = osmChains().length && freshNear(), rank = (b) => openRank(b.hours);
+    const at = new Map(near ? near.rows.map((x) => [x.rid, (x.all || [x]).slice().sort((a, b) => rank(a) - rank(b) || a.km - b.km)[0]]) : []);
+    const rs = data.restaurants, closest = rs.filter((r) => at.has(r.id)).sort((a, b) => rank(at.get(a.id)) - rank(at.get(b.id)) || at.get(a.id).km - at.get(b.id).km);
+    const gs = canGroups(closest.concat(chooserOrder(rs.filter((r) => !at.has(r.id)))), crave, kindOf);
+    const where = (b) => (b ? [metres(b.km), openText(b.hours) || "hours not known", b.where] : []);
     const label = (CRAVINGS.concat([OTHER]).find((c) => c[0] === crave) || [])[1];
     const old = canUnmapped(rs);
     const dish = (r, i) => { const [cls, text] = tagFor(r, i); return '<a class="row can-dish" href="#' + esc(itemRef(r, i)) + '"><span class="nm">' + esc(i.name) +
@@ -1273,13 +1276,34 @@
     canFor = crave;
     $("canList").innerHTML = !crave ? '<p class="empty">Choose what you fancy above.</p>'
       : gs.length ? gs.map((g, n) => '<details class="can-chain" data-id="' + esc(g.r.id) + '"' + ((open ? open.includes(g.r.id) : n === 0) ? " open" : "") + '><summary class="pick-opt">' + logoHtml(g.r.name, g.r.logo) + '<span class="po-main"><b>' + esc(g.r.name) +
-          "</b><span>" + esc([km.has(g.r.id) ? metres(km.get(g.r.id)) : "", plural(g.items.length, "dish", "dishes")].filter(Boolean).join(" · ")) + "</span></span>" +
+          "</b><span>" + esc([...where(at.get(g.r.id)), plural(g.items.length, "dish", "dishes")].filter(Boolean).join(" · ")) + "</span></span>" +
           (isStale(g.r) ? '<span class="tag t-swap">Out of date</span>' : "") + chev + '</summary><div class="card">' + g.items.map((i) => dish(g.r, i)).join("") + "</div></details>").join("")
       : '<p class="empty">Nothing for "' + esc(label) + '" in the menus on this phone.</p>';
     $("canNote").textContent = !crave ? "" : "Only dishes with no gluten ingredients, or that need a change (tagged), are listed. Anything on a restaurant's Avoid list is left out. Open a dish for its restaurant's warnings, and tell staff when you order." +
-      (near ? "" : " Turn on Keep checking when the app opens, in Settings, and the closest come first.") + (old.length ? " " + old.map((r) => r.name).join(", ") + (old.length === 1 ? " is" : " are") + " from before this page, so " + (old.length === 1 ? "it shows" : "they show") + " once the phone checks for new menus." : "");
+      (near ? " Open places come first, then those with hours not known, then closed, from where you were " + fmtWhen(near.when) + ". Branches and hours are from OpenStreetMap, which may be out of date." : "") + (old.length ? " " + old.map((r) => r.name).join(", ") + (old.length === 1 ? " is" : " are") + " from before this page, so " + (old.length === 1 ? "it shows" : "they show") + " once the phone checks for new menus." : "");
     $("canNote").hidden = !crave;
+    $("canNear").hidden = !crave || !osmChains().length;
   }
+  // Near me on this page: one look, for this tap only. It doesn't switch the look-around on
+  let canBusy = false;
+  $("canNearBtn").addEventListener("click", async () => {
+    if (canBusy) return;
+    canBusy = true;
+    const say = (t) => { $("canNearNote").textContent = t; };
+    say("Finding your location…");
+    try {
+      const pos = await new Promise((ok, bad) => navigator.geolocation.getCurrentPosition(ok, bad, { timeout: 10000, maximumAge: 120000 }));
+      const at = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+      store.set(NEAR_GRANTED, "1");
+      const rows = inUK(at) ? await lookNear(at) : [];
+      say(!inUK(at) ? "Near me covers the chains' UK branches, and you're outside the UK." : !rows ? NO_LIST
+        : rows.length ? "" : "None of the app's chains is listed within 1 km of you.");
+      if (rows && rows.length) toast("Places near you first");
+      canFor = null; // the first (nearest) opens afresh
+      if (page === "can") renderCan();
+    } catch (e) { say("Couldn't get your location. Check Location Services for Safari in Settings."); }
+    canBusy = false;
+  });
   $("canChips").addEventListener("click", (e) => {
     const b = e.target.closest("[data-can]");
     if (!b) return;
@@ -1842,8 +1866,9 @@
       const km = b && kmTo(b, at);
       if (!b || km > 1) continue;
       const cur = best.get(b.rid);
-      if (!cur) best.set(b.rid, { ...b, km, n: 1 });
-      else { cur.n++; if (km < cur.km) Object.assign(cur, b, { km, n: cur.n }); }
+      const one = { km, hours: b.hours, where: b.where }; // all: every branch in reach, so an open one can stand in for a nearer closed one
+      if (!cur) best.set(b.rid, { ...b, km, n: 1, all: [one] });
+      else { cur.n++; cur.all.push(one); if (km < cur.km) Object.assign(cur, b, { km }); }
     }
     return [...best.values()].sort((a, b) => a.km - b.km);
   }
@@ -1885,7 +1910,13 @@
   }
   // "open now" (until midnight or all day), "open until 19:00", "opens 08:00", "closed now" (shut for the day), "closed today", or "" when the hours
   // aren't known in a plain form. UK time, wherever the phone is: the branches are in the UK.
+  // A tag that gives the week's hours with bank holidays off says so, because the app doesn't know which day is one.
   function openText(tag) {
+    const t = openToday(tag);
+    return t && !t.startsWith("closed") && /\bPH\s+(off|closed)\b/.test(tag) ? t + " (not bank holidays)" : t;
+  }
+  const openRank = (tag) => { const t = openToday(tag); return !t ? 1 : t.startsWith("open ") ? 0 : 2; }; // open, not known, closed
+  function openToday(tag) {
     const { day, min } = cityNow({ timeZone: "Europe/London" });
     const spans = osmToday(tag, day);
     if (spans === null) return "";
@@ -1960,7 +1991,8 @@
   let nearAuto = store.get(NEAR_AUTO_KEY) === "on";
   let nearBusy = false, nearTriedAt = 0;
   // the saved answer while it's fresh and the look-around is on, else null
-  const nearAnswer = () => { const s = savedNear(); return nearAuto && s && s.rows.length && Date.now() - new Date(s.when).getTime() < NEAR_FRESH_MS ? s : null; };
+  const freshNear = () => { const s = savedNear(); return s && s.rows.length && Date.now() - new Date(s.when).getTime() < NEAR_FRESH_MS ? s : null; };
+  const nearAnswer = () => (nearAuto ? freshNear() : null);
   // the pages that show what's near, brought up to date without touching the button that opened Near me (the focus goes back to it)
   function renderNearby() {
     if (page === "home") renderHomeNear();

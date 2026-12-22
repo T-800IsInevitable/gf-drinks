@@ -4467,6 +4467,56 @@ def with_branches(browser, at, listing, init="", **kw):
     return ctx, out
 
 
+def check_hungry_now(env):
+    """Near me on What can I have?: one tap, with the look-around staying off, puts the chains near you first: open ones
+    by distance, then hours not known, then closed. An open branch stands in for a nearer closed one of the same chain."""
+    base, browser, index = env.base, env.browser, env.index
+    problems = []
+    a, b, c = [r["id"] for r in index["restaurants"] if r.get("osm") and any("hot" in i.get("cravings", []) for i in menu_of(r["id"])["items"])][-3:]
+    at = {"latitude": 51.5308, "longitude": -0.1238}
+    week, late = "Mo-Su 08:00-20:00; PH off", "Mo-Su 18:00-20:00"
+    listing = branch_list(index, at, [(c, 0.1, "", late), (b, 0.2, "", ""), (a, 0.3, "Shut Street", late), (a, 0.6, "Open Street", week)])
+    ctx, outside = with_branches(browser, at, listing)
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: problems.append(f"hungry now: page error: {e}"))
+    page.clock.set_fixed_time("2026-11-03T12:00:00+00:00")  # a Tuesday at midday
+    page.goto(base + "#can/hot")
+    page.wait_for_selector(".can-chain")
+    heads = lambda: [[d.get_attribute("data-id"), norm_ws(d.locator("summary .po-main").inner_text())] for d in page.locator(".can-chain").all()]  # noqa: E731
+    if any(" m " in t for _, t in heads()):
+        problems.append("hungry now: distances show before Near me was tapped")
+    page.locator("#canNearBtn").click()
+    page.wait_for_selector('.can-chain[open] summary:has-text(" m ")', timeout=15000)
+    got = heads()
+    if [x for x, _ in got[:3]] != [a, b, c]:
+        problems.append(f"hungry now: the order is {got[:4]}, expected open {a}, unknown {b}, closed {c}")
+    for (_, text), want in zip(got, ("600 m · open until 20:00 (not bank holidays) · Open Street", "200 m · hours not known", "100 m · opens 18:00")):
+        if want not in text:
+            problems.append(f"hungry now: {text!r} doesn't say {want!r}")
+    if page.evaluate("localStorage.getItem('gf-near-auto')") == "on":
+        problems.append("hungry now: one tap switched the look-around on")
+    if "OpenStreetMap" not in page.locator("#canNote").inner_text():
+        problems.append("hungry now: the note doesn't say where the hours are from")
+    if outside:
+        problems.append(f"hungry now: requests left the phone: {outside[:3]}")
+    if env.args.shots:
+        page.wait_for_timeout(3500)
+        page.screenshot(path=str(env.args.shots / "hungry-now.png"))
+    ctx.close()
+    # refused: it says so, and the list stays
+    ctx = browser.new_context(color_scheme="light", service_workers="block", **IPHONE)
+    page = ctx.new_page()
+    page.goto(base + "#can/hot")
+    page.wait_for_selector(".can-chain")
+    page.locator("#canNearBtn").click()
+    page.wait_for_selector('#canNearNote:has-text("Location Services")', timeout=15000)
+    if not page.locator(".can-chain").count():
+        problems.append("hungry now: with no location the list has gone")
+    ctx.close()
+    print("hungry now: open first, then hours not known, then closed; one tap leaves the look-around off")
+    return problems
+
+
 def check_f8_near_me(env):
     base, browser, index = env.base, env.browser, env.index
     problems = []
@@ -6482,6 +6532,7 @@ CHECKS = [
     ("o6", check_o6),
     ("tap_through_one_restaurant", check_tap_through_one_restaurant),
     ("f7_map", check_f7_map),
+    ("hungry_now", check_hungry_now),
     ("f8_near_me", check_f8_near_me),
     ("f16_live_map", check_f16_live_map),
     ("whats_new", check_whats_new),

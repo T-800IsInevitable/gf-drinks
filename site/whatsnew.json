@@ -1,5 +1,15 @@
 [
   {
+    "version": 60,
+    "date": "2026-12-22",
+    "title": "Hungry now",
+    "items": [
+      "What can I have? has its own Near me button: tap it and the nearest places thought to be open come first, with their dishes. It looks once, and only when you tap.",
+      "If a chain's nearest branch is closed and another close by is open, you see the open one. A branch with no hours listed says so.",
+      "Opening hours that don't cover bank holidays now say so."
+    ]
+  },
+  {
     "version": 59,
     "date": "2026-12-22",
     "title": "Questions that suit the dish",
