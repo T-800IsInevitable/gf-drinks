@@ -2,7 +2,7 @@
   "use strict";
   // The release. tools/check.py holds it equal to the service worker's cache number (site/sw.js), and the pull request
   // check makes sure it goes up whenever the app's code changes, so phones notice the new code.
-  const APP_VERSION = 60;
+  const APP_VERSION = 59;
   document.documentElement.dataset.version = APP_VERSION;
   // Inside another site's page (there's no server, so no header can refuse that), the app shows nothing but a line
   // saying to open it directly: nothing here should be tapped through someone else's page.
@@ -523,7 +523,7 @@
     if (n >= 0 && el.children[n]) el.children[n].focus({ preventScroll: true });
   }
   // Which parts of the page show, and the header: one heading, a line under it, and the controls this page has
-  const TITLES = { home: "Treat Temple", places: "Places", map: "Map", saved: "Saved", settings: "Settings", can: "What can I have?" };
+  const TITLES = { home: "Treat Temple", places: "Places", map: "Map", saved: "Saved", settings: "Settings", can: "What can I have?", compare: "Compare chains" };
   const TABS = ["home", "places", "map", "saved"];
   const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
   function renderHeader() {
@@ -537,6 +537,7 @@
     $("guideLine").textContent = page === "home" ? new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + offlineTag()
       : page === "places" ? (data ? [plural(data.restaurants.length, "chain"), Object.keys(cities).length ? plural(Object.keys(cities).length, "city", "cities") : ""].filter(Boolean).join(" · ") + offlineTag() : notYet)
       : page === "can" ? (data ? "Dishes with no gluten ingredients, across the chains" + offlineTag() : notYet)
+      : page === "compare" ? (data ? "What each chain's own guide says" + offlineTag() : notYet)
       : page === "saved" ? (usuals.length ? plural(usuals.length, "usual order") + " · " : "") + plural(favs.size, "favourite") + " · " + plural(Object.keys(notes).length, "note") + offlineTag()
       : r ? (guideLine(r) || r.covers) + offlineTag()
       : page === "menu" ? (data ? plural(data.restaurants.length, "restaurant") + offlineTag() : notYet)
@@ -544,7 +545,7 @@
     $("guideLine").hidden = !$("guideLine").textContent;
     $("backBtn").hidden = TABS.includes(page);
     $("infoBtn").hidden = page !== "home";
-    $("searchBox").hidden = ["map", "saved", "settings", "can"].includes(page);
+    $("searchBox").hidden = ["map", "saved", "settings", "can", "compare"].includes(page);
     $("q").placeholder = r || c ? "Search " + title : page === "places" ? "Search places" : page === "menu" ? "Search all restaurants" : "Search menus and places";
     $("region").hidden = page !== "places" || !Object.keys(cities).length;
     $("filterBtn").hidden = page !== "menu";
@@ -564,6 +565,7 @@
     $("ukView").hidden = !data || !(page === "menu" || page === "saved" || (page === "home" && searching()));
     $("savedView").hidden = page !== "saved";
     $("canView").hidden = page !== "can" || !data;
+    $("compareView").hidden = page !== "compare" || !data;
     $("cityView").hidden = page !== "city" || (loadFailed && !city());
     $("mapPage").hidden = page !== "map";
     $("info").hidden = page !== "settings";
@@ -644,7 +646,7 @@
     $("openStrip").hidden = full || page === "home";
     // the headline tip, then "Not certified gluten free." A restaurant that says it's accredited has that claim in the
     // sheet, in its own words; with a headline to fit, the line keeps to what to watch for
-    const claims = r && (r.notices || []).some((n) => n.kind === "accreditation");
+    const claims = r && accreditation(r).length;
     $("stripText").innerHTML = (r && r.headline ? "<b>" + esc(r.headline) + "</b> " : "") + (claims && r.headline ? "" : esc(certShort(scope()))) +
       (selected === ALL && stale.length ? " " + stale.length + (stale.length === 1 ? " guide" : " guides") + " may be out of date." : "");
     $("stripLabel").textContent = tips.length ? "Tips and warnings" : "Warnings";
@@ -673,9 +675,13 @@
   }
   $("introDone").addEventListener("click", () => { introNow.delete(MENUS); renderBanners(); });
   $("cityStrip").addEventListener("click", () => { introNow.add(region); renderCity(); }); // the folded city introduction, in full for this visit
+  // Where a guide says the restaurant is accredited. A guide can call its own food gluten free without saying that (Greggs),
+  // and both kinds of notice are "accreditation" in the data
+  const accreditation = (r) => (r.notices || []).filter((n) => n.kind === "accreditation" && /accredit/i.test(n.text));
+  const ownClaim = (r) => (r.notices || []).some((n) => n.kind === "accreditation");
   // The certified-or-not card in a few words, for the folded line
   function certShort(rs) {
-    const claim = rs.filter((r) => (r.notices || []).some((n) => n.kind === "accreditation"));
+    const claim = rs.filter((r) => accreditation(r).length);
     if (!claim.length) return "Not certified gluten free.";
     const names = listOr(claim.map((r) => r.name)).replace(/ or /, " and ");
     return (rs.length === 1 ? "" : "Only ") + names + (claim.length === 1 ? " says it's" : " say they're") + " accredited by Coeliac UK.";
@@ -842,12 +848,13 @@
   // The note under the search box, adjusted when a restaurant's own guide makes a gluten free claim.
   function renderCertNote() {
     const rs = scope();
-    const claim = rs.filter((r) => (r.notices || []).some((n) => n.kind === "accreditation"));
+    const claim = rs.filter((r) => accreditation(r).length);
     const names = (arr) => listOr(arr.map((r) => r.name)).replace(/ or /, " and ");
     $("certText").innerHTML = "<b>No gluten ingredients isn't the same as certified gluten free.</b> " + (claim.length
       ? esc(names(claim)) + (claim.length === 1 ? " says it's" : " say they're") + " accredited by Coeliac UK: see " +
-        (claim.length === 1 ? "its" : "their") + " own words in the warnings." + (claim.length < rs.length ? " The others don't call the items listed here gluten free." : "") +
+        (claim.length === 1 ? "its" : "their") + " own words in the warnings." + (claim.length < rs.length ? " The others' guides don't say that." : "") +
         (rs.length === 1 ? " It doesn't guarantee against cross-contact." : " No restaurant here guarantees against cross-contact.")
+      : rs.length === 1 && ownClaim(rs[0]) ? esc(rs[0].name) + " calls some items gluten free: see its own words in the warnings. Its guide doesn't say it's accredited, and it doesn't guarantee against cross-contact."
       : rs.length === 1 ? esc(rs[0].name) + " doesn't call the items listed here gluten free, and doesn't guarantee against cross-contact."
       : "These restaurants don't call the items listed here gluten free, and don't guarantee against cross-contact.");
   }
@@ -1229,6 +1236,7 @@
     const total = countText({ stats: { items: sum("items"), food: sum("food"), drinks: sum("drinks") } }); // split, as for one restaurant
     const as = areas(), rows = (some) => chooserOrder(some).map((r) => chainRow(r)).join(""), near = nearRowsHtml();
     list.innerHTML = (near ? groupH("Near you") + near + groupH("Chains") : "") +
+      (rs.length > 1 ? '<p class="pick-share"><a class="link-btn" href="#compare">Compare chains &rsaquo;</a></p>' : "") +
       optHtml('a class="pick-opt" href="#' + ALL + '"', logoHtml("All restaurants", "icons/icon-192.png"), "All restaurants", "Search and browse everything", poMeta(total)) + "</a>" +
       (as.length > 1 ? as.map((a) => groupH(a) + rows(rs.filter((r) => r.area === a))).join("") + rows(rs.filter((r) => !r.area)) : rows(rs)) +
       '<p class="pick-share">' + addMenuLink + "</p>";
@@ -1310,6 +1318,35 @@
     goTo("can/" + b.dataset.can, { replace: true });
     $("canChips").querySelector('[data-can="' + b.dataset.can + '"]').focus({ preventScroll: true }); // the same page, so the focus stays on the chip
   });
+  // Compare chains: up to three, chosen in the address (#compare/a,b), each on a card with the same five rows. Their guides'
+  // words are quoted, and what a guide leaves out is said. No score and no tick: the app hasn't been in anyone's kitchen
+  const COMPARE_MAX = 3;
+  const comparing = () => [...new Set((hashText().split("/")[1] || "").split(","))].filter((id) => byId(id)).slice(0, COMPARE_MAX);
+  function renderCompare() {
+    const on = comparing(), rs = data.restaurants.slice().sort((a, b) => a.name.localeCompare(b.name));
+    redraw($("compareChips"), rs.map((r) => '<button type="button" data-compare="' + esc(r.id) + '" aria-pressed="' + on.includes(r.id) + '">' + esc(r.name) + "</button>").join(""));
+    const quote = (n) => '<blockquote class="w-quote">' + esc(n.text) + (n.pages && n.pages.length ? "<cite>Guide page " + esc(n.pages[0]) + "</cite>" : "") + "</blockquote>";
+    const none = "Its guide doesn't say.";
+    const card = (r) => {
+      const acc = accreditation(r), cc = crossContact(r), shared = r.avoid.filter((a) => a.tag === "Shared fryer").length;
+      const rows = [["Accreditation", acc.length ? acc.map(quote).join("") : "Its guide doesn't say it has any."],
+        ["Shared kitchen", cc ? quote(cc) : none],
+        ["Fryer", shared ? "Its guide marks dishes that may be fried in oil also used for something containing gluten. " + plural(shared, "dish is", "dishes are") + " on the Avoid list for that." : none],
+        ["Guide's age", esc((r.guide.version ? "Dated " + fmtDate(r.guide.version) + ". " : "") + (r.guide.validUntil ? (isStale(r) ? "It " + endText(r) + ", so it may be out of date." : "Next check due by " + fmtDate(r.guide.validUntil) + ".") : ""))],
+        ["No gluten ingredients", esc(r.stats.food == null ? r.stats.items + " items" : "Food " + r.stats.food + " · Drinks " + (r.stats.drinks || 0))]];
+      return '<section class="card cmp" data-id="' + esc(r.id) + '"><h2>' + esc(r.name) + "</h2><dl>" + rows.map(([t, d]) => "<div><dt>" + t + "</dt><dd>" + d + "</dd></div>").join("") +
+        '</dl><a class="link-btn" href="#' + esc(r.id) + '">Open its menu &rsaquo;</a></section>';
+    };
+    $("compareList").innerHTML = on.length ? rs.filter((r) => on.includes(r.id)).map(card).join("") : '<p class="empty">Choose two or three chains above.</p>';
+  }
+  $("compareChips").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-compare]");
+    if (!b) return;
+    const id = b.dataset.compare, on = comparing(), next = on.includes(id) ? on.filter((x) => x !== id) : on.concat([id]);
+    if (next.length > COMPARE_MAX) { toast("Three at most: tap one to take it out first"); return; }
+    goTo("compare" + (next.length ? "/" + next.join(",") : ""), { replace: true });
+    $("compareChips").querySelector('[data-compare="' + id + '"]').focus({ preventScroll: true });
+  });
   // Saved: the favourites are the menus' own rows (renderList); under them, saved places in cities and every note
   function renderSaved() {
     const inCities = (k) => { const [head, ...name] = k.split("|"), c = head.startsWith("city:") && cities[head.slice(5)]; return c ? [head.slice(5), c.places.find((p) => p.name === name.join("|"))] : []; };
@@ -1387,6 +1424,7 @@
     else if (page === "city") renderCity();
     else if (page === "saved" && data) renderSaved();
     else if (page === "can" && data) renderCan();
+    else if (page === "compare" && data) renderCompare();
     $("pickWelcome").hidden = page !== "home" || !welcomeNow;
     if (!data || !["home", "menu", "saved"].includes(page)) return;
     renderBanners();
@@ -2263,12 +2301,13 @@
     if (!data) return;
     const r = byId(selected);
     $("warnTitle").textContent = r ? r.name + (r.tips && r.tips.length ? ": tips and warnings" : ": warnings") : "Warnings";
-    const claim = scope().filter((x) => (x.notices || []).some((n) => n.kind === "accreditation")).map((x) => x.name);
+    const claim = scope().filter((x) => accreditation(x).length).map((x) => x.name);
     $("warnBody").innerHTML =
       '<div class="w-intro"><p><b>"No gluten ingredients" means the restaurant\'s guide lists no gluten cereal for that item.</b> ' +
       (claim.length
         ? "It isn't the app's gluten free claim. " + esc(listOr(claim)) + " says it's accredited by Coeliac UK, in its own words below; " +
           "the app still lists items by their ingredients. "
+        : r && ownClaim(r) ? "It isn't the app's gluten free claim. " + esc(r.name) + " calls some items gluten free, in its own words below; its guide doesn't say it's accredited. "
         : "It isn't a gluten free claim: these guides don't call the items listed here \"gluten free\", and none claim to test for gluten or promise " +
           "there's been no contact with it. ") +
       "If you have coeliac disease, ask staff about shared equipment such as toasters, fryers and tongs.</p></div>" +

@@ -1,21 +1,13 @@
 [
   {
-    "version": 60,
-    "date": "2026-12-22",
-    "title": "Hungry now",
-    "items": [
-      "What can I have? has its own Near me button: tap it and the nearest places thought to be open come first, with their dishes. It looks once, and only when you tap.",
-      "If a chain's nearest branch is closed and another close by is open, you see the open one. A branch with no hours listed says so.",
-      "Opening hours that don't cover bank holidays now say so."
-    ]
-  },
-  {
     "version": 59,
     "date": "2026-12-22",
-    "title": "Questions that suit the dish",
+    "title": "Better questions, and hungry now",
     "items": [
-      "The staff card for chips asks about the fryer, a toastie asks for a clean toaster, and a latte asks for a clean milk jug. An order asks each question once and names the dishes it's for.",
-      "Open a dish to see whether there's something to ask about, before you reach the counter."
+      "The staff card asks about the fryer for chips, a clean toaster for a toastie and a clean milk jug for a latte. An order asks each question once and names its dishes.",
+      "What can I have? has its own Near me button. Tap it and the nearest places thought to be open come first. A branch with no hours listed says so.",
+      "Compare chains, under Places: up to three together, in their guides' own words. There's no score, because the app hasn't inspected anywhere.",
+      "Corrected: the app said that Greggs says it's accredited by Coeliac UK. Its guide doesn't say that. Pho's and PizzaExpress' guides do."
     ]
   },
   {

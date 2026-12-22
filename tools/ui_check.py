@@ -4467,6 +4467,58 @@ def with_branches(browser, at, listing, init="", **kw):
     return ctx, out
 
 
+def check_compare_chains(env):
+    """Compare chains: every chain gives the same five rows, each quote is in its guide's notices word for word, three at
+    most, and Back returns to Places. And only a chain whose own guide says it's accredited is ever said to say so."""
+    base, browser = env.base, env.browser
+    problems = []
+    ctx, page, errors = visit(browser, base + "#places", wait="#pickList .pick-opt")
+    page.locator('#pickList a[href="#compare"]').click()
+    page.wait_for_selector("#compareChips button")
+    if "Choose" not in page.locator("#compareList").inner_text():
+        problems.append("compare: with nothing chosen it should offer the choice")
+    for n in range(0, len(env.ids), 3):
+        three = env.ids[n:n + 3]
+        for rid in three:
+            page.locator(f'#compareChips [data-compare="{rid}"]').click()
+        for rid in three:
+            card, m = page.locator(f'.cmp[data-id="{rid}"]'), menu_of(rid)
+            heads, said = card.locator("dt").all_inner_texts(), [norm_ws(x["text"]) for x in m["notices"]]
+            if len(heads) != 5 or any(not t.strip() for t in card.locator("dd").all_inner_texts()):
+                problems.append(f"compare: {rid} has rows {heads}, expected five with something in each")
+            for q in card.locator("blockquote").evaluate_all("(qs) => qs.map((q) => q.firstChild.textContent)"):
+                if norm_ws(q) not in said:
+                    problems.append(f"compare: {rid} quotes {q!r}, which isn't in its guide's notices")
+            if (card.locator("dd").first.locator("blockquote").count() > 0) != any("accredit" in t.lower() for t in said):
+                problems.append(f"compare: {rid} is wrong about whether its guide says it's accredited")
+        if len(three) == 3 and len(env.ids) > n + 3 and n == 0:
+            page.locator(f'#compareChips [data-compare="{env.ids[3]}"]').click()
+            if page.locator(".cmp").count() != 3:
+                problems.append("compare: a fourth chain was added")
+            if env.args.shots:
+                page.screenshot(path=str(env.args.shots / "compare.png"), full_page=True)
+        for rid in three:
+            page.locator(f'#compareChips [data-compare="{rid}"]').click()
+    if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+        problems.append("compare: the page scrolls sideways")
+    page.go_back()
+    page.wait_for_selector("#pickList .pick-opt")
+    if page.evaluate("document.body.dataset.page") != "places":
+        problems.append("compare: Back should return to Places")
+    for rid in env.ids:
+        page.goto(base + f"#{rid}")
+        page.wait_for_selector("#list .row")
+        page.locator("#openStrip:visible, #openWarnings:visible").first.click()
+        page.wait_for_selector("#warnings[open]")
+        ours = norm_ws(page.locator("#warnBody .w-intro").inner_text() + " " + page.locator("#certText").text_content() + " " + page.locator("#stripText").text_content())
+        if ("accredited by Coeliac UK" in ours) != any("accredit" in x["text"].lower() for x in menu_of(rid)["notices"]):
+            problems.append(f"{rid}: the app is wrong about whether its guide says it's accredited: {ours[:300]!r}")
+        close_sheet(page, "warnings")
+    ctx.close()
+    print("compare: five rows for every chain, quotes word for word; accreditation claimed only where the guide says so")
+    return problems + [f"compare: {e}" for e in errors]
+
+
 def check_hungry_now(env):
     """Near me on What can I have?: one tap, with the look-around staying off, puts the chains near you first: open ones
     by distance, then hours not known, then closed. An open branch stands in for a nearer closed one of the same chain."""
@@ -6532,6 +6584,7 @@ CHECKS = [
     ("o6", check_o6),
     ("tap_through_one_restaurant", check_tap_through_one_restaurant),
     ("f7_map", check_f7_map),
+    ("compare_chains", check_compare_chains),
     ("hungry_now", check_hungry_now),
     ("f8_near_me", check_f8_near_me),
     ("f16_live_map", check_f16_live_map),

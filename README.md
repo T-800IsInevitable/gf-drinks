@@ -199,6 +199,11 @@ Detail that only one kind of task needs. `CLAUDE.md` holds the rules and points 
 - A staff card can ask about the fryer, the toaster or the milk jug. The build (`tools/asks.py`) sets a dish's `asks` from the hand-checked `asks` map in `restaurant.json`: a section or `"Section|Name"` gives a question, a list, or `"none"` for one that was looked at and needs nothing. A section's `"jug"` reaches only its hot drinks. The words are in `ASKS` in `app.js`; they are questions, so they claim nothing about a kitchen.
 - A dish that sounds fried, toasted or steamed and isn't in the map gets a build warning, never a guess: add it in the owner's own pull request.
 
+#### Compare chains
+
+- `#compare/<id>,<id>` (at most three, from the top of Chains under Places) puts each chain on a card with the same five rows, from its built menu: accreditation, shared kitchen, fryer, the guide's age and its counts. Quotes are the guide's own notices; a row its guide is silent on says so. There's no score or tick.
+- `accreditation()` in `app.js` is the only test of whether a guide says the chain is accredited. The `accreditation` kind of notice also holds a guide's own gluten free claims (Greggs), so the kind alone isn't enough.
+
 #### What can I have?
 
 - Home's six cravings (hot drink, cold drink, breakfast, something sweet, a proper meal, a snack or side) open `#can/<craving>`, which lists the dishes for it across every chain. Its own Near me button looks once (`gf-near-auto` stays as it was) and puts the chains within 1 km first: open ones by distance, then hours not known, then closed. `nearRows()` keeps every branch in reach in `all`, so an open branch stands in for a nearer closed one. Without an answer from the last hour it's the order Places uses. A seventh, `#can/other`, holds alcohol and anything the map hasn't placed. A dish opens in its own menu, so its restaurant's warnings and Show staff are one tap on. The page lists only dishes to order as they are or with a change (tagged); the Avoid list, parts of dishes, add-ons and ingredients are never in it.
