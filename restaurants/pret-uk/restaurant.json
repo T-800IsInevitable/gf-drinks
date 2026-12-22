@@ -22,6 +22,7 @@
     "Branded products (packaged snacks and drinks made by other companies) aren't listed. Check the packet."
   ],
   "courses": {"drinks": ["Cold Drinks", "Barista Prepared Drinks"], "food": ["Fruit & Pots", "Breakfast", "Salads", "Sweet Treats", "Pret's Hot", "Snacks", "Platters", "Baguettes & Sandwiches", "Rolls & Wraps"]},
+  "asks": {"Pret's Hot|Crispy Potato Bites": "fryer", "Snacks": "none", "Barista Prepared Drinks": "jug", "Barista Prepared Drinks|Americano Black": "none", "Barista Prepared Drinks|Americano": "none", "Barista Prepared Drinks|Espresso": "none", "Barista Prepared Drinks|Filter - Black Coffee (add milk or milk alernative if White Filter)": "none", "Barista Prepared Drinks|Hot Chocolate Powder": "none", "Barista Prepared Drinks|Breakfast (add milk or milk alternative if White)": "none", "Barista Prepared Drinks|Earl Grey (add milk or milk alternative if White)": "none", "Barista Prepared Drinks|Peppermint": "none", "Barista Prepared Drinks|Tropical Green": "none"},
   "cravings": {
     "sections": {
       "Fruit & Pots": "snack",

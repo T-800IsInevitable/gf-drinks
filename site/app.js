@@ -2,7 +2,7 @@
   "use strict";
   // The release. tools/check.py holds it equal to the service worker's cache number (site/sw.js), and the pull request
   // check makes sure it goes up whenever the app's code changes, so phones notice the new code.
-  const APP_VERSION = 58;
+  const APP_VERSION = 59;
   document.documentElement.dataset.version = APP_VERSION;
   // Inside another site's page (there's no server, so no header can refuse that), the app shows nothing but a line
   // saying to open it directly: nothing here should be tapped through someone else's page.
@@ -394,6 +394,8 @@
         ? "<div><b>Comes with " + esc(std) + " as standard.</b> Ask for " + esc(listOr(i.ok)) + ".</div>"
         : "<div><b>Usually made with " + esc(std) + "</b> (going by its name). Ask for " + esc(listOr(i.ok)) + ".</div>");
     }
+    const about = (i.asks || []).filter((a) => ASKS[a]).map((a) => ASKS[a].about);
+    if (about.length) out.push("<div>Ask about " + esc(about.join(" and ")) + ". The question is on the staff card.</div>");
     if (i.ok) {
       out.push('<div class="milks">' + i.ok.map((m) => '<span class="milk">' + esc(m) + "</span>").join("") +
         (i.not || []).map((m) => '<span class="milk no"><span class="vh">not </span>' + esc(m) + "</span>").join("") + "</div>");
@@ -2213,8 +2215,9 @@
     } else {
       html += '<p class="muted">No warnings were found in this guide. That doesn\'t mean there aren\'t any risks.</p>';
     }
-    if (r.gaps && r.gaps.length) {
-      html += "<h3 class=\"kicker\">What the guide doesn't tell you</h3><ul class=\"w-gaps\">" + r.gaps.map((g) => "<li>" + esc(g) + "</li>").join("") + "</ul>";
+    const gaps = (r.gaps || []).concat(r.items.some((i) => (i.asks || []).some((a) => ASKS[a])) ? [ASKS_GAP] : []);
+    if (gaps.length) {
+      html += "<h3 class=\"kicker\">What the guide doesn't tell you</h3><ul class=\"w-gaps\">" + gaps.map((g) => "<li>" + esc(g) + "</li>").join("") + "</ul>";
     }
     const decided = r.items.concat(r.avoid).filter((i) => i.decided);
     if (decided.length) {
@@ -2386,6 +2389,18 @@
       default: return "Please check this with staff.";
     }
   }
+  // The questions a dish's own staff card asks (tools/asks.py picks which): the app's own words, so never a claim
+  const ASKS = {
+    fryer: { about: "the fryer", ask: "If it's fried, is the oil also used for anything with gluten?" },
+    toaster: { about: "the toaster", ask: "Could you use a clean toaster or grill, not one that's had bread on it?" },
+    jug: { about: "the milk jug", ask: "Could you use a clean milk jug and steam wand?" },
+  };
+  const ASKS_GAP = "The staff card for some dishes asks about the fryer, toaster or milk jug. Those questions are this app's own, for dishes that are likely to need them. No question on a dish doesn't mean it's cooked separately.";
+  // each question once, naming its dishes when the order has more than one
+  const asksHtml = (lines) => Object.keys(ASKS).map((k) => {
+    const names = [...new Set(lines.filter((l) => (l.i.asks || []).includes(k)).map((l) => l.i.name))];
+    return names.length ? '<p class="staff-coeliac staff-q">' + (lines.length > 1 ? "<b>" + esc(names.join(", ")) + ":</b> " : "") + esc(ASKS[k].ask) + "</p>" : "";
+  }).join("");
   // Every staff card, for one item, the order being built or a usual. It's only ever made from what checkItems allows on
   // the menu as it is now: with anything wrong there's no card, and what's wrong is named.
   let card = null; // the card on screen: { rid, saved: items as order.js keeps them, one: an item's own card, name: a usual's }
@@ -2408,7 +2423,7 @@
           '<p class="staff-order">' + esc((r.order && r.order.cardLine) || "Only what's listed here, please.") + "</p>") +
       (local ? local.card.slice(0, 2).map((x) => '<p class="staff-coeliac" lang="' + esc(r.language) + '">' + esc(x.text) + "</p>").join("") : "") +
       '<p class="staff-coeliac">I have coeliac disease, so I can\'t have any gluten, even a trace.</p>' +
-      '<p class="staff-coeliac">Could you please use clean equipment?</p>' +
+      '<p class="staff-coeliac">Could you please use clean equipment?</p>' + asksHtml(lines) +
       (isStale(r) ? '<p class="staff-coeliac">Please check this is still right: the allergen guide it comes from ' + esc(endText(r)) + " and may be out of date.</p>" : "") +
       (warn ? '<blockquote class="w-quote staff-warn">' + esc(warn.text) + "<cite>" + esc(possessive(r.name)) + " allergen guide" +
         (warn.pages && warn.pages.length ? ", page " + esc(warn.pages[0]) : "") + "</cite></blockquote>" : "") +

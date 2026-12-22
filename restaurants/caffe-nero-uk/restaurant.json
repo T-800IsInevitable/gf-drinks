@@ -28,6 +28,7 @@
   ],
   "sections": {"last": ["Extras", "Syrups"]},
   "courses": {"drinks": ["Syrups", "Festive", "Hot Coffee", "Iced Coffee", "Hot Chocolate", "Matcha", "Luxury & Chai", "Frappe", "Flavoured Iced Latte", "Luxury Frappe", "Milkshakes", "Boosters & Over Ice"], "food": ["Extras", "Pastries", "Buns", "Muffins & Scones", "Porridge", "Cakes & Slices", "Loaf Cakes", "Traybakes", "Cookies", "Desserts", "Savoury Pastries & Rolls", "Nero Deli", "Panini", "Tostati", "Breakfast Rolls", "Sandwiches", "Focaccia", "Wraps", "Salad", "Soups", "Biscuits & Snacks", "Crisps", "Popcorn", "Yogurts & Granola Pot", "Fruit Pots"], "addons": ["Extras", "Syrups"], "items": {"Extras|Marshmallows": "drink", "Extras|Chocolate Curls": "drink", "Extras|Plant Based Creamy Topping": "drink", "Extras|Whipped Cream": "drink"}},
+  "asks": {"Extras": "none", "Tostati": "toaster", "Festive": "jug", "Hot Chocolate": "jug", "Matcha": "jug", "Luxury & Chai": "jug", "Hot Coffee": "jug", "Hot Coffee|Espresso": "none", "Hot Coffee|Ristretto Espresso": "none", "Hot Coffee|Espresso Con Panna": "none", "Hot Coffee|Americano": "none"},
   "cravings": {
     "sections": {
       "Tostati": "meal",

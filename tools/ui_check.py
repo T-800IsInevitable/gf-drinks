@@ -1802,6 +1802,59 @@ def check_f13_build_an_order(env):
     return problems
 
 
+def check_dish_questions(env):
+    """A dish with something to ask about (tools/asks.py) says so in its opened row and asks it on its staff card. A dish
+    without doesn't. An order asks a question once and names the dishes it's for, and not the others."""
+    base, browser = env.base, env.browser
+    problems, seen = [], set()
+    ctx = browser.new_context(color_scheme="light", service_workers="block", **IPHONE)
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: problems.append(f"dish questions: page error: {e}"))
+    for menu in map(menu_of, env.ids):
+        names = [x["name"] for x in menu["items"] + menu["avoid"]]
+        rows = [i for i in menu["items"] if i["order"] in ("asis", "any", "except", "modify") and not i.get("role") and names.count(i["name"]) == 1]
+        plain = next((i for i in rows if not i.get("asks")), None)
+        kind = next((k for k in ("fryer", "toaster", "jug") if k not in seen and sum(i.get("asks") == [k] for i in rows) > (k != "toaster")), None)
+        if not kind or not plain:
+            continue
+        seen.add(kind)
+        asked, rid = [i for i in rows if i.get("asks") == [kind]][:2], menu["id"]
+        page.goto("about:blank")
+        page.goto(base + f"#{rid}")
+        page.wait_for_selector("#list .row")
+        for i in [*asked, plain]:
+            row = page.locator("#list .row", has=page.locator(f'.order-btn[data-order="{rid}|{i["section"]}|{i["name"]}"]')).first
+            row.locator("summary").click()
+            if ("Ask about the" in row.locator(".detail").inner_text()) != (i in asked):
+                problems.append(f"{rid}: the opened row of {i['name']!r} is wrong about whether there's something to ask")
+            row.locator(".staff-btn").click()
+            page.wait_for_selector("#staff[open]")
+            own = page.locator("#staffBody .staff-q").all_inner_texts()
+            if len(own) != (i in asked) or any(i["name"] in q for q in own):
+                problems.append(f"{rid}: the card of {i['name']!r} asks {own}")
+            if "clean equipment" not in page.locator("#staffBody").inner_text():
+                problems.append(f"{rid}: the card of {i['name']!r} doesn't ask for clean equipment")
+            close_sheet(page, "staff")
+            row.locator(".order-btn").click()
+        page.locator("#orderBarCard").click()
+        page.wait_for_selector("#staff[open]")
+        whole = page.locator("#staffBody .staff-q").all_inner_texts()
+        if len(whole) != 1 or not all(i["name"] in whole[0] for i in asked) or plain["name"] + ":" in whole[0]:
+            problems.append(f"{rid}: an order of {[i['name'] for i in [*asked, plain]]} asks {whole}")
+        if env.args.shots:
+            page.screenshot(path=str(env.args.shots / f"questions-{kind}.png"))
+        close_sheet(page, "staff")
+        page.locator("#openStrip:visible, #openWarnings:visible").first.click()
+        page.wait_for_selector("#warnings[open]")
+        if "Those questions are this app's own" not in page.locator("#warnings").inner_text():
+            problems.append(f"{rid}: Tips and warnings doesn't say whose questions they are")
+    if not seen:
+        problems.append("dish questions: no menu has a question to test")
+    print(f"dish questions: {', '.join(sorted(seen))} each asked on the dish's own card, once on an order's")
+    ctx.close()
+    return problems
+
+
 def check_usual_orders(env):
     """An order saved under a name, with a milk chosen, is one tap from its staff card on Home. When a newer menu moves
     something in it to the Avoid list, drops it, or no longer lists the milk, the card is held back and the item named:
@@ -6389,6 +6442,7 @@ CHECKS = [
     ("search", check_search),
     ("food_safety", check_food_safety),
     ("f13_build_an_order", check_f13_build_an_order),
+    ("dish_questions", check_dish_questions),
     ("usual_orders", check_usual_orders),
     ("logos", check_logos),
     ("wording", check_wording),

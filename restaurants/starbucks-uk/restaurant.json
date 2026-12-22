@@ -23,6 +23,7 @@
     "Food handled by baristas may come into contact with gluten, and the food guide says there's no guarantee any item is allergen free."
   ],
   "courses": {"drinks": ["Seasonal", "Espresso", "Mocha & Chocolate", "Hot Teas", "Iced Teas & Starbucks Refresha® Drink", "Iced Coffee", "Protein Beverages", "Frappuccino® Blended Beverage", "Syrups, Drizzles & Cream Cold Foams", "Reserve"], "food": ["Breakfast", "Snack Pot & Dessert", "Seasonal food", "Bakery", "Sandwiches & Toasties"], "addons": ["Syrups, Drizzles & Cream Cold Foams"], "mixed": ["Chocolate, Snacks & Bottled Drinks"]},
+  "asks": {"Seasonal": "jug", "Espresso": "jug", "Espresso|Americano": "none", "Espresso|Espresso": "none", "Espresso|Freshly Brewed Coffee": "none", "Mocha & Chocolate": "jug", "Hot Teas|Chai Tea Latte": "jug", "Hot Teas|Matcha Green Tea Latte": "jug", "Protein Beverages": "jug", "Protein Beverages|Caramel Protein Americano": "none", "Reserve": "jug", "Reserve|Chemex": "none", "Reserve|Clover": "none", "Reserve|Pour Over": "none", "Reserve|French Press": "none", "Reserve|Americano": "none", "Reserve|Espresso": "none"},
   "cravings": {
     "sections": {
       "Seasonal": "drink",

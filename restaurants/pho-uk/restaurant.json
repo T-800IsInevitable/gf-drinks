@@ -37,6 +37,7 @@
   ],
   "sections": {"first": ["Vietnamese salads", "Curry noodle soup", "Curry", "Rice bowls", "Wok fried rice", "Wok fried noodles", "Vermicelli noodles", "Vietnamese noodle soup"], "last": ["Table sauces"]},
   "courses": {"drinks": ["Beer & Cider", "Wine & Sparkling", "Cocktails", "Spirits & Mixers", "Booze-Free", "TRIP Functional drinks", "Fresh juices & Soft drinks", "Teas & Coffees"], "food": ["Table sauces", "Starters & Sides", "Vietnamese salads", "Vietnamese noodle soup", "Curry noodle soup", "Curry", "Rice bowls", "Wok fried rice", "Wok fried noodles", "Vermicelli noodles", "Desserts", "Kids Noodles", "Kids Noodle soup", "Kids Rice", "Kids Skewers"], "addons": ["Table sauces"]},
+  "asks": {"Starters & Sides": "none", "Desserts": "none", "Kids Skewers": "none"},
   "cravings": {
     "sections": {
       "Starters & Sides": "snack",
