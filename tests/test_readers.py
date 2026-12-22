@@ -334,6 +334,19 @@ class BlankStreet(unittest.TestCase):
     def classify(self, text):
         return blank_street_uk_pdf.classify({"name": "Flat White", "section": "Coffee", "page": 1, "text": text}, [])
 
+    def test_a_product_that_runs_over_a_page_keeps_its_last_lines(self):
+        # the "May Contain" line comes last, so a drink cut off at the foot of a page would lose it and be listed
+        def page(*rows):  # each row, 40pt tall between solid lines: its name and its right-hand text
+            tops = [100 + 40 * n for n in range(len(rows) + 1)]
+            lines = [{"x0": 10, "x1": 590, "top": t, "height": 0, "dash": None} for t in tops]
+            crop = lambda box: mock.Mock(extract_text=lambda: rows[tops.index(box[1])][box[0] > 100])
+            return mock.Mock(width=600, lines=lines, rects=[], crop=crop)
+        pdf = mock.Mock(pages=[page(("Latte\nHot | S - 120 kcal", "MILK, Water, Grounded Coffee Bean.")),
+                               page(("", "May Contain - Oat (Gluten) | Vegetarian"), ("Americano", "Water, Grounded Coffee Bean."))])
+        got = list(blank_street_uk_pdf.products(pdf))
+        self.assertEqual([(p["name"], p["page"]) for p in got], [("Latte", 1), ("Americano", 2)])
+        self.assertEqual([blank_street_uk_pdf.classify(p, [])[0] for p in got], ["avoid", "ok"])
+
     def test_no_cereal_anywhere_is_listed(self):
         kind, item = self.classify("Grounded Coffee Bean, Water. Vegan, Vegetarian, Contains Caffeine")
         self.assertEqual((kind, item["order"]), ("ok", "asis"))
