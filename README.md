@@ -65,7 +65,7 @@ Live at **https://t-800isinevitable.github.io/gf-drinks/**
 
 **Côte:** Côte has no guide file, only a web page per menu. Run `python tools/fetch_cote.py` (about five minutes, with a pause between pages) and open a pull request with the new file.
 
-**Nando's:** Nando's has no guide file, only a page per dish. Run `python tools/fetch_nandos.py` (about four minutes; it reads the dishes in Nando's sitemap one at a time) and open a pull request with the new `restaurants/nandos-uk/guides/nandos-allergens-<date>.json`. The app asks for a new one 61 days after the last.
+**Nando's:** Nando's has no guide file, only a page per dish. Run `python tools/fetch_nandos.py` (about four minutes; it reads each dish on Nando's allergens page, and any in the last copy that still has a page, one at a time) and open a pull request with the new `restaurants/nandos-uk/guides/nandos-allergens-<date>.json`. The app asks for a new one 61 days after the last.
 
 **Restaurants kept by hand (Knoops):** edit that restaurant's `menu.csv` and update the dates in its `restaurant.json`. When you look for a newer guide and there isn't one, record it in `latestGuide` (`checked` date and a `note`); the out-of-date banner shows it. Knoops' newest guide is from March 2024, so the app shows it as possibly out of date until a newer one appears.
 

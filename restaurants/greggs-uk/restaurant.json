@@ -9,6 +9,7 @@
   "officialUrl": "https://www.greggs.com/nutrition",
   "osm": ["Greggs"],
   "watch": {"page": "https://www.greggs.com/nutrition", "link": "allergen-guide"},
+  "latestGuide": {"checked": "2026-12-22", "note": "Greggs' website still links this guide (version 15) as its latest."},
   "recheckDays": 61,
   "headline": "Cappuccino, hot chocolate and mocha may contain wheat.",
   "tips": [
