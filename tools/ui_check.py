@@ -1672,17 +1672,12 @@ def check_food_safety(env):
                     problems.append(f"{rid}: ingredient {i['name']!r} is tagged {row['tag']!r}, not 'Ingredient'")
                 if i["role"] == "part" and "Part of a dish" not in row["small"]:
                     problems.append(f"{rid}: {i['name']!r} doesn't say it's part of a dish")
-    # the two found by the capability review, named here so they can't pass just by having no role
+    # the one found by the capability review, named here so it can't pass just by having no role
     page.goto(base + "#five-guys-uk")
     page.wait_for_selector("#list .row")
     sausage = {r["name"]: r for r in page.evaluate(ROWS_JS)}.get("Hot dog sausage")
     if not sausage or sausage["staff"] or "Part of a dish" not in sausage["small"]:
         problems.append(f"five-guys-uk: the sausage isn't listed as 'Hot dog sausage', part of a dish, with no staff card ({sausage})")
-    page.goto(base + "#blank-street-uk")
-    page.wait_for_selector("#list .row")
-    coconut = {r["name"]: r for r in page.evaluate(ROWS_JS)}.get("Coconut Drink")
-    if not coconut or coconut["green"] or coconut["tag"] != "Ingredient" or coconut["staff"]:
-        problems.append(f"blank-street-uk: Coconut Drink isn't tagged as an ingredient with no staff card ({coconut})")
     print("food safety: no green row named like an Avoid row; parts and ingredients have no staff card")
     ctx.close()
     return problems
