@@ -6248,6 +6248,15 @@ OVER_JS = """() => {
 }"""
 
 
+def bar_measured(page):
+    """Wait for the page to make room for the order bar, which it does a frame after the bar changes size: a busy machine
+    can take longer than a fixed pause to draw one. If it never does, OVER_JS finds the bar over the last line."""
+    for _ in range(100):
+        if page.evaluate("parseFloat(document.documentElement.style.getPropertyValue('--order-h')) > document.querySelector('#orderBar').offsetHeight"):
+            return
+        page.wait_for_timeout(100)
+
+
 def check_focus_and_large_text(env):
     """A sheet closed after a tap gives the focus back to what opened it (Safari doesn't focus a button on a tap), also when
     that was redrawn or has gone under the sheet; a craving chip keeps it; Saved's favourites have a heading. At very large
@@ -6346,6 +6355,7 @@ def check_focus_and_large_text(env):
                 cut = page.evaluate("(() => { const s = document.querySelector('#orderBarItems'); return s.scrollHeight > s.clientHeight + 1 || s.scrollWidth > s.clientWidth + 1; })()")
                 if cut and "held" in what and px <= 40 and not (font and px > 22):  # a wide font at the largest sizes may need its fifth line
                     problems.append(f"{said}: what holds the card back is cut short ({page.locator('#orderBarItems').inner_text()!r})")
+                bar_measured(page)
                 page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
                 page.wait_for_timeout(350)
                 over = page.evaluate(OVER_JS)
@@ -6359,7 +6369,7 @@ def check_focus_and_large_text(env):
     page.locator("#list .row summary").first.click()
     page.locator("#list .row[open] .order-btn").first.click()
     page.wait_for_selector("#orderBar:not([hidden])")
-    page.wait_for_timeout(300)  # the page grows to make room a frame later, so its end isn't where it was
+    bar_measured(page)
     page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
     page.wait_for_timeout(350)
     over = page.evaluate(OVER_JS)
