@@ -44,6 +44,7 @@ import tempfile
 import threading
 import time
 import unicodedata
+from collections import Counter
 from datetime import datetime, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -101,7 +102,7 @@ WIDE_JS = """() => {
 ROWS_JS = """() => [...document.querySelectorAll('#list details.row')].map((d) => {
     const nm = d.querySelector('.nm'), tag = d.querySelector('summary .tag');
     return { name: [...nm.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim(),
-             small: (nm.querySelector('small') || { textContent: '' }).textContent, tag: tag.textContent,
+             small: [...nm.querySelectorAll('small')].map((n) => n.textContent).join(' · '), tag: tag.textContent,
              green: tag.classList.contains('t-asis') || tag.classList.contains('t-any'),
              staff: !!d.querySelector('.staff-btn'), detail: d.querySelector('.detail').textContent };
 })"""
@@ -1662,16 +1663,13 @@ def check_food_safety(env):
         for row in rows:
             if row["green"] and " ".join(row["name"].lower().split()) in avoid:
                 problems.append(f"{rid}: {row['name']!r} shows with no gluten ingredients, but an item of the same name is on the Avoid list")
-        for i in (i for i in built["items"] if i.get("role")):
-            for row in (r for r in rows if r["name"] == i["name"]):
-                if row["staff"]:
-                    problems.append(f"{rid}: {i['name']!r} ({i['role']}) has a Show staff card")
-                if "No changes needed" in row["detail"]:
-                    problems.append(f"{rid}: {i['name']!r} ({i['role']}) says 'No changes needed', as if it were a dish")
-                if i["role"] == "ingredient" and (row["green"] or row["tag"] != "Ingredient"):
-                    problems.append(f"{rid}: ingredient {i['name']!r} is tagged {row['tag']!r}, not 'Ingredient'")
-                if i["role"] == "part" and "Part of a dish" not in row["small"]:
-                    problems.append(f"{rid}: {i['name']!r} doesn't say it's part of a dish")
+        # counted by name, because one name can be a dish in one section and a part in another (Bill's halloumi)
+        for (name, role), n in Counter((i["name"], i["role"]) for i in built["items"] if i.get("role")).items():
+            same = [r for r in rows if r["name"] == name]
+            right = [r for r in same if not r["staff"] and "No changes needed" not in r["detail"]
+                     and ("Part of a dish" in r["small"] if role == "part" else r["tag"] == "Ingredient" and not r["green"])]
+            if len(right) < n:
+                problems.append(f"{rid}: {name!r} should show as {role} {n} times, without a staff card or 'No changes needed', but does {len(right)} times")
     # the one found by the capability review, named here so it can't pass just by having no role
     page.goto(base + "#five-guys-uk")
     page.wait_for_selector("#list .row")

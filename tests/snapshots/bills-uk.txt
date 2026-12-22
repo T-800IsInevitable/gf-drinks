@@ -1,0 +1,371 @@
+# source: bills-allergens-2026-12-22.json
+OK    | Breakfast | Bill's Big Brunch | modify note=From the GF menu
+OK    | Breakfast | The Mighty Brunch | modify note=From the GF menu
+OK    | Breakfast | The Garden Plate | modify note=From the GF menu
+OK    | Breakfast | The Plant Plate | modify note=From the GF menu
+OK    | Breakfast | Shakshuka Style Bowl | modify note=From the GF menu
+OK    | Breakfast | Chorizo Honey | asis role=part
+OK    | Breakfast: Light Breakfast | Toast & Jam | modify note=From the GF menu
+OK    | Breakfast: Light Breakfast | Bacon Roll | modify note=From the GF menu
+OK    | Breakfast: Light Breakfast | Sausage Roll | modify note=From the GF menu
+OK    | Breakfast: Light Breakfast | Fried Egg | asis role=part
+OK    | Breakfast: Light Breakfast | Avocado On Sourdough | modify note=From the GF menu
+OK    | Breakfast: Light Breakfast | Poached Eggs | asis role=part
+OK    | Breakfast: Eggs | Eggs Benedict | modify note=From the GF menu
+OK    | Breakfast: Eggs | Eggs Royale | modify note=From the GF menu
+OK    | Breakfast: Eggs | Eggs Florentine | modify note=From the GF menu
+OK    | Breakfast: Eggs | Scrambled Eggs On Toast With Bacon | modify note=From the GF menu
+OK    | Breakfast: Eggs | Scrambled Eggs On Toast With Vegan Bacon | modify note=From the GF menu
+OK    | Breakfast: Eggs | Scrambled Eggs On Toast With Smoked Salmon | modify note=From the GF menu
+OK    | Breakfast: Eggs | Scrambled Eggs On Toast With Avocado | modify note=From the GF menu
+OK    | Breakfast: Pancakes | Berries & Whipped Vanilla Cream Pancakes | modify note=From the GF menu
+OK    | Breakfast: Vegan Pancakes | Vegan Bacon Pancakes | asis
+OK    | Breakfast: Vegan Pancakes | Vegan Berries & Whipped Vanilla Cream Pancakes | asis
+OK    | Breakfast: Extras | Smashed Avocado | asis role=part
+OK    | Breakfast: Extras | Baked Beans | asis role=part
+OK    | Breakfast: Extras | Smoked Streaky Bacon | asis role=part
+OK    | Breakfast: Extras | Smoked Salmon | asis role=part
+OK    | Breakfast: Extras | Halloumi Slices | asis role=part
+OK    | Breakfast: Extras | Cumberland Sausage | asis role=part
+OK    | Breakfast: Extras | Vegan Sausage | asis role=part
+OK    | Breakfast: Extras | Hash Browns | asis role=part
+OK    | Breakfast: Extras | Triple Cheese & Bacon Hash Browns | asis role=part
+OK    | Brunch | Bill's Big Brunch | modify note=From the GF menu
+OK    | Brunch | The Mighty Brunch | modify note=From the GF menu
+OK    | Brunch | The Plant Plate | modify note=From the GF menu
+OK    | Brunch | Steak Eggs & Chips | asis
+OK    | Brunch | The Garden Plate | modify note=From the GF menu
+OK    | Brunch | Shakshuka Style Bowl | modify note=From the GF menu
+OK    | Brunch | Chorizo Honey | asis role=part
+OK    | Brunch | Eggs Benedict With Fries | modify note=From the GF menu
+OK    | Brunch | Eggs Royale & Fries | modify note=From the GF menu
+OK    | Brunch | Eggs Florentine & Fries | modify note=From the GF menu
+OK    | Extras | Hash Browns | asis role=part
+OK    | Extras | Smashed Avocado | asis role=part
+OK    | Extras | Baked Beans | asis role=part
+OK    | Extras | Smoked Streaky Bacon | asis role=part
+OK    | Extras | Smoked Salmon | asis role=part
+OK    | Extras | Halloumi Slices | asis role=part
+OK    | Extras | Cumberland Sausage | asis role=part
+OK    | Extras | Vegan Sausage | asis role=part
+OK    | Pancakes | Smoked Streaky Bacon Pancakes | modify note=From the GF menu
+OK    | Pancakes | Vegan Bacon Pancakes | asis
+OK    | Pancakes | Berries & Whipped Vanilla Cream Pancakes | modify note=From the GF menu
+OK    | Pancakes | Vegan Berries & Whipped Vanilla Cream Pancakes | asis
+OK    | To Start | Bill's Spiced Tortillas | asis
+OK    | To Start | Mixed Marinated Olives | asis
+OK    | To Start | Chorizo & Chilli Miso Honey | modify note=From the GF menu
+OK    | To Start | Pigs In Blankets | asis
+OK    | To Start | Crispy Sprouts & Curry Ketchup | asis
+OK    | To Start | Halloumi | asis
+OK    | To Start | Parsnip & Apple Soup | asis
+OK    | Mains & Salads | Bill's Fish Pie | asis
+OK    | Mains & Salads | Chargrilled Black Angus Sirloin Steak | asis
+OK    | Mains & Salads | Chimichurri | asis role=part
+OK    | Mains & Salads | Peppercorn Sauce | asis role=part
+OK    | Mains & Salads | Roasted Turkey Breast Stuffed With Apricot & Rosemary | asis
+OK    | Mains & Salads | Roasted Half Chicken | asis
+OK    | Mains & Salads | Grilled Salmon Fillet | asis
+OK    | Mains & Salads | Ruby Squash Salad | asis
+OK    | Mains & Salads | Vegan Ruby Squash Salad | asis
+OK    | Mains & Salads | Classic Caesar Salad | modify note=From the GF menu
+OK    | Salad Toppings | Rosemary & Garlic Grilled Chicken | asis role=part
+OK    | Burgers | Halloumi Burger | modify note=From the GF menu
+OK    | Add Toppings | Cheese | modify note=From the GF menu role=part
+OK    | Add Toppings | Beef Patty | asis role=part
+OK    | Shawarmas | Halloumi Shawarma | modify note=From the GF menu
+OK    | Shawarmas | Chicken Shawarma | modify note=From the GF menu
+OK    | Loaded Fries | Pigs In Blanket Loaded Potatoes | asis
+OK    | Loaded Fries | Truffle Cheese Fries | asis
+OK    | Loaded Fries | Triple Cheese & Bacon Fries | asis
+OK    | Dips | Truffle Mayo | asis role=part
+OK    | Dips | Buffalo Hot Sauce | asis role=part
+OK    | Dips | Blue Cheese | asis role=part
+OK    | Dips | Roast Garlic & Basil Aioli | asis role=part
+OK    | Sides | Fries | asis
+OK    | Sides | Sweet Potato Fries | asis
+OK    | Sides | Side Salad | asis
+OK    | Sides | Bill's Roast Potatoes | asis
+OK    | Sides | Grilled Flatbread | modify note=From the GF menu
+OK    | Sides | Onion Rings | asis
+OK    | Sides | Creamy Slaw | asis
+OK    | Sides | Buttered Seasonal Greens | asis
+OK    | Soft Drinks & Milkshakes | Pepsi | asis
+OK    | Soft Drinks & Milkshakes | Diet Pepsi | asis
+OK    | Soft Drinks & Milkshakes | Pepsi Max | asis
+OK    | Soft Drinks & Milkshakes | Pepsi Max Cherry | asis
+OK    | Soft Drinks & Milkshakes | Ginger Beer | asis
+OK    | Soft Drinks & Milkshakes | Pink Grapefruit Soda | asis
+OK    | Soft Drinks & Milkshakes | Natural Spring Water | asis
+OK    | Milkshakes | Vanilla Milkshake | asis
+OK    | Milkshakes | Strawberry Milkshake | asis
+OK    | Juices & Smoothies | Supergreens | asis
+OK    | Juices & Smoothies | Tropical | asis
+OK    | Juices & Smoothies | Cloudy Apple Juice | asis
+OK    | Juices & Smoothies | Freshly Pressed Orange Juice | asis
+OK    | Juices & Smoothies | Immunity Smoothie | asis
+OK    | Juices & Smoothies | Super Berry Smoothie | asis
+OK    | Bill's Fresh Coolers | Raspberry & Lime Lemonade | asis
+OK    | Bill's Fresh Coolers | Cloudy Elderflower Lemonade | asis
+OK    | Bill's Fresh Coolers | Mango & Passion Fruit Lemonade | asis
+OK    | Bill's Fresh Coolers | Pink Lemonade | asis
+OK    | Bill's Fresh Coolers | Blackberry & Lemon Cooler | asis
+OK    | Bill's Fresh Coolers | Peach & Fresh Mint Iced Tea | asis
+OK    | Trip | Elderflower & Mint Trip | asis
+OK    | Trip | Trip Cherry Lemon | asis
+OK    | Cocktails | Passion Fruit Martini (Coupe) | asis
+OK    | Cocktails | Espresso Martini (Coupe) | asis
+OK    | Cocktails | Amaretto Mule | asis
+OK    | Cocktails | Pomegranate Mimosa | asis
+OK    | Cocktails | Mulled Wine | asis
+OK    | Cocktails | Mulled Margarita | asis
+OK    | Cocktails | Ruby Fasion | asis
+OK    | Classic Coktails | Mojito (Tall) | asis
+OK    | Classic Coktails | Margarita (Coupe) | asis
+OK    | Classic Coktails | Piña Colada (Tall) | asis
+OK    | Classic Coktails | Negroni (Rocks) | asis
+OK    | Pimm's | Pimm's & Ginger | asis
+OK    | Get Spritzy | Aperol Spritz (Aperol Glass) | asis
+OK    | Get Spritzy | Festive Spritz | asis
+OK    | Get Spritzy | Sarti Spritz (Wine Glass) | asis
+OK    | Get Spritzy | Bill's Elderflower & Bramble Spritz (Wine Glass) | asis
+OK    | Get Spritzy | Crodino Spritz (Wine Glass) | asis
+OK    | Get Spritzy | English Garden Spritz (Wine Glass) | asis
+OK    | Get Spritzy | Seedlip & Raspberry Spritz (Wine Glass) | asis
+OK    | Gin & Tonics | Bill's House G&T | asis
+OK    | Gin & Tonics | Sevilla & Blackberry G&T | asis
+OK    | Gin & Tonics | Pink Grapefruit G&T | asis
+OK    | Gin & Tonics | Tanqueray Nº Ten G&T | asis
+OK    | Buci - Hard Kombucha | Ginger & Lemon | asis
+OK    | Buci - Hard Kombucha | Pear & Elderflower | asis
+OK    | Mocktails | Tanqueray 0.0 & Fever-Tree Mediterranean Tonic | asis
+OK    | Mocktails | Botivo Mojito (Tall) | asis
+OK    | Mocktails | Winter No Punch | asis
+OK    | Mocktails | Nospresso Martini (Coupe) | asis
+OK    | White Wine | Fernão Pires - Cintila | asis
+OK    | White Wine | Chenin Blanc - Hazy View | asis
+OK    | White Wine | Pinot Grigio - Novita | asis
+OK    | White Wine | Sauvignon Blanc - Vellas | asis
+OK    | White Wine | Chardonnay - Vina Edmara | asis
+OK    | White Wine | Viognier - Berton Vineyard | asis
+OK    | White Wine | Sauvignon Blanc - Faultline | asis
+OK    | Red Wine | Rosso D'italia - Sollazzo | asis
+OK    | Red Wine | Merlot - Tierra Antica | asis
+OK    | Red Wine | Shiraz - Boundary Line | asis
+OK    | Red Wine | Pinot Noir - Tournée Du Sud | asis
+OK    | Red Wine | Malbec - El Camino | asis
+OK    | Red Wine | Côtes Du Rhône - Cellier Des Princes | asis
+OK    | Red Wine | Rioja Reserva - Bodegas Ondarre | asis
+OK    | Rosé | Castelão Rosé - Cintila | asis
+OK    | Rosé | Lady A, Château La Coste | asis
+OK    | Rosé | Pinot Grigio Blush - Novita | asis
+OK    | Sparkling Wine & Champagne | Prosecco Canal Grando - 125Ml | asis
+OK    | Sparkling Wine & Champagne | Prosecco Canal Grando - | asis
+OK    | Sparkling Wine & Champagne | Prosecco Rosé - Masottina | asis
+OK    | Sparkling Wine & Champagne | English Sparkling Wine - Highweald | asis
+OK    | Tea & Coffee | English Breakfast Tea | asis
+OK    | Tea & Coffee | Earl Grey Tea | asis
+OK    | Tea & Coffee | Tea Infusions | asis
+OK    | Tea & Coffee | Soya Matcha Latte | asis
+OK    | Tea & Coffee | Coconut Matcha Latte | asis
+OK    | Tea & Coffee | Matcha Latte | asis
+OK    | Tea & Coffee | Single Espresso | asis
+OK    | Tea & Coffee | Double Espresso | asis
+OK    | Tea & Coffee | Americano | asis
+OK    | Tea & Coffee | Flat White | asis
+OK    | Tea & Coffee | Latte | asis
+OK    | Tea & Coffee | Cappuccino | asis
+OK    | Tea & Coffee | Mocha | asis
+OK    | Tea & Coffee | Honeycomb Syrup | asis role=part
+OK    | Tea & Coffee | Hazelnut Syrup | asis role=part
+OK    | Tea & Coffee | Caramel Syrup | asis role=part
+OK    | Tea & Coffee | Vanilla Syrup | asis role=part
+OK    | Tea & Coffee | Hot Chocolate | asis
+OK    | Tea & Coffee | Cream on Top | asis role=part
+OK    | Tea & Coffee | Bill's Golden Latte | asis
+OK    | Tea & Coffee | Vanilla Chai Latte | asis
+OK    | Shorts | Baby Guinness | asis
+OK    | Shorts | Tequila Rose | asis
+OK    | Shorts | Fireball | asis
+OK    | Desserts & Ice-Cream | Triple Chocolate Brownie | asis
+OK    | Desserts & Ice-Cream | Chocolate & Salted Caramel Tart | asis
+OK    | GF Desserts | GF Ice Creams & Sorbets (No Wafer) | asis
+OK    | GF Desserts | Vegan & GF Ice Creams & Sorbets (No Wafer) | asis
+OK    | Mini Dessert & a Hot Drink | Mini Salted Caramel & Brownie Pot | asis
+OK    | Kids: Cawston Press Juices | Apple & Mango Cawston Press | asis
+OK    | Kids: Cawston Press Juices | Apple & Summer Berries Cawston Press | asis
+OK    | Kids: Cawston Press Juices | Sunshine Orange Cawston Press | asis
+OK    | Kids: Milkshakes | Chocolate Milkshake | modify note=From the GF menu
+OK    | Kids: Milkshakes | Vanilla Milkshake | asis
+OK    | Kids: Milkshakes | Strawberry Milkshake | asis
+OK    | Kids: Refreshing Coolers | Raspberry & Lime Lemonade | asis
+OK    | Kids: Refreshing Coolers | Mango & Passion Fruit Lemonade | asis
+OK    | Kids: Refreshing Coolers | Pink Lemonade | asis
+OK    | Kids: Refreshing Coolers | Watermelon Lemonade | asis
+OK    | Kids: Breakfast | Little Bill's Breakfast | modify note=From the GF menu
+OK    | Kids: Breakfast | Toast, Butter & Jam | modify note=From the GF menu
+OK    | Kids: Breakfast | Free-Range Egg On Toast | modify note=From the GF menu
+OK    | Kids: Breakfast | Beans On Toast | modify note=From the GF menu
+OK    | Kids: Bigger Eater Add Extra's | Hash Browns | asis role=part
+OK    | Kids: Bigger Eater Add Extra's | Smoked Streaky Bacon | asis role=part
+OK    | Kids: Bigger Eater Add Extra's | Cumberland Sausage | asis role=part
+OK    | Kids: Bigger Eater Add Extra's | Baked Beans | asis role=part
+OK    | Kids: Bigger Eater Add Extra's | Roasted Tomatoes | asis role=part
+OK    | Kids: Bigger Eater Add Extra's | Mushrooms | asis role=part
+OK    | Kids: Bigger Eater Add Extra's | Fried Egg | asis role=part
+OK    | Kids: Bigger Eater Add Extra's | Poached Eggs | asis role=part
+OK    | Kids: Build Your Own Burger | Beef Patty Burger | modify note=From the GF menu
+OK    | Kids: Build Your Own Burger | Halloumi Burger | modify note=From the GF menu
+OK    | Kids: Build Your Own Burger | Chargrilled Chicken Breast Burger | modify note=From the GF menu
+OK    | Kids: Build Your Own Burger | Roasted Turkey Breast Stuffed With Apricot & Rosemary | asis
+OK    | Kids: Choose Your Sauce | Ketchup | asis role=part
+OK    | Kids: Choose Your Sauce | Mayo | asis role=part
+OK    | Kids: Bigger Eater | Beef Patty | modify note=From the GF menu role=part
+OK    | Kids: Bigger Eater | Halloumi | modify note=From the GF menu role=part
+OK    | Kids: Bigger Eater | Cheese | asis role=part
+OK    | Kids: Mains | Chargrilled Chicken | asis
+OK    | Kids: Mains | Sausages | asis
+OK    | Kids: Mains | Vegan Sausages | asis
+OK    | Kids: Sides | Bill's Fries | asis
+OK    | Kids: Sides | Loaded Fries | asis
+OK    | Kids: Sides | Creamy Mash | asis
+OK    | Kids: Sides | Coconut Rice | asis
+OK    | Kids: Sides | Garden Peas | asis
+OK    | Kids: Sides | Side Salad | asis
+OK    | Kids: Sides | Carrot Sticks & Houmous | asis
+OK    | Kids: Sides | Crunchy Coleslaw | asis
+OK    | Kids: Desserts | Fresh Fruit | asis
+OK    | Kids: Desserts | Bill's Brownie | asis
+OK    | Kids: Desserts | Fruit Twist Lolly | asis
+OK    | Kids: Desserts | Strawberry Sundae | modify note=From the GF menu
+OK    | Kids: Desserts | Brownie Sundae | modify note=From the GF menu
+OK    | Kids: Pancake Parlour | Design Your Own Pancakes! | modify note=From the GF menu
+OK    | Kids: Breakfast | Bill's Blueberry Pancakes | modify note=From the GF menu
+OK    | Kids: Breakfast | Bacon Roll | modify note=From the GF menu
+OK    | Kids: Breakfast | Sausage Roll | modify note=From the GF menu
+OK    | Kids: Bigger Eater | Chargrilled Chicken Breast | modify note=From the GF menu role=part
+OK    | Kids: Desserts | Ice Creams (1 scoop, no wafer) | modify note=From the GF menu
+OK    | Kids: Desserts | Ice Creams (2 scoops, no wafer) | modify note=From the GF menu
+OK    | Breakfast: Light Breakfast | Avocado On Sourdough With Eggs | modify note=From the GF menu
+OK    | Breakfast: Pancakes | Blueberry Pancakes With Smoked Streaky Bacon | modify note=From the GF menu
+OK    | Brunch | Avocado On Sourdough With Eggs | modify note=From the GF menu
+AVOID | Breakfast | Double-Decker Brekkie Burger | BARLEY;WHEAT
+AVOID | Breakfast: Light Breakfast | Granola Bowl | OAT
+AVOID | Breakfast: Light Breakfast | Fruit, Maple & Cinnamon Porridge | OAT
+AVOID | Breakfast: Light Breakfast | Croissant | WHEAT
+AVOID | Breakfast: Pancakes | Smoked Streaky Bacon Pancakes (breakfast menu) | WHEAT
+AVOID | Breakfast: Pancakes | Granola & Fruit Pancakes | OAT;WHEAT
+AVOID | Breakfast: Pancakes | Triple Choccy Pancakes | WHEAT
+AVOID | Breakfast: Pancakes | Biscoff® Crumb, Maple & Banana Pancakes | WHEAT
+AVOID | Breakfast: Pancakes | Choccy Orange Pancakes | WHEAT
+AVOID | Breakfast: Vegan Pancakes | Vegan Granola & Fruit Pancakes | OAT
+AVOID | Breakfast: Vegan Pancakes | Vegan Biscoff® Crumb, Maple & Banana Pancakes | WHEAT
+AVOID | Breakfast: Extras | Black Pudding | BARLEY;OAT;WHEAT role=part
+AVOID | Breakfast: Extras | Vegan Bacon |  tag=Not marked suitable role=part
+AVOID | Breakfast: Extras | Pancakes For A Winning Combo | WHEAT role=part
+AVOID | To share | Bill's Signature Sharer | WHEAT
+AVOID | Brunch | Avocado On Sourdough (brunch menu) | BARLEY;WHEAT
+AVOID | Brunch | Beetroot-Cured Salmon Crumpets | WHEAT
+AVOID | Brunch | Double-Decker Brekkie Burger | BARLEY;WHEAT
+AVOID | Extras | Black Pudding | BARLEY;OAT;WHEAT role=part
+AVOID | Extras | Vegan Bacon |  tag=Not marked suitable role=part
+AVOID | Extras | Pancakes For A Winning Combo | WHEAT role=part
+AVOID | Pancakes | Biscoff® Crumb, Maple & Banana Pancakes | WHEAT
+AVOID | Pancakes | Vegan Biscoff® Crumb, Maple & Banana Pancakes | WHEAT
+AVOID | Pancakes | Triple Choccy Pancakes | WHEAT
+AVOID | Pancakes | Choccy Orange Pancakes | WHEAT
+AVOID | Pancakes | Crispy Buttermilk Chicken, Bacon & Hot Maple Pancakes | WHEAT
+AVOID | To Start | Bread & Olives | WHEAT
+AVOID | To Start | Bill's Chicken & Sesame Dumplings | WHEAT
+AVOID | To Start | Crispy Calamari Small | WHEAT
+AVOID | To Start | Crispy Calamari Large | WHEAT
+AVOID | To Start | Crispy Duck Tostada | BARLEY;WHEAT
+AVOID | To Start | Crispy Shiitake Mushroom Tostada | BARLEY;WHEAT
+AVOID | To Start | Chicken Wings | WHEAT
+AVOID | Mains & Salads | Chicken Schnitzel | WHEAT
+AVOID | Mains & Salads | Roasted Butternut Squash | WHEAT
+AVOID | Mains & Salads | Slow Cooked Pork Belly | WHEAT
+AVOID | Mains & Salads | Fish Finger Sandwich | WHEAT
+AVOID | Mains & Salads | Bill's Mac & Cheese | WHEAT
+AVOID | Mains & Salads | Beef Brisket | BARLEY;WHEAT
+AVOID | Mains & Salads | Buffalo Chicken | WHEAT
+AVOID | Mains & Salads | Truffle Mushroom | WHEAT
+AVOID | Burgers | Bill's Classic Burger | BARLEY;WHEAT
+AVOID | Burgers | Bill's Buttermilk Chicken Burger | BARLEY;WHEAT
+AVOID | Burgers | Bbq Bourbon Beef Burger | BARLEY;WHEAT
+AVOID | Burgers | Dirty Vegan Burger | BARLEY;WHEAT
+AVOID | Burgers | Buffalo Chicken Burger Tray | BARLEY;WHEAT
+AVOID | Burgers | Stilton & Stuffing Burger | BARLEY;WHEAT
+AVOID | Add Toppings | Bbq Beef Brisket | WHEAT role=part
+AVOID | Shawarmas | Pulled Shiitake Mushroom Shawarma | WHEAT
+AVOID | Loaded Fries | Crispy Bbq Duck Fries | WHEAT
+AVOID | Dips | Spicy Bbq Sauce | WHEAT role=part
+AVOID | Milkshakes | Chocolate Milkshake (milkshakes menu) | WHEAT
+AVOID | Milkshakes | Biscoff Milkshake | WHEAT
+AVOID | Cocktails | Bloody Mary (Tall) | WHEAT
+AVOID | Get Spritzy | Elderflower & Bramble Spritz (Wine Glass) |  tag=Not marked suitable
+AVOID | Beer & Cider | Chill Bill Lager | BARLEY
+AVOID | Beer & Cider | Birra Moretti | BARLEY
+AVOID | Beer & Cider | Birra Moretti Half Pint | BARLEY
+AVOID | Beer & Cider | Birra Moretti Pint | BARLEY
+AVOID | Beer & Cider | Neck Oil - Beavertown | BARLEY
+AVOID | Beer & Cider | Bill's Cider |  tag=Not marked suitable
+AVOID | Beer & Cider | Old Mout - Berries & Cherries Cider |  tag=Not marked suitable
+AVOID | Beer & Cider | Guinness | BARLEY
+AVOID | Beer & Cider | Jubel - Peach | BARLEY
+AVOID | Beer & Cider | Lucky Saint 330Ml 0.5% | BARLEY
+AVOID | Beer & Cider | Lucky Saint Lime & Sea Salt Lager | BARLEY
+AVOID | Beer & Cider | Lucky Saint Hazy Ipa | BARLEY;OAT;WHEAT
+AVOID | Beer & Cider | Guinnes 0% | BARLEY
+AVOID | Mocktails | Virgin Mary (Tall) | WHEAT
+AVOID | Tea & Coffee | Semi-Skimmed Milk |  tag=Not marked suitable
+AVOID | Tea & Coffee | Skimmed Milk |  tag=Not marked suitable
+AVOID | Tea & Coffee | Coconut Milk |  tag=Not marked suitable
+AVOID | Tea & Coffee | Oat Milk | OAT
+AVOID | Tea & Coffee | Soya Milk |  tag=Not marked suitable
+AVOID | Tea & Coffee | Single Macchiato | OAT tag=May contain gluten
+AVOID | Tea & Coffee | Double Macchiato | OAT tag=May contain gluten
+AVOID | Desserts & Ice-Cream | Mini Cinnamon Doughnuts | WHEAT
+AVOID | Desserts & Ice-Cream | Sticky Toffee Pudding | WHEAT
+AVOID | Desserts & Ice-Cream | Bill's Christmas Flowerpot | WHEAT
+AVOID | Desserts & Ice-Cream | Mince Pie & Boozy Butterscotch | OAT;WHEAT
+AVOID | Desserts & Ice-Cream | Tiramisu Pot | WHEAT
+AVOID | Desserts & Ice-Cream | Mini Lemon Merignue Pot | OAT
+AVOID | Desserts & Ice-Cream | 3 Scoop Ice Cream | WHEAT
+AVOID | Desserts & Ice-Cream | Trio Of Mini Classic Bill's Pots | OAT;WHEAT
+AVOID | Mini Dessert & a Hot Drink | Warm Cinnamon Doughnuts | WHEAT
+AVOID | Mini Dessert & a Hot Drink | Mince Pie & Clotted Cream | WHEAT
+AVOID | Mini Dessert & a Hot Drink | Cream Tea | WHEAT
+AVOID | Kids: Milkshakes | Biscoff Milkshake | WHEAT
+AVOID | Kids: Breakfast | Kids Porridge | OAT
+AVOID | Kids: Breakfast | Buttermilk Pancakes | WHEAT
+AVOID | Kids: Breakfast | Bacon Muffin | WHEAT
+AVOID | Kids: Breakfast | Sausage Muffin | WHEAT
+AVOID | Kids: Bigger Eater Add Extra's | Scrambled Egg |  tag=Not marked suitable role=part
+AVOID | Kids: Build Your Own Burger | Buttermilk Chicken Goujons Burger | BARLEY;WHEAT
+AVOID | Kids: Build Your Own Burger | Breaded Fish Goujons Burger | BARLEY;WHEAT
+AVOID | Kids: Build Your Own Burger | Vegan Patty Burger | BARLEY;WHEAT
+AVOID | Kids: Choose Your Sauce | Burger Sauce | BARLEY role=part
+AVOID | Kids: Bigger Eater | Grilled Chicken | BARLEY;WHEAT role=part
+AVOID | Kids: Bigger Eater | Breaded Fish Goujons | BARLEY;WHEAT role=part
+AVOID | Kids: Bigger Eater | Vegan Patty | BARLEY;WHEAT role=part
+AVOID | Kids: Bigger Eater | Buttermilk Chicken Goujons | BARLEY;WHEAT role=part
+AVOID | Kids: Bigger Eater | Chicken Wings | WHEAT role=part
+AVOID | Kids: Mains | Macaroni & Cheese | WHEAT
+AVOID | Kids: Mains | Chicken Tenders | WHEAT tag=May contain gluten
+AVOID | Kids: Mains | Fish Fingers | WHEAT
+AVOID | Kids: Mains | Pasta & Meatballs | WHEAT
+AVOID | Kids: Mains | Vegan Meatballs | OAT;RYE;WHEAT
+AVOID | Kids: Mains | Tomato & Cheese Pasta | WHEAT
+AVOID | Kids: Mains | Tomato & Vegan Cheese Pasta | WHEAT
+AVOID | Kids: Bigger Eater | Large Pasta & Meatballs | WHEAT role=part
+AVOID | Kids: Bigger Eater | Large Tomato & Cheese Pasta | WHEAT role=part
+AVOID | Kids: Bigger Eater | Large Tomato & Vegan Cheese Pasta | WHEAT role=part
+AVOID | Kids: Sides | Plain Pasta | WHEAT
+AVOID | Kids: Sides | Garlic Bread | WHEAT
+AVOID | Kids: Desserts | Mini Doughnuts | WHEAT
+AVOID | Kids: Desserts | Chocolate Ice Cream With Wafer (1 Scoop) | WHEAT
+AVOID | Kids: Desserts | Strawberry Ice Cream With Wafer (1 Scoop) | WHEAT
+AVOID | Kids: Desserts | Vanilla Ice Cream With Wafer (1 Scoop) | WHEAT
+AVOID | Kids: Desserts | Coconut Ice Cream Without Wafer (1 Scoop) |  tag=Not marked suitable
+AVOID | Mains | Bacon & Stilton Burger | BARLEY

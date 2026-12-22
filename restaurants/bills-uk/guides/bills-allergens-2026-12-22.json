@@ -1,0 +1,7028 @@
+{
+ "source": "https://menus.tenkites.com/bills/bills",
+ "fetched": "2026-12-22",
+ "about": "Not all ingredients are listed on the menu and we cannot guarantee the total absence of allergens. Processes are in place to ensure that meals on our gluten free menus are gluten free, which describes food that contains gluten at a level of no more than 20 parts per million (ppm); however, these dishes may not be suitable for guests with cereal allergies. Items labelled ‘Suitable for Coeliacs’ may contain ingredients derived from gluten containing cereals, but the finished dish contains no more than 20 ppm gluten. These cereals are still declared to alert guests with allergies to them. 'May Contain' refers to items that might have been prepared using shared equipment with other ingredients.",
+ "menus": [
+  {
+   "name": "Breakfast",
+   "dishes": [
+    {
+     "menuSection": "BREAKFAST",
+     "section": "",
+     "name": "BILL'S BIG BRUNCH",
+     "about": "Two fried free-range eggs, smoked streaky bacon, Cumberland sausage, roasted plum tomatoes, mushrooms, hash browns, baked beans, black pudding & toast",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Oats",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BREAKFAST",
+     "section": "",
+     "name": "THE MIGHTY BRUNCH",
+     "about": "Two fried free-range eggs, smoked streaky bacon, two Cumberland sausages, roasted plum tomatoes, mushrooms, five hash browns, baked beans, two black pudding & two slices of toast",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Oats",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BREAKFAST",
+     "section": "",
+     "name": "DOUBLE-DECKER BREKKIE BURGER",
+     "about": "Two sausage patties, smoked streaky bacon, fried free-range egg, cheese & spinach stacked in a linseed bun",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BREAKFAST",
+     "section": "",
+     "name": "THE GARDEN PLATE",
+     "about": "Two poached free-range eggs, halloumi, roasted plum tomatoes, charred red peppers, smashed avocado, hollandaise, mushrooms, hash browns, baked beans, pea shoots & toast",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BREAKFAST",
+     "section": "",
+     "name": "THE PLANT PLATE",
+     "about": "Plant-based bacon, sausage, scrambled tofu, roasted plum tomatoes, mushrooms, hash browns, baked beans & toast",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BREAKFAST",
+     "section": "",
+     "name": "SHAKSHUKA STYLE BOWL",
+     "about": "Shakshuka, whipped labneh, feta & poached eggs with toasted flatbread, pickled onions & chilli oil",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BREAKFAST",
+     "section": "",
+     "name": "ADD CHORIZO HONEY",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LIGHT BREAKFAST",
+     "section": "",
+     "name": "TOAST & JAM",
+     "about": "Two slices of sourdough toast, butter & Bill's strawberry jam",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "LIGHT BREAKFAST",
+     "section": "",
+     "name": "GRANOLA BOWL",
+     "about": "Fresh fruit, cinnamon, syrup, yoghurt & granola With gluten free oats",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Oats"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LIGHT BREAKFAST",
+     "section": "",
+     "name": "FRUIT, MAPLE & CINNAMON PORRIDGE",
+     "about": "Coconut & oat porridge topped with fresh fruit, cinnamon sugar With gluten-free oats",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Oats"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LIGHT BREAKFAST",
+     "section": "",
+     "name": "BACON ROLL",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "LIGHT BREAKFAST",
+     "section": "",
+     "name": "SAUSAGE ROLL",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "LIGHT BREAKFAST",
+     "section": "",
+     "name": "ADD A FRIED EGG",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LIGHT BREAKFAST",
+     "section": "",
+     "name": "AVOCADO ON SOURDOUGH",
+     "about": "Harissa & lemon dressed cherry tomatoes, coriander & lime",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "LIGHT BREAKFAST",
+     "section": "",
+     "name": "ADD POACHED EGGS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LIGHT BREAKFAST",
+     "section": "",
+     "name": "CROISSANT",
+     "about": "& strawberry jam (Available in Lewes only)",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "EGGS",
+     "section": "",
+     "name": "EGGS BENEDICT",
+     "about": "Two poached free-range eggs, Wiltshire ham & hollandaise served on a toasted muffin",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "EGGS",
+     "section": "",
+     "name": "EGGS ROYALE",
+     "about": "Two poached free-range eggs, smoked salmon & hollandaise served on a toasted muffin",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "EGGS",
+     "section": "",
+     "name": "EGGS FLORENTINE",
+     "about": "Two poached free-range eggs, wilted spinach & hollandaise served on a toasted muffin",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "EGGS",
+     "section": "",
+     "name": "SCRAMBLED EGGS ON TOAST WITH BACON",
+     "about": "With smoked streaky bacon",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "EGGS",
+     "section": "",
+     "name": "SCRAMBLED EGGS ON TOAST WITH VEGAN BACON",
+     "about": "With vegan bacon",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "EGGS",
+     "section": "",
+     "name": "SCRAMBLED EGGS ON TOAST WITH SMOKED SALMON",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "EGGS",
+     "section": "",
+     "name": "SCRAMBLED EGGS ON TOAST WITH AVOCADO",
+     "about": "With smashed avocado",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "SMOKED STREAKY BACON",
+     "about": "3 Stack",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "SMOKED STREAKY BACON",
+     "about": "5 Stack",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "GRANOLA & FRUIT",
+     "about": "3 Stack",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Oats",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "GRANOLA & FRUIT",
+     "about": "5 Stack",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Oats",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "BERRIES & WHIPPED VANILLA CREAM",
+     "about": "3 Stack",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "BERRIES & WHIPPED VANILLA CREAM",
+     "about": "5 Stack",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "TRIPLE CHOCCY PANCAKES",
+     "about": "3 Stack",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "TRIPLE CHOCCY PANCAKES",
+     "about": "5 Stack",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "BISCOFF® CRUMB, MAPLE & BANANA",
+     "about": "3 Stack",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "BISCOFF® CRUMB, MAPLE & BANANA",
+     "about": "5 Stack",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "CHOCCY ORANGE PANCAKES",
+     "about": "3 Stack",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "CHOCCY ORANGE PANCAKES",
+     "about": "5 Stack",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "VEGAN PANCAKES",
+     "section": "",
+     "name": "VEGAN BACON PANCAKES",
+     "about": "3 Stack",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "VEGAN PANCAKES",
+     "section": "",
+     "name": "VEGAN BACON PANCAKES",
+     "about": "5 Stack",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "VEGAN PANCAKES",
+     "section": "",
+     "name": "VEGAN GRANOLA & FRUIT",
+     "about": "3 Stack With gluten free oats",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Oats"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "VEGAN PANCAKES",
+     "section": "",
+     "name": "VEGAN GRANOLA & FRUIT",
+     "about": "5 Stack With gluten free oats",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Oats"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "VEGAN PANCAKES",
+     "section": "",
+     "name": "VEGAN BERRIES & WHIPPED VANILLA CREAM",
+     "about": "3 Stack",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "VEGAN PANCAKES",
+     "section": "",
+     "name": "VEGAN BERRIES & WHIPPED VANILLA CREAM",
+     "about": "5 Stack",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "VEGAN PANCAKES",
+     "section": "",
+     "name": "VEGAN BISCOFF® CRUMB, MAPLE & BANANA",
+     "about": "3 Stack",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "VEGAN PANCAKES",
+     "section": "",
+     "name": "VEGAN BISCOFF® CRUMB, MAPLE & BANANA",
+     "about": "5 Stack",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "SMASHED AVOCADO",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "BAKED BEANS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "SMOKED STREAKY BACON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "SMOKED SALMON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "HALLOUMI SLICES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "CUMBERLAND SAUSAGE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "ADD CHORIZO HONEY",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "BLACK PUDDING",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Oats",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "ADD VEGAN BACON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "VEGAN SAUSAGE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "HASH BROWNS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "ADD PANCAKES FOR A WINNING COMBO",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "TRIPLE CHEESE & BACON HASH BROWNS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    }
+   ]
+  },
+  {
+   "name": "Brunch, Lunch & Dinner",
+   "dishes": [
+    {
+     "menuSection": "",
+     "section": "",
+     "name": "BILL’S SIGNATURE SHARER",
+     "about": "Pork belly bites, halloumi fries topped with date molasses, pomegranate, chicken & sesame dumplings, garlic flatbread, mixed olives & meatballs in a spicy tomato sauce",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "BILL'S BIG BRUNCH",
+     "about": "Two fried free-range eggs, smoked streaky bacon, Cumberland sausage, roasted plum tomatoes, mushrooms, hash browns, baked beans, black pudding & toast",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Oats",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "THE MIGHTY BRUNCH",
+     "about": "Two fried free-range eggs, smoked streaky bacon, two Cumberland sausages, roasted plum tomatoes, mushrooms, five hash browns, baked beans, two black pudding & two slices of toast",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Oats",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "THE PLANT PLATE",
+     "about": "Plant-based scrambled egg, bacon, sausage, roasted plum tomatoes, mushrooms, hash browns, baked beans & toast",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "STEAK EGGS & CHIPS",
+     "about": "6oz minute steak served with rosemary salted fries & two fried free-range eggs",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "THE GARDEN PLATE",
+     "about": "Two poached free-range eggs, halloumi, roasted plum tomatoes, charred red peppers, smashed avocado, hollandaise, mushrooms, hash browns, baked beans, pea shoots & toast",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "AVOCADO ON SOURDOUGH",
+     "about": "Harissa & lemon dressed cherry tomatoes, coriander & lime served with poached eggs",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "BEETROOT-CURED SALMON CRUMPETS",
+     "about": "Toasted crumpets, horseradish cream cheese, smoked salmon & scrambled eggs, roast beetroot, crispy capers & dill",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "SHAKSHUKA STYLE BOWL",
+     "about": "Shakshuka, whipped labneh, feta & poached eggs with toasted flatbread, pickled onions & chilli oil",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "ADD CHORIZO HONEY",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "EGGS BENEDICT WITH FRIES",
+     "about": "Two poached free-range eggs, Wiltshire ham & hollandaise served on a toasted muffin",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "EGGS ROYALE & FRIES",
+     "about": "Two poached free-range eggs, smoked salmon & hollandaise served on a toasted muffin",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "EGGS FLORENTINE & FRIES",
+     "about": "Two poached free-range eggs, wilted spinach & hollandaise served on a toasted muffin",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "DOUBLE-DECKER BREKKIE BURGER",
+     "about": "Two sausage patties, smoked streaky bacon, fried free-range egg, cheese, spinach, stacked in a linseed bun & fries",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "EXTRAS",
+     "name": "HASH BROWNS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "EXTRAS",
+     "name": "SMASHED AVOCADO",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "EXTRAS",
+     "name": "BAKED BEANS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "EXTRAS",
+     "name": "SMOKED STREAKY BACON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "EXTRAS",
+     "name": "SMOKED SALMON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "EXTRAS",
+     "name": "HALLOUMI SLICES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "EXTRAS",
+     "name": "CUMBERLAND SAUSAGE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "EXTRAS",
+     "name": "BLACK PUDDING",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Oats",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "EXTRAS",
+     "name": "ADD VEGAN BACON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "EXTRAS",
+     "name": "VEGAN SAUSAGE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "EXTRAS",
+     "name": "ADD PANCAKES FOR A WINNING COMBO",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "EXTRAS",
+     "name": "ADD CHORIZO HONEY",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "SMOKED STREAKY BACON",
+     "about": "5 Stack",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "VEGAN BACON PANCAKES",
+     "about": "5 Stack",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "BERRIES & WHIPPED VANILLA CREAM",
+     "about": "5 Stack",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "VEGAN BERRIES & WHIPPED VANILLA CREAM",
+     "about": "5 Stack",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "BISCOFF® CRUMB, MAPLE & BANANA",
+     "about": "5 Stack",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "VEGAN BISCOFF® CRUMB, MAPLE & BANANA",
+     "about": "5 Stack",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "TRIPLE CHOCCY PANCAKES",
+     "about": "5 Stack",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "CHOCCY ORANGE PANCAKES",
+     "about": "5 Stack",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "CRISPY BUTTERMILK CHICKEN, BACON & HOT MAPLE",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "BILL'S SPICED TORTILLAS",
+     "about": "Served with smoky tomato salsa & smashed avocado",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "MIXED MARINATED OLIVES",
+     "about": "Halkidiki & Kalamata olives dressed in herb oil",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "CHORIZO & CHILLI MISO HONEY",
+     "about": "Roasted chorizo with chilli miso honey served on toasted focaccia",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "PIGS IN BLANKETS",
+     "about": "With cranberry sauce",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "CRISPY SPROUTS & CURRY KETCHUP",
+     "about": "Deep-fried sprouts, curry ketchup, lime, coriander & red chilli",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "BREAD & OLIVES",
+     "about": "Warmed focaccia, mixed marinated olives with a balsamic & oil dip",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "HALLOUMI",
+     "about": "Fried halloumi cheese drizzled with chilli honey & nigella seeds",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "BILL'S CHICKEN & SESAME DUMPLINGS",
+     "about": "Our original crispy fried dumplings served with Bill’s spicy chutney (small)",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "BILL'S CHICKEN & SESAME DUMPLINGS",
+     "about": "Our original crispy fried dumplings served with Bill’s spicy chutney (large)",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "CRISPY CALAMARI SMALL",
+     "about": "Served with roast garlic & basil aioli",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "CRISPY CALAMARI LARGE",
+     "about": "Served with roast garlic & basil aioli",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "CRISPY DUCK TOSTADA",
+     "about": "Crispy duck tossed in a smoky tomato salsa on a tostada with pickles & crumbled feta",
+     "contains": true,
+     "mayContain": true,
+     "cereals": [
+      "Barley"
+     ],
+     "mayCereals": [
+      "Wheat"
+     ],
+     "coeliac": false
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "CRISPY SHIITAKE MUSHROOM TOSTADA",
+     "about": "Crispy pulled shiitake tossed in a smoky tomato salsa on a tostada with pickles & crumbled vegan feta",
+     "contains": true,
+     "mayContain": true,
+     "cereals": [
+      "Barley"
+     ],
+     "mayCereals": [
+      "Wheat"
+     ],
+     "coeliac": false
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "PARSNIP & APPLE SOUP",
+     "about": "Pumpkin seeds & harissa oil",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "CHICKEN WINGS",
+     "about": "Small buffalo with blue cheese & celery",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "CHICKEN WINGS",
+     "about": "Large buffalo with blue cheese & celery",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "CHICKEN WINGS",
+     "about": "Small buffalo with honey & mustard with basil aioli",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "CHICKEN WINGS",
+     "about": "Large buffalo with honey & mustard with basil aioli",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "",
+     "name": "CHICKEN SCHNITZEL",
+     "about": "Topped with a fried egg & drizzled with garlic butter & crispy capers. Served with a creamy slaw & skin on fries",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "",
+     "name": "ROASTED BUTTERNUT SQUASH",
+     "about": "Roasted in miso & Bills signature rub, giant couscous, kale, pickled fennel & harissa oil",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "",
+     "name": "BILL'S FISH PIE",
+     "about": "Salmon, king prawns & smoked haddock baked in a cream sauce topped with chive mash & cheese",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "",
+     "name": "CHARGRILLED BLACK ANGUS SIRLOIN STEAK",
+     "about": "Aged sirloin steak, served with rosemary salted fries, garlic butter, roast tomato, onion rings and dressed pea shoots. With a choice of sauce;",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "",
+     "name": "ADD CHIMICHURRI",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "",
+     "name": "ADD PEPPERCORN SAUCE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "",
+     "name": "SLOW COOKED PORK BELLY",
+     "about": "Mustard mash, creamed spinach & kale, pickled fennel & Bill’s cider gravy Available from 4pm",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "",
+     "name": "ROASTED TURKEY BREAST STUFFED WITH APRICOT & ROSEMARY",
+     "about": "Wrapped in streaky bacon, with a pig in blanket, roast potatoes, seasonal greens, braised red cabbage, maple & thyme roasted root vegetables & gravy",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "",
+     "name": "ROASTED HALF CHICKEN",
+     "about": "With sweet potato fries, creamy savoy cabbage slaw & piri piri sauce Available from 4pm",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "",
+     "name": "FISH FINGER SANDWICH",
+     "about": "Breaded cod goujons in soft focaccia with ketchup, tartare sauce, lettuce, pickles & rosemary salted fries",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "",
+     "name": "GRILLED SALMON FILLET",
+     "about": "Glazed in miso & maple, with chive mash, seasonal greens, charred lemon, crispy onions & Prosecco hollandaise",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "",
+     "name": "BILL's MAC & CHEESE",
+     "about": "Perfect with a topping",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "",
+     "name": "ADD BEEF BRISKET",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "",
+     "name": "ADD BUFFALO CHICKEN",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "",
+     "name": "ADD TRUFFLE MUSHROOM",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "",
+     "name": "RUBY SQUASH SALAD",
+     "about": "Salad of roasted beetroot, butternut squash, chicory, feta, plum tomatoes, red onion, pumpkin seeds & date molasses",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "",
+     "name": "VEGAN RUBY SQUASH SALAD",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "",
+     "name": "CLASSIC CAESAR SALAD",
+     "about": "Chopped romaine lettuce & spinach, creamy Caesar dressing, crispy capers, focaccia croutons & Italian hard cheese",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "SALAD TOPPINGS",
+     "name": "ADD ROSEMARY & GARLIC GRILLED CHICKEN",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "SALAD TOPPINGS",
+     "name": "HALLOUMI SLICES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "SALAD TOPPINGS",
+     "name": "SMOKED STREAKY BACON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS & SALADS",
+     "section": "SALAD TOPPINGS",
+     "name": "ADD VEGAN BACON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BURGERS",
+     "section": "",
+     "name": "BILL'S CLASSIC BURGER",
+     "about": "A crowd-pleasing classic that’s earned its stripes. Beef patty, linseed bun, tomato, lettuce, pickles, secret sauce, red onion & rosemary salted fries",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BURGERS",
+     "section": "",
+     "name": "BILL'S BUTTERMILK CHICKEN BURGER",
+     "about": "Crispy, juicy & irresistible. Crumbed chicken breast, linseed bun, creamy coleslaw, chipotle mayonnaise, tomato & rosemary salted fries",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BURGERS",
+     "section": "",
+     "name": "BBQ BOURBON BEEF BURGER",
+     "about": "Topped with pulled BBQ beef brisket, cheddar, house pickles & a glug of Kentucky Bourbon & rosemary salted fries",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BURGERS",
+     "section": "",
+     "name": "HALLOUMI BURGER",
+     "about": "Chargrilled red peppers, houmous, red onion, sweet chilli sauce & pea shoots in a linseed bun. Served with garlic & basil aioli & rosemary salted fries",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BURGERS",
+     "section": "",
+     "name": "DIRTY VEGAN BURGER",
+     "about": "“Cheese” topped vegan patty in vegan brioche with burger sauce, lettuce, tomato, red onion & rosemary salted fries",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BURGERS",
+     "section": "",
+     "name": "BUFFALO CHICKEN BURGER TRAY",
+     "about": "Honey & Mustard Wings",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BURGERS",
+     "section": "",
+     "name": "BUFFALO CHICKEN BURGER TRAY",
+     "about": "Buffalo & Blue Cheese Wings",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BURGERS",
+     "section": "",
+     "name": "STILTON & STUFFING BURGER",
+     "about": "Beef burger, pigs in blankets, bacon & Stilton, stuffing mayo, caramelised apple & onion chutney, crispy onions & lettuce in a linseed bun, served with rosemary fries",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BURGERS",
+     "section": "ADD TOPPINGS",
+     "name": "CHEESE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BURGERS",
+     "section": "ADD TOPPINGS",
+     "name": "SMOKED STREAKY BACON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BURGERS",
+     "section": "ADD TOPPINGS",
+     "name": "BBQ BEEF BRISKET",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BURGERS",
+     "section": "ADD TOPPINGS",
+     "name": "HALLOUMI SLICES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BURGERS",
+     "section": "ADD TOPPINGS",
+     "name": "ADD VEGAN BACON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BURGERS",
+     "section": "ADD TOPPINGS",
+     "name": "SMASHED AVOCADO",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BURGERS",
+     "section": "ADD TOPPINGS",
+     "name": "EXTRA BEEF PATTY",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SHAWARMAS",
+     "section": "",
+     "name": "HALLOUMI",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "SHAWARMAS",
+     "section": "",
+     "name": "CHICKEN",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "SHAWARMAS",
+     "section": "",
+     "name": "PULLED SHIITAKE MUSHROOM",
+     "about": "(With mint yoghurt)",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "LOADED FRIES",
+     "section": "",
+     "name": "PIGS IN BLANKET LOADED POTATOES",
+     "about": "With stuffing mayo, crumbled pigs in blankets & festive seeds",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LOADED FRIES",
+     "section": "",
+     "name": "CRISPY BBQ DUCK FRIES",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "LOADED FRIES",
+     "section": "",
+     "name": "TRUFFLE CHEESE FRIES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LOADED FRIES",
+     "section": "",
+     "name": "TRIPLE CHEESE & BACON FRIES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LOADED FRIES",
+     "section": "DIPS",
+     "name": "TRUFFLE MAYO",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LOADED FRIES",
+     "section": "DIPS",
+     "name": "BUFFALO HOT SAUCE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LOADED FRIES",
+     "section": "DIPS",
+     "name": "BLUE CHEESE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LOADED FRIES",
+     "section": "DIPS",
+     "name": "SPICY BBQ SAUCE",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LOADED FRIES",
+     "section": "DIPS",
+     "name": "ROAST GARLIC & BASIL AIOLI",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "",
+     "name": "FRIES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "",
+     "name": "SWEET POTATO FRIES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "",
+     "name": "SIDE SALAD",
+     "about": "Served with our house dressing",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "",
+     "name": "BILL'S ROAST POTATOES",
+     "about": "Golden & crispy",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "",
+     "name": "GRILLED FLATBREAD",
+     "about": "With garlic & herb butter",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "",
+     "name": "ADD CHEESE",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "",
+     "name": "ONION RINGS",
+     "about": "With fennel & Nigella seeds",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "",
+     "name": "CREAMY SLAW",
+     "about": "Savoy & spring onion slaw with a creamy mayo dressing",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "",
+     "name": "BUTTERED SEASONAL GREENS",
+     "about": "Topped with toasted seeds & cranberries",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "",
+     "name": "BILL'S MAC & CHEESE",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "DIPS",
+     "name": "SPICY BBQ SAUCE",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "DIPS",
+     "name": "ROAST GARLIC & BASIL AIOLI",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "DIPS",
+     "name": "BLUE CHEESE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "DIPS",
+     "name": "BUFFALO HOT SAUCE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "DIPS",
+     "name": "TRUFFLE MAYO",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    }
+   ]
+  },
+  {
+   "name": "Drinks Menu",
+   "dishes": [
+    {
+     "menuSection": "SOFT DRINKS & MILKSHAKES",
+     "section": "",
+     "name": "PEPSI",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SOFT DRINKS & MILKSHAKES",
+     "section": "",
+     "name": "DIET PEPSI",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SOFT DRINKS & MILKSHAKES",
+     "section": "",
+     "name": "PEPSI MAX",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SOFT DRINKS & MILKSHAKES",
+     "section": "",
+     "name": "PEPSI MAX CHERRY",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SOFT DRINKS & MILKSHAKES",
+     "section": "",
+     "name": "GINGER BEER",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SOFT DRINKS & MILKSHAKES",
+     "section": "",
+     "name": "PINK GRAPEFRUIT SODA",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SOFT DRINKS & MILKSHAKES",
+     "section": "",
+     "name": "NATURAL SPRING WATER",
+     "about": "Still or sparkling 750ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MILKSHAKES",
+     "section": "",
+     "name": "VANILLA",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MILKSHAKES",
+     "section": "",
+     "name": "STRAWBERRY",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MILKSHAKES",
+     "section": "",
+     "name": "CHOCOLATE",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "MILKSHAKES",
+     "section": "",
+     "name": "BISCOFF MILKSHAKE",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "JUICES & SMOOTHIES",
+     "section": "",
+     "name": "SUPERGREENS",
+     "about": "Cucumber, pineapple, apple, mango, spinach, lime, ginger, vitamins B12 & B6",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "JUICES & SMOOTHIES",
+     "section": "",
+     "name": "TROPICAL",
+     "about": "Pineapple, mango & passion fruit, vitamins C, B12 & B6",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "JUICES & SMOOTHIES",
+     "section": "",
+     "name": "CLOUDY APPLE JUICE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "JUICES & SMOOTHIES",
+     "section": "",
+     "name": "FRESHLY PRESSED ORANGE JUICE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "JUICES & SMOOTHIES",
+     "section": "",
+     "name": "IMMUNITY SMOOTHIE",
+     "about": "Orange, banana, apple, lemon, ginger & turmeric",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "JUICES & SMOOTHIES",
+     "section": "",
+     "name": "SUPER BERRY SMOOTHIE",
+     "about": "Blueberry, strawberry, raspberry, banana & lime",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BILL'S FRESH COOLERS",
+     "section": "",
+     "name": "RASPBERRY & LIME LEMONADE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BILL'S FRESH COOLERS",
+     "section": "",
+     "name": "CLOUDY ELDERFLOWER LEMONADE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BILL'S FRESH COOLERS",
+     "section": "",
+     "name": "MANGO & PASSION FRUIT LEMONADE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BILL'S FRESH COOLERS",
+     "section": "",
+     "name": "PINK LEMONADE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BILL'S FRESH COOLERS",
+     "section": "",
+     "name": "BLACKBERRY & LEMON COOLER",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BILL'S FRESH COOLERS",
+     "section": "",
+     "name": "PEACH & FRESH MINT ICED TEA",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TRIP",
+     "section": "",
+     "name": "ELDERFLOWER & MINT TRIP",
+     "about": "These are CBD soft drinks. Deliciously refreshing, lightly sparkling & infused with natural adaptogens to help you unwind",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TRIP",
+     "section": "",
+     "name": "TRIP CHERRY LEMON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "",
+     "name": "PASSION FRUIT MARTINI (COUPE)",
+     "about": "Ketel One Vodka with passion fruit purée & pineapple juice",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "",
+     "name": "ESPRESSO MARTINI (COUPE)",
+     "about": "Ketel One Vodka shaken with our cold brew coffee martini mix",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "",
+     "name": "AMARETTO MULE",
+     "about": "Disaronno Amaretto, Fever-Tree Ginger Beer, Angostura Bitters & lime",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "",
+     "name": "POMEGRANATE MIMOSA",
+     "about": "Orange juice, Prosecco & pomegranate",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "",
+     "name": "BLOODY MARY (TALL)",
+     "about": "Ketel One Vodka, Bloody Tomato Juice & celery",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "",
+     "name": "MULLED WINE",
+     "about": "Spiced mulled wine with orange & star anise",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "",
+     "name": "MULLED MARGARITA",
+     "about": "Casamigos Blanco tequila, mango, lime with a cinnamon sugar rim",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "",
+     "name": "RUBY FASION",
+     "about": "Johnny Walker Black Ruby, Angostura bitters, blackberry & pommegrate",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "CLASSIC COKTAILS",
+     "name": "MOJITO (TALL)",
+     "about": "Mount Gay Silver Rum, fresh mint, sugar, lime & soda",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "CLASSIC COKTAILS",
+     "name": "MARGARITA (COUPE)",
+     "about": "Casamigos Blanco Tequila, lime, sugar & Tajín rim",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "CLASSIC COKTAILS",
+     "name": "PIÑA COLADA (TALL)",
+     "about": "Mount Gay Silver Rum, coconut milk & pineapple",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "CLASSIC COKTAILS",
+     "name": "NEGRONI (ROCKS)",
+     "about": "Campari, Vermouth & Tanqueray London Dry Gin stirred over ice with an orange slice",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "PIMM'S",
+     "name": "PIMM’S & GINGER",
+     "about": "Glass",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "PIMM'S",
+     "name": "PIMM’S & GINGER",
+     "about": "Pitcher",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "GET SPRITZY",
+     "name": "APEROL SPRITZ (APEROL GLASS)",
+     "about": "Aperol topped with refreshing Prosecco, Fever-Tree soda & an orange slice",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "GET SPRITZY",
+     "name": "FESTIVE SPRITZ",
+     "about": "Tanqueray gin, mulled spice syrup, prosecco & rosemary topped with soda water",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "GET SPRITZY",
+     "name": "SARTI SPRITZ (WINE GLASS)",
+     "about": "Sarti Rosa topped with refreshing Prosecco, soda & a lime wedge",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "GET SPRITZY",
+     "name": "ELDERFLOWER & BRAMBLE SPRITZ (WINE GLASS)",
+     "about": "Tanqueray London Dry Gin, Prosecco, lemon & elderflower syrup & soda",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "GET SPRITZY",
+     "name": "BILL'S ELDERFLOWER & BRAMBLE SPRITZ (WINE GLASS)",
+     "about": "Tanqueray London Dry Gin, Prosecco, lemon & elderflower syrup & a splash of soda",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "GET SPRITZY",
+     "name": "CRODINO SPRITZ (WINE GLASS)",
+     "about": "A sparkling & refreshing aperitivo",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "GET SPRITZY",
+     "name": "ENGLISH GARDEN SPRITZ (WINE GLASS)",
+     "about": "Botivo served over ice with elderflower pressé, lemon & mint",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "COCKTAILS",
+     "section": "GET SPRITZY",
+     "name": "SEEDLIP & RASPBERRY SPRITZ (WINE GLASS)",
+     "about": "Seedlip Grove 42 served over ice with pink lemonade",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "GIN & TONICS",
+     "section": "",
+     "name": "BILL'S HOUSE G&T",
+     "about": "Tanqueray London Dry Gin with Fever-Tree Mediterranean Tonic, raspberry & lemon",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "GIN & TONICS",
+     "section": "",
+     "name": "SEVILLA & BLACKBERRY G&T",
+     "about": "Tanqueray Flor de Sevilla Gin, Fever-Tree Mediterranean tonic, cranberry & blackberry",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "GIN & TONICS",
+     "section": "",
+     "name": "PINK GRAPEFRUIT G&T",
+     "about": "Chase pink grapefruit & Pomelo gin, Fever-Tree Indian tonic, grapefruit & lemon",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "GIN & TONICS",
+     "section": "",
+     "name": "TANQUERAY Nº TEN G&T",
+     "about": "Tanqueray Nº Ten Gin, Fever-Tree Indian tonic, rosemary, lemon & lime",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BEER & CIDER",
+     "section": "",
+     "name": "CHILL BILL LAGER",
+     "about": "4.5% - Available 330ml, Half & Pint Draught pints and half pints are available at selected stores.",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BEER & CIDER",
+     "section": "",
+     "name": "BIRRA MORETTI",
+     "about": "330ml 4.6%",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BEER & CIDER",
+     "section": "",
+     "name": "BIRRA MORETTI",
+     "about": "660ml 4.6%",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BEER & CIDER",
+     "section": "",
+     "name": "BIRRA MORETTI HALF PINT",
+     "about": "4.6% Only available at selected sites only",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BEER & CIDER",
+     "section": "",
+     "name": "BIRRA MORETTI PINT",
+     "about": "4.6% Only available at selected sites only",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BEER & CIDER",
+     "section": "",
+     "name": "NECK OIL - BEAVERTOWN",
+     "about": "330ml Session IPA 4.3%",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BEER & CIDER",
+     "section": "",
+     "name": "BILL'S CIDER",
+     "about": "330ml, 5.0%",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BEER & CIDER",
+     "section": "",
+     "name": "OLD MOUT - BERRIES & CHERRIES CIDER",
+     "about": "500ml 4.0%",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BEER & CIDER",
+     "section": "",
+     "name": "GUINNESS",
+     "about": "440ml 4.2%",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BEER & CIDER",
+     "section": "",
+     "name": "JUBEL - PEACH",
+     "about": "Crisp & refreshing peach lager 440ml 4.0% Made with malted barley and certified gluten-free",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BEER & CIDER",
+     "section": "",
+     "name": "LUCKY SAINT 330ml 0.5%",
+     "about": "Brewed with centuries-old techniques to create a truly modern lager, Lucky Saint is left unfiltered for maximum flavour without the alcohol",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BEER & CIDER",
+     "section": "",
+     "name": "LUCKY SAINT LIME & SEA SALT LAGER",
+     "about": "330ml 0.5%",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BEER & CIDER",
+     "section": "",
+     "name": "LUCKY SAINT HAZY IPA",
+     "about": "330ml 0.5%",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Oats",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BEER & CIDER",
+     "section": "",
+     "name": "GUINNES 0%",
+     "about": "440ml 0.0%",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Buci - Hard Kombucha",
+     "section": "",
+     "name": "GINGER & LEMON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Buci - Hard Kombucha",
+     "section": "",
+     "name": "PEAR & ELDERFLOWER",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MOCKTAILS",
+     "section": "",
+     "name": "VIRGIN MARY (TALL)",
+     "about": "Bloody Tomato Juice & celery served with Bill’s Hot & Fruity sauce",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "MOCKTAILS",
+     "section": "",
+     "name": "TANQUERAY 0.0 & FEVER-TREE MEDITERRANEAN TONIC",
+     "about": "Garnished with cucumber & mint",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MOCKTAILS",
+     "section": "",
+     "name": "BOTIVO MOJITO (TALL)",
+     "about": "Botivo botanical with fresh mint, agave & citrus",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MOCKTAILS",
+     "section": "",
+     "name": "WINTER NO PUNCH",
+     "about": "Captain Morgan Spiced Gold 0.0%, mulled syrup, mango & cinnamon",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MOCKTAILS",
+     "section": "",
+     "name": "NOSPRESSO MARTINI (COUPE)",
+     "about": "Captain Morgan Spiced Gold 0.0% shaken with our cold brew coffee martini mix & a dusting of cocoa",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "WHITE WINE",
+     "section": "",
+     "name": "FERNÃO PIRES - CINTILA",
+     "about": "175ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "WHITE WINE",
+     "section": "",
+     "name": "FERNÃO PIRES - CINTILA",
+     "about": "250ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "WHITE WINE",
+     "section": "",
+     "name": "FERNÃO PIRES - CINTILA",
+     "about": "BOTTLE",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "WHITE WINE",
+     "section": "",
+     "name": "CHENIN BLANC - HAZY VIEW",
+     "about": "175ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "WHITE WINE",
+     "section": "",
+     "name": "CHENIN BLANC - HAZY VIEW",
+     "about": "250ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "WHITE WINE",
+     "section": "",
+     "name": "CHENIN BLANC - HAZY VIEW",
+     "about": "BOTTLE",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "WHITE WINE",
+     "section": "",
+     "name": "PINOT GRIGIO - NOVITA",
+     "about": "175ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "WHITE WINE",
+     "section": "",
+     "name": "PINOT GRIGIO - NOVITA",
+     "about": "250ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "WHITE WINE",
+     "section": "",
+     "name": "PINOT GRIGIO - NOVITA",
+     "about": "BOTTLE",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "WHITE WINE",
+     "section": "",
+     "name": "SAUVIGNON BLANC - VELLAS",
+     "about": "175ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "WHITE WINE",
+     "section": "",
+     "name": "SAUVIGNON BLANC - VELLAS",
+     "about": "250ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "WHITE WINE",
+     "section": "",
+     "name": "SAUVIGNON BLANC - VELLAS",
+     "about": "BOTTLE",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "WHITE WINE",
+     "section": "",
+     "name": "CHARDONNAY - VINA EDMARA",
+     "about": "175ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "WHITE WINE",
+     "section": "",
+     "name": "CHARDONNAY - VINA EDMARA",
+     "about": "250ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "WHITE WINE",
+     "section": "",
+     "name": "CHARDONNAY - VINA EDMARA",
+     "about": "BOTTLE",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "WHITE WINE",
+     "section": "",
+     "name": "VIOGNIER - BERTON VINEYARD",
+     "about": "BOTTLE AUSTRALIA - Fresh, aromatic nectarine & peach with a hint of ginger",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "WHITE WINE",
+     "section": "",
+     "name": "SAUVIGNON BLANC - FAULTLINE",
+     "about": "BOTTLE NEW ZEALAND - Notes of pea pods, gooseberry & asparagus with fresh herbaceous flavours",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "RED WINE",
+     "section": "",
+     "name": "ROSSO D'ITALIA - SOLLAZZO",
+     "about": "175ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "RED WINE",
+     "section": "",
+     "name": "ROSSO D'ITALIA - SOLLAZZO",
+     "about": "250ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "RED WINE",
+     "section": "",
+     "name": "ROSSO D'ITALIA - SOLLAZZO",
+     "about": "BOTTLE",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "RED WINE",
+     "section": "",
+     "name": "MERLOT - TIERRA ANTICA",
+     "about": "175ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "RED WINE",
+     "section": "",
+     "name": "MERLOT - TIERRA ANTICA",
+     "about": "250ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "RED WINE",
+     "section": "",
+     "name": "MERLOT - TIERRA ANTICA",
+     "about": "BOTTLE",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "RED WINE",
+     "section": "",
+     "name": "SHIRAZ - BOUNDARY LINE",
+     "about": "175ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "RED WINE",
+     "section": "",
+     "name": "SHIRAZ - BOUNDARY LINE",
+     "about": "250ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "RED WINE",
+     "section": "",
+     "name": "SHIRAZ - BOUNDARY LINE",
+     "about": "BOTTLE",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "RED WINE",
+     "section": "",
+     "name": "PINOT NOIR - TOURNÉE DU SUD",
+     "about": "175ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "RED WINE",
+     "section": "",
+     "name": "PINOT NOIR - TOURNÉE DU SUD",
+     "about": "250ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "RED WINE",
+     "section": "",
+     "name": "PINOT NOIR - TOURNÉE DU SUD",
+     "about": "BOTTLE",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "RED WINE",
+     "section": "",
+     "name": "MALBEC - EL CAMINO",
+     "about": "250ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "RED WINE",
+     "section": "",
+     "name": "MALBEC - EL CAMINO",
+     "about": "175ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "RED WINE",
+     "section": "",
+     "name": "MALBEC - EL CAMINO",
+     "about": "BOTTLE",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "RED WINE",
+     "section": "",
+     "name": "CÔTES DU RHÔNE - CELLIER DES PRINCES",
+     "about": "BOTTLE FRANCE - Full-bodied aromas of ripe cherry, juicy raspberry & a touch of sweet spices",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "RED WINE",
+     "section": "",
+     "name": "RIOJA RESERVA - BODEGAS ONDARRE",
+     "about": "BOTTLE SPAIN - Smooth & balanced with ripe, wild strawberries, leather, vanilla & spice",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "ROSÉ",
+     "section": "",
+     "name": "CASTELÃO ROSÉ - CINTILA",
+     "about": "175ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "ROSÉ",
+     "section": "",
+     "name": "CASTELÃO ROSÉ - CINTILA",
+     "about": "250ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "ROSÉ",
+     "section": "",
+     "name": "CASTELÃO ROSÉ - CINTILA",
+     "about": "BOTTLE",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "ROSÉ",
+     "section": "",
+     "name": "LADY A, CHÂTEAU LA COSTE",
+     "about": "175ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "ROSÉ",
+     "section": "",
+     "name": "LADY A, CHÂTEAU LA COSTE",
+     "about": "250ml",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "ROSÉ",
+     "section": "",
+     "name": "LADY A - CHÂTEAU LA COSTE",
+     "about": "BOTTLE",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "ROSÉ",
+     "section": "",
+     "name": "PINOT GRIGIO BLUSH - NOVITA",
+     "about": "BOTTLE ITALY - Aromas of red fruits complemented by notes of rose petal",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SPARKLING WINE & CHAMPAGNE",
+     "section": "",
+     "name": "PROSECCO CANAL GRANDO - 125ml",
+     "about": "ITALY - Aroma of vibrant citrus fruits, crisp & refreshing with a fruity finish",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SPARKLING WINE & CHAMPAGNE",
+     "section": "",
+     "name": "PROSECCO CANAL GRANDO -",
+     "about": "BOTTLE",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SPARKLING WINE & CHAMPAGNE",
+     "section": "",
+     "name": "PROSECCO ROSÉ - MASOTTINA",
+     "about": "BOTTLE ITALY - Aromas of wild strawberries & stone fruits, a fresh & delicate fruity finish",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SPARKLING WINE & CHAMPAGNE",
+     "section": "",
+     "name": "ENGLISH SPARKLING WINE - HIGHWEALD",
+     "about": "BOTTLE SUSSEX, ENGLAND - Crisp, elegant & refreshing with notes of lemon zest, orchard fruit & toasted brioche",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "ENGLISH BREAKFAST",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "EARL GREY",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "TEA INFUSIONS",
+     "about": "Bill's peppermint, fresh mint, jasmine green, camomile or elderflower & rose tea",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "SEMI-SKIMMED",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "SKIMMED",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "Coconut",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "OAT",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Oats"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "SOYA",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "SOYA MATCHA LATTE",
+     "about": "Served iced or hot with soya milk",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "COCONUT MATCHA LATTE",
+     "about": "Our ceremonial matcha served iced or hot with coconut milk",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "MATCHA LATTE",
+     "about": "Served iced or hot with cow's milk",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "SINGLE ESPRESSO",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "DOUBLE ESPRESSO",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "SINGLE MACCHIATO",
+     "about": "With cow's milk. Dairy-free milks available.",
+     "contains": false,
+     "mayContain": true,
+     "cereals": [],
+     "mayCereals": [
+      "Oats"
+     ],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "DOUBLE MACCHIATO",
+     "about": "With cow's milk. Dairy-free milks available.",
+     "contains": false,
+     "mayContain": true,
+     "cereals": [],
+     "mayCereals": [
+      "Oats"
+     ],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "AMERICANO",
+     "about": "With cow's milk. Dairy-free milks available.",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "FLAT WHITE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "LATTE",
+     "about": "With cow's milk. Dairy-free milks available.",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "CAPPUCCINO",
+     "about": "With cow's milk. Dairy-free milks available.",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "Mocha",
+     "about": "Milk Chocolate or White Chocolate Mocha.",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "HONEYCOMB SYRUP",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "HAZELNUT SYRUP",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "CARAMEL SYRUP",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "VANILLA SYRUP",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "HOT CHOCOLATE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "With Cream +40p",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "BILL'S GOLDEN LATTE",
+     "about": "Turmeric, agave, ginger root, cinnamon, black pepper & coconut milk",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TEA & COFFEE",
+     "section": "",
+     "name": "VANILLA CHAI LATTE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SHORTS",
+     "section": "",
+     "name": "BABY GUINNESS",
+     "about": "Kahlúa coffee liqueur & Baileys Irish Cream",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SHORTS",
+     "section": "",
+     "name": "TEQUILA ROSE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SHORTS",
+     "section": "",
+     "name": "FIREBALL",
+     "about": "Cinnamon Whiskey Liqueur",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    }
+   ]
+  },
+  {
+   "name": "Desserts",
+   "dishes": [
+    {
+     "menuSection": "DESSERTS & ICE-CREAM",
+     "section": "",
+     "name": "TRIPLE CHOCOLATE BROWNIE",
+     "about": "With warm chocolate sauce, vanilla ice cream & a chocolate flake",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "DESSERTS & ICE-CREAM",
+     "section": "",
+     "name": "MINI CINNAMON DOUGHNUTS",
+     "about": "Served warm with cinnamon sugar, chocolate sauce & dulce de leche",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "DESSERTS & ICE-CREAM",
+     "section": "",
+     "name": "STICKY TOFFEE PUDDING",
+     "about": "Warmed with salted caramel sauce, honeycomb crunch & vanilla pod ice cream",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "DESSERTS & ICE-CREAM",
+     "section": "",
+     "name": "BILL'S CHRISTMAS FLOWERPOT",
+     "about": "Mint chocolate cheesecake with chocolate soil & topped with a decorated Christmas tree",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "DESSERTS & ICE-CREAM",
+     "section": "",
+     "name": "CHOCOLATE & SALTED CARAMEL TART",
+     "about": "With mixed winter spiced berries & burnt orange",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "DESSERTS & ICE-CREAM",
+     "section": "",
+     "name": "MINCE PIE & BOOZY BUTTERSCOTCH",
+     "about": "Warm mince pie, salted caramel ice cream, oaty crumb & whisky butterscotch sauce",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Oats",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "DESSERTS & ICE-CREAM",
+     "section": "",
+     "name": "TIRAMISU POT",
+     "about": "Layers of coffee soaked sponge, chocolate soil & whipped coffee cream topped with chocolate shavings",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "DESSERTS & ICE-CREAM",
+     "section": "",
+     "name": "MINI LEMON MERIGNUE POT",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Oats"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "DESSERTS & ICE-CREAM",
+     "section": "",
+     "name": "3 SCOOP ICE CREAM",
+     "about": "Choose from salted caramel, chocolate, strawberry, vanilla - all vegetarian options Choose from coconut ice cream or lemon sorbet - vegan options",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "DESSERTS & ICE-CREAM",
+     "section": "",
+     "name": "TRIO OF MINI CLASSIC BILL'S POTS",
+     "about": "Lemon meringue, Tiramisu, Chocolate brownie",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Oats",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "DESSERTS & ICE-CREAM",
+     "section": "GLUTEN FREE DESSERTS",
+     "name": "GLUTEN FREE ICE CREAMS & SORBETS (no wafer)",
+     "about": "Salted caramel, chocolate, strawberry, vanilla",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "DESSERTS & ICE-CREAM",
+     "section": "GLUTEN FREE DESSERTS",
+     "name": "VEGAN & GLUTEN FREE ICE CREAMS & SORBETS (no wafer)",
+     "about": "Coconut ice cream, lemon sorbet",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "DESSERTS & ICE-CREAM",
+     "section": "Mini Dessert & a Hot Drink £7.50",
+     "name": "WARM CINNAMON DOUGHNUTS",
+     "about": "With dulce de leche",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "DESSERTS & ICE-CREAM",
+     "section": "Mini Dessert & a Hot Drink £7.50",
+     "name": "MINI LEMON MERIGNUE POT",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Oats"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "DESSERTS & ICE-CREAM",
+     "section": "Mini Dessert & a Hot Drink £7.50",
+     "name": "TIRAMISU POT",
+     "about": "Layers of coffee soaked sponge, chocolate soil & whipped coffee cream topped with chocolate shavings",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "DESSERTS & ICE-CREAM",
+     "section": "Mini Dessert & a Hot Drink £7.50",
+     "name": "MINCE PIE & CLOTTED CREAM",
+     "about": "Two deep filled all butter mince pies with rich clotted cream",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "DESSERTS & ICE-CREAM",
+     "section": "Mini Dessert & a Hot Drink £7.50",
+     "name": "MINI SALTED CARMEL & BROWNIE POT",
+     "about": "Chocolate brownie pieces, chocolate sauce & dulce de leche with sea salt",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "DESSERTS & ICE-CREAM",
+     "section": "Mini Dessert & a Hot Drink £7.50",
+     "name": "CREAM TEA",
+     "about": "Two Sultana scones, strawberry jam, clotted cream & tea or coffee",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    }
+   ]
+  },
+  {
+   "name": "Kids Menu",
+   "dishes": [
+    {
+     "menuSection": "Drinks",
+     "section": "Cawston Press Juices",
+     "name": "APPLE & MANGO CAWSTON PRESS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Drinks",
+     "section": "Cawston Press Juices",
+     "name": "APPLE & SUMMER BERRIES CAWSTON PRESS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Drinks",
+     "section": "Cawston Press Juices",
+     "name": "SUNSHINE ORANGE CAWSTON PRESS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Drinks",
+     "section": "Milkshakes",
+     "name": "CHOCOLATE MILKSHAKE",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Drinks",
+     "section": "Milkshakes",
+     "name": "VANILLA MILKSHAKE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Drinks",
+     "section": "Milkshakes",
+     "name": "STRAWBERRY MILKSHAKE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Drinks",
+     "section": "Milkshakes",
+     "name": "BISCOFF MILKSHAKE",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Refreshing Coolers",
+     "section": "",
+     "name": "RASPBERRY & LIME LEMONADE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Refreshing Coolers",
+     "section": "",
+     "name": "MANGO & PASSION FRUIT LEMONADE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Refreshing Coolers",
+     "section": "",
+     "name": "PINK LEMONADE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Refreshing Coolers",
+     "section": "",
+     "name": "WATERMELON LEMONADE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "",
+     "name": "LITTLE BILL'S BREAKFAST",
+     "about": "Sausage, free-range egg, tomato half, baked beans & toast",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "",
+     "name": "TOAST, BUTTER & JAM",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "",
+     "name": "FREE-RANGE EGG ON TOAST",
+     "about": "Fried, poached or scrambled",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "",
+     "name": "BEANS ON TOAST",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "",
+     "name": "KIDS PORRIDGE",
+     "about": "Banana & blueberries (Bill’s pancake syrup optional) With gluten-free oats",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Oats"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "",
+     "name": "BUTTERMILK PANCAKES",
+     "about": "Banana, strawberries & blueberries (Bill’s pancake syrup optional)",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "",
+     "name": "BACON MUFFIN",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "",
+     "name": "SAUSAGE MUFFIN",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "BIGGER EATER ADD EXTRA'S FOR +£1",
+     "name": "HASH BROWNS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "BIGGER EATER ADD EXTRA'S FOR +£1",
+     "name": "SMOKED STREAKY BACON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "BIGGER EATER ADD EXTRA'S FOR +£1",
+     "name": "CUMBERLAND SAUSAGE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "BIGGER EATER ADD EXTRA'S FOR +£1",
+     "name": "BAKED BEANS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "BIGGER EATER ADD EXTRA'S FOR +£1",
+     "name": "ROASTED TOMATOES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "BIGGER EATER ADD EXTRA'S FOR +£1",
+     "name": "MUSHROOMS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "BIGGER EATER ADD EXTRA'S FOR +£1",
+     "name": "ADD A FRIED EGG",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "BIGGER EATER ADD EXTRA'S FOR +£1",
+     "name": "ADD POACHED EGGS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "BIGGER EATER ADD EXTRA'S FOR +£1",
+     "name": "EXTRA SCRAMBLED EGG",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "BUILD YOUR OWN BURGER | Pick one filling & 2 sides",
+     "name": "BEEF PATTY",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "BUILD YOUR OWN BURGER | Pick one filling & 2 sides",
+     "name": "BUTTERMILK CHICKEN GOUJONS",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "BUILD YOUR OWN BURGER | Pick one filling & 2 sides",
+     "name": "BREADED FISH GOUJONS",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "BUILD YOUR OWN BURGER | Pick one filling & 2 sides",
+     "name": "VEGAN PATTY",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "BUILD YOUR OWN BURGER | Pick one filling & 2 sides",
+     "name": "HALLOUMI",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "BUILD YOUR OWN BURGER | Pick one filling & 2 sides",
+     "name": "CHARGRILLED CHICKEN BREAST",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "BUILD YOUR OWN BURGER | Pick one filling & 2 sides",
+     "name": "ROASTED TURKEY BREAST STUFFED WITH APRICOT & ROSEMARY",
+     "about": "Wrapped in streaky bacon, with a pig in blanket, roast potatoes, seasonal greens, braised red cabbage, maple & thyme roasted root vegetables & gravy",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "CHOOSE YOUR SAUCE",
+     "section": "",
+     "name": "KETCHUP",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "CHOOSE YOUR SAUCE",
+     "section": "",
+     "name": "MAYO",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "CHOOSE YOUR SAUCE",
+     "section": "",
+     "name": "BURGER SAUCE",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Bigger Eater | Increase your filling for £2",
+     "section": "",
+     "name": "BEEF PATTY",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Bigger Eater | Increase your filling for £2",
+     "section": "",
+     "name": "GRILLED CHICKEN",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Bigger Eater | Increase your filling for £2",
+     "section": "",
+     "name": "BREADED FISH GOUJONS",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Bigger Eater | Increase your filling for £2",
+     "section": "",
+     "name": "VEGAN PATTY",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Bigger Eater | Increase your filling for £2",
+     "section": "",
+     "name": "HALLOUMI",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Bigger Eater | Increase your filling for £2",
+     "section": "",
+     "name": "BUTTERMILK CHICKEN GOUJONS",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Bigger Eater | Increase your filling for £2",
+     "section": "",
+     "name": "CHICKEN WINGS",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Bigger Eater | Increase your filling for £2",
+     "section": "",
+     "name": "CHEESE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Bigger Eater | Increase your filling for £2",
+     "section": "",
+     "name": "SMOKED STREAKY BACON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Mains",
+     "section": "",
+     "name": "MACARONI & CHEESE",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Mains",
+     "section": "",
+     "name": "SMOKED STREAKY BACON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Mains",
+     "section": "",
+     "name": "CHICKEN TENDERS",
+     "about": "Buttermilk fried chicken breast strips",
+     "contains": false,
+     "mayContain": true,
+     "cereals": [],
+     "mayCereals": [
+      "Wheat"
+     ],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Mains",
+     "section": "",
+     "name": "FISH FINGERS",
+     "about": "Breaded fish goujons",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Mains",
+     "section": "",
+     "name": "CHARGRILLED CHICKEN",
+     "about": "Rosemary & garlic marinated chicken breast fillet",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Mains",
+     "section": "",
+     "name": "SAUSAGES",
+     "about": "Bill's Cumberland sausages",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Mains",
+     "section": "",
+     "name": "VEGAN SAUSAGES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Mains",
+     "section": "",
+     "name": "PASTA & MEATBALLS",
+     "about": "Pork & herb meatballs in a tomato sauce on a bed of pasta",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Mains",
+     "section": "",
+     "name": "VEGAN MEATBALLS",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Oats",
+      "Rye",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Mains",
+     "section": "",
+     "name": "TOMATO & CHEESE PASTA",
+     "about": "Pasta tossed in a tomato sauce and topped with cheese",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Mains",
+     "section": "",
+     "name": "TOMATO & VEGAN CHEESE PASTA",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Bigger Eater | Increase your portion size for £2",
+     "section": "",
+     "name": "SAUSAGES",
+     "about": "Bill's Cumberland sausages",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Bigger Eater | Increase your portion size for £2",
+     "section": "",
+     "name": "VEGAN SAUSAGES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Bigger Eater | Increase your portion size for £2",
+     "section": "",
+     "name": "LARGE PASTA & MEATBALLS",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Bigger Eater | Increase your portion size for £2",
+     "section": "",
+     "name": "VEGAN MEATBALLS",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Oats",
+      "Rye",
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Bigger Eater | Increase your portion size for £2",
+     "section": "",
+     "name": "LARGE TOMATO & CHEESE PASTA",
+     "about": "Pasta tossed in a tomato sauce and topped with cheese",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Bigger Eater | Increase your portion size for £2",
+     "section": "",
+     "name": "LARGE TOMATO & VEGAN CHEESE PASTA",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Sides",
+     "section": "",
+     "name": "BILL'S FRIES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Sides",
+     "section": "",
+     "name": "LOADED FRIES",
+     "about": "Top your fries with cheese sauce & bacon",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Sides",
+     "section": "",
+     "name": "CREAMY MASH",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Sides",
+     "section": "",
+     "name": "PLAIN PASTA",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Sides",
+     "section": "",
+     "name": "COCONUT RICE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Sides",
+     "section": "",
+     "name": "GARDEN PEAS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Sides",
+     "section": "",
+     "name": "GARLIC BREAD",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Sides",
+     "section": "",
+     "name": "BAKED BEANS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Sides",
+     "section": "",
+     "name": "SIDE SALAD",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Sides",
+     "section": "",
+     "name": "CARROT STICKS & HOUMOUS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Sides",
+     "section": "",
+     "name": "CRUNCHY COLESLAW",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Desserts",
+     "section": "",
+     "name": "FRESH FRUIT",
+     "about": "Strawberries, banana & blueberries",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Desserts",
+     "section": "",
+     "name": "BILL'S BROWNIE",
+     "about": "Triple chocolate brownie, chocolate sauce & vanilla ice cream",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Desserts",
+     "section": "",
+     "name": "FRUIT TWIST LOLLY",
+     "about": "Fruit filled ice lolly",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Desserts",
+     "section": "",
+     "name": "MINI DOUGHNUTS",
+     "about": "With chocolate dipping sauce",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Desserts",
+     "section": "",
+     "name": "CHOCOLATE ICE CREAM WITH WAFER (1 SCOOP)",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Desserts",
+     "section": "",
+     "name": "STRAWBERRY ICE CREAM WITH WAFER (1 SCOOP)",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Desserts",
+     "section": "",
+     "name": "VANILLA ICE CREAM WITH WAFER (1 SCOOP)",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Desserts",
+     "section": "",
+     "name": "COCONUT ICE CREAM WITHOUT WAFER (1 SCOOP)",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Desserts",
+     "section": "",
+     "name": "STRAWBERRY SUNDAE",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Desserts",
+     "section": "",
+     "name": "BROWNIE SUNDAE",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "Pancake Parlour",
+     "section": "",
+     "name": "DESIGN YOUR OWN PANCAKES!",
+     "about": "'A pancake with all the trimmings, chocolate, sprinkles, fruit & sauces for you to design your own pancakes. Post your design on Instagram and win a trip for 4 to your favourite UK theme park or attraction. See Bill's website for T&C's'",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": false
+    }
+   ]
+  },
+  {
+   "name": "Gluten-Free Kids Menu",
+   "dishes": [
+    {
+     "menuSection": "Drinks",
+     "section": "",
+     "name": "APPLE & MANGO CAWSTON PRESS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Drinks",
+     "section": "",
+     "name": "APPLE & SUMMER BERRIES CAWSTON PRESS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Drinks",
+     "section": "",
+     "name": "SUNSHINE ORANGE CAWSTON PRESS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Drinks",
+     "section": "Milkshakes",
+     "name": "CHOCOLATE MILKSHAKE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Drinks",
+     "section": "Milkshakes",
+     "name": "VANILLA MILKSHAKE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Drinks",
+     "section": "Milkshakes",
+     "name": "STRAWBERRY MILKSHAKE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Refreshing Coolers",
+     "section": "",
+     "name": "RASPBERRY & LIME LEMONADE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Refreshing Coolers",
+     "section": "",
+     "name": "MANGO & PASSION FRUIT LEMONADE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Refreshing Coolers",
+     "section": "",
+     "name": "PINK LEMONADE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Refreshing Coolers",
+     "section": "",
+     "name": "WATERMELON LEMONADE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "",
+     "name": "LITTLE BILL'S BREAKFAST",
+     "about": "Sausage, free-range egg, tomato half, baked beans & gluten-free toast",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "",
+     "name": "TOAST, BUTTER & JAM",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "",
+     "name": "FREE-RANGE EGG ON TOAST",
+     "about": "Fried, poached or scrambled",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "",
+     "name": "BEANS ON TOAST",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "",
+     "name": "KIDS PORRIDGE",
+     "about": "Banana & blueberries (Bill’s pancake syrup optional) With gluten-free oats",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Oats"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "",
+     "name": "BILL'S BLUEBERRY PANCAKES",
+     "about": "Banana & strawberries Bill’s pancake syrup optional",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "",
+     "name": "BACON ROLL",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "",
+     "name": "SAUSAGE ROLL",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "BIGGER EATER ADD EXTRA'S FOR +£1",
+     "name": "HASH BROWNS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "BIGGER EATER ADD EXTRA'S FOR +£1",
+     "name": "SMOKED STREAKY BACON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "BIGGER EATER ADD EXTRA'S FOR +£1",
+     "name": "CUMBERLAND SAUSAGE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "BIGGER EATER ADD EXTRA'S FOR +£1",
+     "name": "BAKED BEANS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "BIGGER EATER ADD EXTRA'S FOR +£1",
+     "name": "MUSHROOMS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "BIGGER EATER ADD EXTRA'S FOR +£1",
+     "name": "ROASTED TOMATOES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Breakfast",
+     "section": "BIGGER EATER ADD EXTRA'S FOR +£1",
+     "name": "ADD A FRIED EGG",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "BUILD YOUR OWN BURGER | Pick one filling & 2 sides",
+     "name": "BEEF PATTY",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "BUILD YOUR OWN BURGER | Pick one filling & 2 sides",
+     "name": "CHARGRILLED CHICKEN BREAST",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "BUILD YOUR OWN BURGER | Pick one filling & 2 sides",
+     "name": "HALLOUMI",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "BUILD YOUR OWN BURGER | Pick one filling & 2 sides",
+     "name": "ROASTED TURKEY BREAST STUFFED WITH APRICOT & ROSEMARY",
+     "about": "Wrapped in streaky bacon, with a pig in blanket, roast potatoes, seasonal greens, braised red cabbage, maple & thyme roasted root vegetables & gravy",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "CHOOSE YOUR SAUCE",
+     "section": "",
+     "name": "KETCHUP",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "CHOOSE YOUR SAUCE",
+     "section": "",
+     "name": "MAYO",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "CHOOSE YOUR SAUCE",
+     "section": "",
+     "name": "BURGER SAUCE",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BIGGER EATER | Increase your filling +£2",
+     "section": "",
+     "name": "BEEF PATTY",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BIGGER EATER | Increase your filling +£2",
+     "section": "",
+     "name": "CHARGRILLED CHICKEN BREAST",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BIGGER EATER | Increase your filling +£2",
+     "section": "",
+     "name": "HALLOUMI",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BIGGER EATER | Increase your filling +£2",
+     "section": "",
+     "name": "CHEESE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BIGGER EATER | Increase your filling +£2",
+     "section": "",
+     "name": "SMOKED STREAKY BACON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Mains - Pick 2 sides of your choice",
+     "section": "",
+     "name": "CHARGRILLED CHICKEN",
+     "about": "Rosemary & garlic marinated chicken breast fillet",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Mains - Pick 2 sides of your choice",
+     "section": "",
+     "name": "SAUSAGES",
+     "about": "Bill's Cumberland sausages",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Mains - Pick 2 sides of your choice",
+     "section": "",
+     "name": "VEGAN SAUSAGES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Bigger Eater | Increase your filling for £2",
+     "section": "",
+     "name": "CHARGRILLED CHICKEN",
+     "about": "Rosemary & garlic marinated chicken breast fillet",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Bigger Eater | Increase your filling for £2",
+     "section": "",
+     "name": "SAUSAGES",
+     "about": "Bill's Cumberland sausages",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Bigger Eater | Increase your filling for £2",
+     "section": "",
+     "name": "VEGAN SAUSAGES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Sides",
+     "section": "",
+     "name": "BILL'S FRIES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Sides",
+     "section": "",
+     "name": "LOADED FRIES",
+     "about": "Top your fries with cheese sauce & bacon",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Sides",
+     "section": "",
+     "name": "CREAMY MASH",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Sides",
+     "section": "",
+     "name": "COCONUT RICE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Sides",
+     "section": "",
+     "name": "GARDEN PEAS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Sides",
+     "section": "",
+     "name": "BAKED BEANS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Sides",
+     "section": "",
+     "name": "SIDE SALAD",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Sides",
+     "section": "",
+     "name": "CARROT STICKS & HOUMOUS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Sides",
+     "section": "",
+     "name": "CRUNCHY COLESLAW",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Desserts",
+     "section": "",
+     "name": "FRESH FRUIT",
+     "about": "Strawberries, banana & blueberries",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Desserts",
+     "section": "",
+     "name": "BILL'S BROWNIE",
+     "about": "Triple chocolate brownie, chocolate sauce & vanilla ice cream",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Desserts",
+     "section": "",
+     "name": "FRUIT TWIST LOLLY",
+     "about": "Fruit filled ice lolly",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Desserts",
+     "section": "",
+     "name": "ICE CREAMS (1 scoop, no wafer)",
+     "about": "Chocolate, strawberry, vanilla or coconut",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Desserts",
+     "section": "",
+     "name": "ICE CREAMS (2 scoops, no wafer)",
+     "about": "Chocolate, strawberry, vanilla or coconut",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Desserts",
+     "section": "",
+     "name": "STRAWBERRY SUNDAE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Desserts",
+     "section": "",
+     "name": "BROWNIE SUNDAE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Pancake Parlour",
+     "section": "",
+     "name": "DESIGN YOUR OWN PANCAKES!",
+     "about": "'A pancake with all the trimmings, chocolate, sprinkles, fruit & sauces for you to design your own pancakes. Post your design on Instagram and win a trip for 4 to your favourite UK theme park or attraction. See Bill's website for T&C's'",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    }
+   ]
+  },
+  {
+   "name": "Gluten Free Breakfast Menu",
+   "dishes": [
+    {
+     "menuSection": "BREAKFAST",
+     "section": "",
+     "name": "BILL’S BIG BRUNCH",
+     "about": "Two fried free-range eggs, smoked streaky bacon, Cumberland sausage, roasted plum tomatoes, avocado, mushrooms, hash browns, baked beans & toast",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BREAKFAST",
+     "section": "",
+     "name": "THE MIGHTY BRUNCH",
+     "about": "Two fried free-range eggs, smoked streaky bacon, two Cumberland sausages, roasted plum tomatoes, mushrooms, five hash browns, baked beans, avocado & three slices of toast",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BREAKFAST",
+     "section": "",
+     "name": "DOUBLE-DECKER BREKKIE BURGER",
+     "about": "Two pork patties, smoked streaky bacon, fried free-range egg, cheese & spinach stacked in a gluten-free bun",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BREAKFAST",
+     "section": "",
+     "name": "THE GARDEN PLATE",
+     "about": "Two poached free-range eggs, halloumi, roasted plum tomatoes, charred red peppers, smashed avocado, hollandaise, mushrooms, hash browns, baked beans, pea shoots & toast",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BREAKFAST",
+     "section": "",
+     "name": "THE PLANT PLATE",
+     "about": "Plant-based scrambled egg, bacon, roasted plum tomatoes, mushrooms, hash browns, baked beans & toast",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BREAKFAST",
+     "section": "",
+     "name": "SHAKSHUKA STYLE BOWL",
+     "about": "Shakshuka, whipped labneh, feta & poached eggs with toasted flatbread, pickled onions & chilli oil",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BREAKFAST",
+     "section": "",
+     "name": "ADD CHORIZO HONEY",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LIGHT BREAKFAST",
+     "section": "",
+     "name": "TOAST & JAM",
+     "about": "Two slices of sourdough toast, butter & Bill's strawberry jam",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LIGHT BREAKFAST",
+     "section": "",
+     "name": "GRANOLA BOWL",
+     "about": "Fresh fruit, cinnamon, syrup, yoghurt & granola With gluten free oats",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Oats"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LIGHT BREAKFAST",
+     "section": "",
+     "name": "FRUIT, MAPLE & CINNAMON PORRIDGE",
+     "about": "Coconut & oat porridge topped with fresh fruit, cinnamon sugar With gluten-free oats",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Oats"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LIGHT BREAKFAST",
+     "section": "",
+     "name": "BACON ROLL",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LIGHT BREAKFAST",
+     "section": "",
+     "name": "SAUSAGE ROLL",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LIGHT BREAKFAST",
+     "section": "",
+     "name": "ADD A FRIED EGG",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LIGHT BREAKFAST",
+     "section": "",
+     "name": "AVOCADO ON SOURDOUGH",
+     "about": "Harissa & lemon dressed cherry tomatoes, coriander & lime",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LIGHT BREAKFAST",
+     "section": "",
+     "name": "AVOCADO ON SOURDOUGH WITH EGGS",
+     "about": "Two poached eggs, spicy cherry tomatoes, coriander & lime",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EGGS",
+     "section": "",
+     "name": "EGGS BENEDICT",
+     "about": "Two poached free-range eggs, Wiltshire ham & hollandaise served on sourdough toast",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EGGS",
+     "section": "",
+     "name": "EGGS ROYALE",
+     "about": "Two poached free-range eggs, smoked salmon & hollandaise served on sourdough",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EGGS",
+     "section": "",
+     "name": "EGGS FLORENTINE",
+     "about": "Two poached free-range eggs, wilted spinach & hollandaise served on toasted sourdough",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EGGS",
+     "section": "",
+     "name": "SCRAMBLED EGGS ON TOAST WITH BACON",
+     "about": "Scrambled eggs on toast with bacon",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EGGS",
+     "section": "",
+     "name": "GF SCRAMBLED EGGS ON TOAST WITH VG BACON",
+     "about": "Scrambled eggs on toast served with vegan bacon",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EGGS",
+     "section": "",
+     "name": "GF SCRAMBLED EGGS ON TOAST WITH SMK SALMON",
+     "about": "Scrambled eggs on toast with smoked salmon",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EGGS",
+     "section": "",
+     "name": "GF SCRAMBLED EGGS ON TOAST WITH AVO",
+     "about": "Scrambled eggs on toast served with avocado",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "BLUEBERRY PANCAKES WITH SMOKED STREAKY BACON",
+     "about": "3 stack",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "BLUEBERRY PANCAKES WITH SMOKED STREAKY BACON",
+     "about": "5 stack",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "VEGAN BACON PANCAKES",
+     "about": "3 Stack",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "VEGAN BACON PANCAKES",
+     "about": "5 Stack",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "VEGAN GRANOLA & FRUIT",
+     "about": "3 Stack With gluten free oats",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Oats"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "VEGAN GRANOLA & FRUIT",
+     "about": "5 Stack With gluten free oats",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Oats"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "BERRIES & WHIPPED VANILLA CREAM",
+     "about": "3 stack",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "BERRIES & WHIPPED VANILLA CREAM",
+     "about": "5 stack",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Extras",
+     "section": "",
+     "name": "SMASHED AVOCADO",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Extras",
+     "section": "",
+     "name": "BAKED BEANS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Extras",
+     "section": "",
+     "name": "SMOKED STREAKY BACON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Extras",
+     "section": "",
+     "name": "SMOKED SALMON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Extras",
+     "section": "",
+     "name": "HALLOUMI SLICES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Extras",
+     "section": "",
+     "name": "CUMBERLAND SAUSAGE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Extras",
+     "section": "",
+     "name": "ADD CHORIZO HONEY",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Extras",
+     "section": "",
+     "name": "VEGAN SAUSAGE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Extras",
+     "section": "",
+     "name": "HASH BROWNS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "Extras",
+     "section": "",
+     "name": "TRIPLE CHEESE & BACON HASH BROWNS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    }
+   ]
+  },
+  {
+   "name": "Gluten-Free Brunch, Lunch & Dinner",
+   "dishes": [
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "BILL’S BIG BRUNCH",
+     "about": "Two fried free-range eggs, smoked streaky bacon, Cumberland sausage, roasted plum tomatoes, avocado, mushrooms, hash browns, baked beans & toast",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "THE MIGHTY BRUNCH",
+     "about": "Two fried free-range eggs, smoked streaky bacon, two Cumberland sausages, roasted plum tomatoes, mushrooms, five hash browns, baked beans, avocado & three slices of toast",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "THE GARDEN PLATE",
+     "about": "Two poached free-range eggs, halloumi, roasted plum tomatoes, charred red peppers, smashed avocado, hollandaise, mushrooms, hash browns, baked beans, pea shoots & toast",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "THE PLANT PLATE",
+     "about": "Plant-based scrambled egg, bacon, roasted plum tomatoes, mushrooms, hash browns, baked beans & toast",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "EGGS BENEDICT WITH FRIES",
+     "about": "Two poached free-range eggs, Wiltshire ham & hollandaise sauce served on toasted sourdough",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "EGGS ROYALE & FRIES",
+     "about": "Two poached free-range eggs, smoked salmon & hollandaise served on toasted sourdough",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "EGGS FLORENTINE & FRIES",
+     "about": "Two poached free-range eggs, wilted spinach & hollandaise served on toasted sourdough",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "AVOCADO ON SOURDOUGH WITH EGGS",
+     "about": "Two poached eggs, spicy cherry tomatoes, coriander & lime",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "STEAK EGGS & CHIPS",
+     "about": "6oz minute steak served with rosemary salted fries & two fried free-range eggs",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "SHAKSHUKA STYLE BOWL",
+     "about": "Shakshuka, whipped labneh, feta & poached eggs with toasted flatbread, pickled onions & chilli oil",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "ADD CHORIZO HONEY",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BRUNCH",
+     "section": "",
+     "name": "DOUBLE-DECKER BREKKIE BURGER",
+     "about": "Two sausage patties, smoked streaky bacon, fried free-range egg, cheese, spinach, stacked in a gluten-free bun & fries",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "HASH BROWNS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "SMASHED AVOCADO",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "BAKED BEANS",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "SMOKED STREAKY BACON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "SMOKED SALMON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "HALLOUMI SLICES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "CUMBERLAND SAUSAGE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "VEGAN SAUSAGE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "EXTRAS",
+     "section": "",
+     "name": "ADD CHORIZO HONEY",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "SMOKED STREAKY BACON",
+     "about": "5 stack of blueberry pancakes served with smoked streaky bacon",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "VEGAN BACON PANCAKES",
+     "about": "5 Stack",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "BERRIES & WHIPPED VANILLA CREAM",
+     "about": "5 stack",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "PANCAKES",
+     "section": "",
+     "name": "VEGAN BERRIES & WHIPPED VANILLA CREAM",
+     "about": "5 Stack",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "BILL'S SPICED TORTILLAS",
+     "about": "Served with smoky tomato salsa & smashed avocado",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "MIXED MARINATED OLIVES",
+     "about": "Halkidiki & Kalamata olives dressed in herb oil",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "CHORIZO & CHILLI MISO HONEY",
+     "about": "Roasted chorizo with chilli miso honey served on toasted gluten free flatbread",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "PIGS IN BLANKETS",
+     "about": "With cranberry sauce",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "HALLOUMI",
+     "about": "Fried halloumi cheese drizzled with chilli honey & nigella seeds",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "TO START",
+     "section": "",
+     "name": "PARSNIP & APPLE SOUP",
+     "about": "Pumpkin seeds & harissa oil",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "",
+     "name": "CHARGRILLED BLACK ANGUS SIRLOIN STEAK",
+     "about": "Aged sirloin steak, served with rosemary salted fries, garlic butter, roast tomato, onion rings and dressed pea shoots. With a choice of sauce;",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "",
+     "name": "ADD CHIMICHURRI",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "",
+     "name": "ADD PEPPERCORN SAUCE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "",
+     "name": "ROASTED TURKEY BREAST STUFFED WITH APRICOT & ROSEMARY",
+     "about": "Wrapped in streaky bacon, with a pig in blanket, roast potatoes, seasonal greens, braised red cabbage, maple & thyme roasted root vegetables & gravy",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "",
+     "name": "BILL'S FISH PIE",
+     "about": "Salmon, king prawns & smoked haddock baked in a cream sauce topped with chive mash & cheese",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "",
+     "name": "BILL'S CLASSIC BURGER",
+     "about": "A crowd-pleasing classic that’s earned its stripes. Beef patty, tomato, lettuce, secret sauce & red onion in a gluten-free bun with house pickles & rosemary salted fries",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "",
+     "name": "HALLOUMI BURGER",
+     "about": "Chargrilled red peppers, houmous, red onion, sweet chilli sauce & pea shoots in a gluten-free bun served with garlic & basil aioli & rosemary salted fries",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "",
+     "name": "BACON & STILTON BURGER",
+     "about": "Beef patty, stilton, bacon, lettuce, caramelised onion chutney, topped with a pig in blanket, served with rosemary fries.",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "",
+     "name": "DIRTY VEGAN BURGER",
+     "about": "“Cheese” topped vegan patty in a gluten-free bun with burger sauce, lettuce, tomato, red onion& rosemary salted fries",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Barley"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "",
+     "name": "CHEESE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "",
+     "name": "SMOKED STREAKY BACON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "",
+     "name": "HALLOUMI SLICES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "",
+     "name": "SMASHED AVOCADO",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "",
+     "name": "EXTRA BEEF PATTY",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "SALADS",
+     "name": "RUBY SQUASH SALAD",
+     "about": "Salad of roasted beetroot, butternut squash, chicory, feta, plum tomatoes, red onion, pumpkin seeds & date molasses",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "SALADS",
+     "name": "VEGAN RUBY SQUASH SALAD",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "MAINS",
+     "section": "SALADS",
+     "name": "CLASSIC CAESAR SALAD",
+     "about": "Chopped romaine lettuce & spinach, creamy Caesar dressing, crispy capers& Italian hard cheese (gluten free)",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SALAD TOPPINGS",
+     "section": "",
+     "name": "ADD ROSEMARY & GARLIC GRILLED CHICKEN",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SALAD TOPPINGS",
+     "section": "",
+     "name": "HALLOUMI SLICES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SALAD TOPPINGS",
+     "section": "",
+     "name": "SMOKED STREAKY BACON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SALAD TOPPINGS",
+     "section": "",
+     "name": "ADD VEGAN BACON",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": false
+    },
+    {
+     "menuSection": "BILL'S SHAWARMAS",
+     "section": "",
+     "name": "CHICKEN SHAWARMA",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "BILL'S SHAWARMAS",
+     "section": "",
+     "name": "HALLOUMI",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LOADED FRIES",
+     "section": "",
+     "name": "PIGS IN BLANKET LOADED POTATOES",
+     "about": "With stuffing mayo, crumbled pigs in blankets & festive seeds",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LOADED FRIES",
+     "section": "",
+     "name": "TRUFFLE CHEESE FRIES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "LOADED FRIES",
+     "section": "",
+     "name": "TRIPLE CHEESE & BACON FRIES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "",
+     "name": "FRIES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "",
+     "name": "SWEET POTATO FRIES",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "",
+     "name": "SIDE SALAD",
+     "about": "Served with our house dressing",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "",
+     "name": "BILL'S ROAST POTATOES",
+     "about": "Golden & crispy",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "",
+     "name": "GRILLED FLATBREAD",
+     "about": "With garlic & herb butter",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "",
+     "name": "ADD CHEESE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "",
+     "name": "BUTTERED SEASONAL GREENS",
+     "about": "Topped with toasted seeds & cranberries",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "",
+     "name": "ONION RINGS",
+     "about": "With fennel & Nigella seeds",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "",
+     "name": "CREAMY SLAW",
+     "about": "Savoy & spring onion slaw with a creamy mayo dressing",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "DIPS",
+     "name": "SPICY BBQ SAUCE",
+     "about": "",
+     "contains": true,
+     "mayContain": false,
+     "cereals": [
+      "Wheat"
+     ],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "DIPS",
+     "name": "ROAST GARLIC & BASIL AIOLI",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "DIPS",
+     "name": "BLUE CHEESE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "DIPS",
+     "name": "BUFFALO HOT SAUCE",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    },
+    {
+     "menuSection": "SIDES",
+     "section": "DIPS",
+     "name": "TRUFFLE MAYO",
+     "about": "",
+     "contains": false,
+     "mayContain": false,
+     "cereals": [],
+     "mayCereals": [],
+     "coeliac": true
+    }
+   ]
+  }
+ ]
+}
