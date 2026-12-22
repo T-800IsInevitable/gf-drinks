@@ -18,6 +18,7 @@ KINDS = [
     ("diet", r"vegan|not suitable for those"),
     ("cross-contact", r"cross[- ]contact|cross[- ]contamination|shared equipment|cannot guarantee|can.t guarantee|"
                       r"allergen-free|free from any allergen|traces|may contain|handled by|"
+                      r"coeliac disease|gluten allerg|environments where allergens|"
                       r"not suitable for this allergen|preparation methods|cooking methods|human error|not free from"),
     ("recipes", r"recipe|formulation|variations may occur|differ shop to shop|ingredient label|working on our"),
     ("coverage", r"branded products|not be available|only covers|do not see a product|not see a product|not all ingredients|"
@@ -44,14 +45,15 @@ def _sentences(text):
     text = re.sub(r"(kcal a day)\s*\n", r"\1.\n", text or "")  # footer line with no full stop
     text = _clean(text)
     text = re.sub(r"^(Introduction|Cross-Contact)\s+", "", text)
-    parts = [p.strip() for p in re.split(r"(?<=[.!?])\s+(?=[A-Z“\"(])", text)]
+    parts = [p.strip() for p in re.split(r"(?<=[.!?])\s+(?=[A-Z“\"(])|\s+(?=Please note: )", text)]
     out = []
     for p in parts:
         p = re.sub(r"^(Introduction|Cross-Contact)\s+", "", p)
-        if "•" in p or len(p) < 25:
+        p = re.sub(r"^GLUTEN ?-? ?FREE\s+(?=[A-Z])", "", p.split("•")[0].strip())  # what leads into a list; its points aren't sentences
+        if len(p) < 25:
             continue
         # keep follow-on sentences ("In these sites…", "This…") with the sentence they refer to
-        if out and re.match(r"(In these|These) sites\b", p):
+        if out and re.match(r"(In these|These) (sites|products)\b", p):
             out[-1] = out[-1] + " " + p
         else:
             out.append(p)

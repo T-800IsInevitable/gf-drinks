@@ -233,6 +233,12 @@ def build(folder, config):
         intro = [n for n in range(1, (table[0] if table else 4)) if n not in table
                  and "ALLERGEN UPDATE" not in (pdf.pages[n - 1].extract_text() or "").upper()]
         guide_notices = notices.collect(pdf, intro)
+        # its drinks warning, on the page about product updates and under the drinks tables, neither of which is read as an introduction
+        drinks = [(n, m[0]) for n, pg in enumerate(pdf.pages, start=1)
+                  for m in [re.search(r"Due to our equipment,[^.]*drinks[^.]*\.", clean(pg.extract_text() or ""))] if m]
+    if drinks:
+        guide_notices.append({"kind": "cross-contact", "label": notices.LABELS["cross-contact"], "text": drinks[0][1],
+                              "pages": [n for n, _ in drinks][:3], "pagesTotal": len(drinks)})
     guide_notices = [n for n in guide_notices if not n["text"].endswith("?")]  # a heading run into its question
     for n in guide_notices:  # Greggs' own gluten free claim and its definition, shown word for word as its claim
         if re.search(r"gluten free products|20 ?mg/kg|statement .gluten free", n["text"], re.I):

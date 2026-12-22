@@ -277,6 +277,10 @@ def page_notices(pdf, drinks_pages):
     intro = [n for n in range(1, len(pdf.pages) + 1) if "Within this guide you will find" in (pdf.pages[n - 1].extract_text() or "")]
     # the introduction pages also show a sample product; its table isn't a warning
     found = [n for n in notices.collect(pdf, intro) if not re.search(r"\bKJ\b|\bKcal\b|PRODUCT", n["text"])]
+    for n in intro:  # what its GF label means, in its own words
+        own = re.search(r"Gluten Free \(GF\): (All products[^.]+\.)", clean(pdf.pages[n - 1].extract_text() or ""))
+        if own:
+            found.append({"kind": "accreditation", "label": "What it calls gluten free", "text": own[1], "pages": [n], "pagesTotal": 1})
     for n in drinks_pages:
         text = clean(pdf.pages[n - 1].extract_text() or "")
         for s in re.findall(r"Nutritional & Allergen information does not include whipped cream\.", text, re.I):

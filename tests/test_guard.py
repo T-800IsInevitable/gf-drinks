@@ -5,6 +5,7 @@ Run: python -m unittest discover -s tests
 """
 import copy
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -377,6 +378,16 @@ class OnlyIntoMain(unittest.TestCase):
         self.assertIn('if [ "$BASE_REF" != "main" ]; then', first)
         self.assertIn("exit 1", first)
         self.assertNotIn("${{", first.split("run: |")[1])  # the name goes in through the environment only
+
+    def test_links_and_submodules_are_refused_before_the_checkout(self):
+        step = self.read("guard.yml").split("built and checked by main's rules")[1]
+        self.assertIn('modes="$(git ls-tree -r FETCH_HEAD -- restaurants site/cities.json)"', step)
+        found = re.search(r"if grep -E '([^']+)' <<<\"\$modes\"; then\n(.*?)\n +fi", step, re.S)
+        self.assertIn("exit 1", found[2])
+        self.assertLess(found.end(), step.index("git checkout FETCH_HEAD"))
+        lines = {mode: f"{mode} {kind} 0123abcd\trestaurants/a/logo.png"
+                 for mode, kind in (("120000", "blob"), ("160000", "commit"), ("100644", "blob"), ("100755", "blob"))}
+        self.assertEqual({m for m, line in lines.items() if re.search(found[1], line)}, {"120000", "160000"})
 
 
 if __name__ == "__main__":
