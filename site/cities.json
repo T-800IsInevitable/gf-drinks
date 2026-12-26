@@ -5,7 +5,7 @@
     "flag": "🇩🇪",
     "language": "de",
     "timeZone": "Europe/Berlin",
-    "checked": "2026-11-25",
+    "checked": "2026-12-26",
     "recheckDays": 90,
     "bounds": {
       "lat": [
@@ -201,8 +201,7 @@
         "caution": "Its breakfast menu offers oat milk (\"Hafer (glutenfrei)\"), porridge and muesli. Ask which items contain oats.",
         "flag": "Has oats: ask",
         "listPage": "https://www.berlin-glutenfrei.de/glutenfrei-berlin-restaurants/jute-baeckerei",
-        "status": "unconfirmed",
-        "statusNote": "Its website didn't load when re-checked on 2026-11-25, so its claim and opening times weren't re-confirmed. The coeliac society's list still shows it."
+        "status": "confirmed"
       },
       {
         "name": "Café Prana",
@@ -241,14 +240,23 @@
       {
         "name": "EasyPeasy",
         "section": "Bakeries and cafés",
-        "claim": "list-all",
+        "claim": "place-all",
         "type": "Café: breakfast, waffles, pancakes and bowls",
         "locations": [
           {
             "area": "Prenzlauer Berg",
             "address": "Wichertstraße 33a, 10439 Berlin",
             "lat": 52.54695,
-            "lon": 13.4244
+            "lon": 13.4244,
+            "hours": [
+              "09:30–16:30",
+              "09:30–16:30",
+              "09:30–16:30",
+              "09:30–16:30",
+              "09:30–16:30",
+              "09:30–16:30",
+              "09:30–16:30"
+            ]
           }
         ],
         "url": "https://www.easypeasyberlin.de/",
@@ -256,8 +264,12 @@
         "caution": "It serves oat milk, and some items have gluten free oats. Ask for them to be left out.",
         "flag": "Has oats: ask",
         "listPage": "https://www.berlin-glutenfrei.de/glutenfrei-berlin-restaurants/easypeasy",
-        "status": "unconfirmed",
-        "statusNote": "Its website blocked the app's check again, so its opening times weren't confirmed."
+        "status": "confirmed",
+        "says": {
+          "text": "Unsere Küche ist 100 % glutenfrei – ohne mögliche Kreuzkontamination, ohne versteckte Zusätze. Bei uns kannst du mit Zöliakie sicher, lecker und unbeschwert genießen.",
+          "lang": "de",
+          "en": "Our kitchen is 100% gluten free, without possible cross-contamination or hidden additives. With us you can eat safely, tastily and carefree if you have coeliac disease."
+        }
       },
       {
         "name": "Café Velicious",
@@ -430,7 +442,16 @@
             "area": "Mitte",
             "address": "Koppenplatz 1, 10115 Berlin",
             "lat": 52.52751,
-            "lon": 13.39809
+            "lon": 13.39809,
+            "hours": [
+              "",
+              "17:00–23:00",
+              "17:00–23:00",
+              "17:00–23:00",
+              "17:00–23:00",
+              "17:00–23:00",
+              ""
+            ]
           }
         ],
         "url": "https://www.thecrazylittlegreek.de/",
@@ -443,8 +464,7 @@
         "caution": "Its drinks menu also lists ordinary beers, including a wheat beer, next to one beer it labels gluten free. Ask before ordering a beer.",
         "flag": "Serves beer: ask",
         "notes": [
-          "Its website also says the German Coeliac Society (DZG) has certified it.",
-          "Its website doesn't list opening times. Book by phone or email."
+          "Its website also says the German Coeliac Society (DZG) has certified it."
         ],
         "listPage": "https://www.berlin-glutenfrei.de/glutenfrei-berlin-restaurants/crazy-little-greek",
         "status": "confirmed"
