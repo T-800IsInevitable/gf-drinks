@@ -2,7 +2,7 @@
   "use strict";
   // The release. tools/check.py holds it equal to the service worker's cache number (site/sw.js), and the pull request
   // check makes sure it goes up whenever the app's code changes, so phones notice the new code.
-  const APP_VERSION = 61;
+  const APP_VERSION = 62;
   document.documentElement.dataset.version = APP_VERSION;
   // Inside another site's page (there's no server, so no header can refuse that), the app shows nothing but a line
   // saying to open it directly: nothing here should be tapped through someone else's page.
@@ -1120,29 +1120,44 @@
     redraw($("status"), b("straight", "d-ok", PICKS.straight) + b("change", "d-swap", PICKS.change) + b("gluten", "d-bad", PICKS.gluten));
   }
 
-  // each theme's swatch is a class in styles.css (.sw-auto and so on), so no inline styles are needed anywhere
-  const THEMES = [["auto", "Match phone"], ["light", "Light"], ["dark", "Dark"], ["pink-light", "Pink light"], ["pink-dark", "Pink dark"]];
+  // three themes, two of them light, dark or as the phone is, kept as one value (theme.js lists them). Each swatch is a
+  // class in styles.css (.sw-clay and so on), so no inline styles are needed anywhere
+  const THEMES = [["clay", "Clay"], ["pink", "Pink"], ["noir", "Noir"]];
+  const MODES = [["auto", "Match phone"], ["light", "Light"], ["dark", "Dark"]];
+  function themeParts(t) {
+    const skin = ["pink", "noir"].find((s) => t.startsWith(s + "-")), mode = skin ? t.slice(5) : t; // both names are four letters
+    return { skin: skin || "clay", mode: MODES.some(([id]) => id === mode) ? mode : "auto" };
+  }
   function applyTheme(t) {
-    const root = document.documentElement;
-    if (t === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", t);
-    const bg = getComputedStyle(root).getPropertyValue("--bg").trim();
+    window.gfTheme(t);
+    const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
       if (t === "auto") m.setAttribute("content", m.media.includes("dark") ? "#141413" : "#f0eee6"); else m.setAttribute("content", bg);
     });
   }
   function renderThemes() {
-    const cur = store.get(THEME_KEY) || "auto";
-    $("themes").innerHTML = THEMES.map(([id, label]) => '<button type="button" data-t="' + id + '" aria-pressed="' + (cur === id) +
+    const cur = themeParts(store.get(THEME_KEY) || "auto");
+    $("themes").innerHTML = THEMES.map(([id, label]) => '<button type="button" data-skin="' + id + '" aria-pressed="' + (cur.skin === id) +
       '"><span class="swatch sw-' + id + '"></span>' + label + "</button>").join("");
+    $("themeModes").innerHTML = MODES.map(([id, label]) => '<button type="button" data-mode="' + id + '" aria-pressed="' + (cur.mode === id) + '">' + label + "</button>").join("");
+    $("themeModes").hidden = cur.skin === "noir";
+    $("noirNote").hidden = cur.skin !== "noir";
   }
-  $("themes").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-t]");
+  function chooseTheme(e) {
+    const b = e.target.closest("[data-skin], [data-mode]");
     if (!b) return;
-    e.preventDefault();
-    store.set(THEME_KEY, b.dataset.t);
-    applyTheme(b.dataset.t);
+    const cur = themeParts(store.get(THEME_KEY) || "auto"), skin = b.dataset.skin || cur.skin, mode = b.dataset.mode || cur.mode;
+    const t = (skin === "clay" ? "" : skin + "-") + mode; // Noir has one look, and keeps the mode for whoever goes back
+    store.set(THEME_KEY, t);
+    applyTheme(t);
     renderThemes();
-  });
+    const again = $("info").querySelector(b.dataset.skin ? '[data-skin="' + skin + '"]' : '[data-mode="' + mode + '"]'); // redrawn, so give the focus back
+    if (again) again.focus({ preventScroll: true });
+  }
+  $("themes").addEventListener("click", chooseTheme);
+  $("themeModes").addEventListener("click", chooseTheme);
+  // Pink on Match phone follows the phone while the app is open, as Clay does by itself
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyTheme(store.get(THEME_KEY) || "auto"));
   applyTheme(store.get(THEME_KEY) || "auto");
   renderThemes();
 
@@ -1834,7 +1849,7 @@
   }
   function dropMap() { if (leafletMap) { leafletMap.remove(); leafletMap = null; } }
   // pins take the row's colours: green for a place's own all-gluten-free claim with nothing to add, amber for a caution
-  const pinColour = (p) => getComputedStyle(document.documentElement).getPropertyValue(p.claim === "place-all" && !p.caution ? "--ok" : p.caution ? "--swap" : "--muted").trim();
+  const pinColour = (p) => getComputedStyle(document.documentElement).getPropertyValue(p.claim === "place-all" && !p.caution ? "--ok" : p.caution ? "--warn" : "--mute").trim();
   async function drawMap(c, places) {
     dropMap();
     try { await loadLeaflet(); } catch (e) { toast("The map couldn't load. Check your signal and try again."); return; }
@@ -2215,7 +2230,7 @@
       layers.forEach((l) => live.branches.removeLayer(l));
       live.pins.delete(key);
     }
-    const colour = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+    const colour = getComputedStyle(document.documentElement).getPropertyValue("--acct").trim();
     for (const [key, b] of want) {
       if (live.pins.has(key)) continue;
       const layers = addPin(live.branches, [b.lat, b.lon], colour, "pin-branch", () => "<b>" + esc(b.name) + "</b><br>" + esc([awayText(b), openText(b.hours), b.where].filter(Boolean).join(" · ")) +

@@ -1,5 +1,16 @@
 [
   {
+    "version": 62,
+    "date": "2026-12-26",
+    "title": "Noir, and a tidier look",
+    "items": [
+      "A new theme, Noir: near-black and yellow, with its own lettering. Choose it in Settings, under Appearance.",
+      "Pink can now follow your phone between light and dark, like Clay does. Your theme stays as you left it.",
+      "Places sit together in one list instead of a box each, so more of them fit on the screen.",
+      "On a computer, sheets open as a panel at the side."
+    ]
+  },
+  {
     "version": 61,
     "date": "2026-12-22",
     "title": "Bill's joins the app",

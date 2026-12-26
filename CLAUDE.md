@@ -70,7 +70,8 @@ Detail that only one task needs is in the README's "Developer reference" section
 
 ## UI conventions
 
-- Amber (`--swap`) means "this item needs a change": the Swap and Ask tags, and a Berlin place with a caution. Banners and notes are neutral (surface colour, a small ⓘ).
+- Colours, type and spacing follow Owen's Warm Native design system. Use the names at the top of `styles.css`, never a colour of your own. One filled button a page where possible. See "Themes and the design system".
+- Amber (`--warn`) means "this item needs a change": the Swap and Ask tags, and a Berlin place with a caution. Banners and notes are neutral (card colour, a small ⓘ).
 - Item tags sit under the name and mustn't wrap. The status buttons stay one even row, in the phone's font and a wide one. `ui_check.py` measures both.
 - Item names are tidied by `build.py` (`CAPS_WORDS`), by case only, so a saved favourite still matches.
 - Anything new above the menu on a restaurant page costs first-screen height. `ui_check.py` holds it, on a 390 by 844 phone after the first visit, to a first dish 260px down or less under two rows of controls. Put a page's actions in the Filter sheet, in Tips and warnings or at its foot, where they cost none.

@@ -16,7 +16,7 @@ Live at **https://t-800isinevitable.github.io/gf-drinks/**
 - **How an item was decided:** where a guide wasn't plain (a blank allergen column, two sources disagreeing, one drink under two names), the item itself says how the app decided, and the warnings list them too.
 - **Wording:** the app says "no gluten ingredients", not "gluten free". In UK law "gluten free" means tested below 20 parts per million. Some guides use the words themselves (Pho and PizzaExpress say they're accredited by Coeliac UK; Greggs and Caffè Nero explain what they mean by it). The app still lists items by their ingredients and quotes the guide's own words.
 - **Settings (the gear on Home)** has the theme, the check for new menus, notifications, location, sharing your favourites, the warnings and Add a menu, each with its help folded beside it. The install steps go once the app is on the Home Screen. Help on the lists, the map and favourites is on those pages.
-- **Themes:** Settings → Appearance: Match phone, Light, Dark, Pink light, Pink dark.
+- **Themes:** Settings → Appearance: Clay, Pink or Noir. Clay and Pink can match the phone, or stay light or dark. Noir is always dark.
 - **Favourites:** open any item and tap **☆ Save**. The **Saved** tab lists them all, with the city places you've saved and every note you've written. **Share my favourites** (on Saved, or in Settings) makes a link holding them all, as a backup or to add them on another phone: opening it lists what will be added, what's already saved, and anything left out because it's now on the Avoid list or gone. They also sit first as **Your favourites** above the menu (grouped by restaurant on All), except while searching or filtering. They're stored on your phone only. If a new guide puts a favourite on the Avoid list, or drops it, a warning stays at the top until you remove it, in full on that restaurant's own page and on All; on any other restaurant's page it's a short line that takes you there.
 - **Share this item** (in any opened item) makes a link such as `…/gf-drinks/#starbucks-uk/caffe-latte` that opens the restaurant, scrolls to the item and opens it. A name used more than once gets its section added. A link to an item that has since changed opens the restaurant with the closest matches. **Something wrong?** (on any item or Berlin place) opens a ready message with the restaurant, item, what the app shows and the guide page, to send through the share sheet; whoever holds the upload key also gets an **Open a GitHub issue** button.
 - **Empty searches** offer matches elsewhere ("3 matches at other restaurants ›", places in Berlin, or the UK menus from Berlin), and **A place not here? Send its menu** (also under Places). A search that also matches something to avoid says so above the results, and when only the Avoid list matches, those come first.
@@ -285,7 +285,7 @@ Detail that only one kind of task needs. `CLAUDE.md` holds the rules and points 
 - `index.html`, `app.js`, `styles.css`, `sw.js`, `manifest.webmanifest`, `phrases.json` (coeliac card), `cities.json`.
 - `sw.js` serves the app's own files cache-first from the release's cache, precached past the browser's and server's caches. `.json` is network-first with a 4 second fallback to the saved copy, revalidated with `cache: "no-cache"`. Bump `CACHE` when shell files change.
 - Why a release raises `CACHE` and `APP_VERSION`: the change of service worker is what makes phones reload into the new code. Phones serve the app's own files from the release's saved copy, so code changed without a raise would never reach them. `check.py` holds the two equal and `tools/check_release.py` (in the pull request check) fails if code changed without a raise. It counts `site/vendor` and `site/fonts` as app code.
-- Colour: amber (`--swap`) means "this item needs a change": the Swap and Ask tags, and a Berlin place with a caution. Banners and notes are neutral (surface colour, a small ⓘ). Item tags sit under the name.
+- Colour: amber (`--warn`) means "this item needs a change": the Swap and Ask tags, and a Berlin place with a caution. Banners and notes are neutral (surface colour, a small ⓘ). Item tags sit under the name.
 - First-screen height: anything new above the menu on a restaurant page costs it. Put a page's actions in the Filter sheet, in Tips and warnings or at its foot, where they cost none.
 
 ### Pages, addresses and Back
@@ -353,6 +353,14 @@ Detail that only one kind of task needs. `CLAUDE.md` holds the rules and points 
 - Actions are pinned by commit id and bumped by Dependabot. A ruleset restricting updates to `main` was tried and removed: on a personal repository it blocks the owner's own merges.
 - `tests/test_vendor.py` holds the Leaflet copy to its official fingerprint.
 - The app shows nothing when framed by another page.
+
+### Themes and the design system
+
+- The look comes from Owen's Warm Native design system (version 2), a Claude artifact. The app loads nothing from it: `site/styles.css` holds a copy of its colours, under its own names (`--card`, `--ink`, `--acct`, `--pri`…), so a change there can be copied across name for name.
+- One difference on purpose: green, amber and red are the same in Clay as in Pink, not the design system's own Clay ones, so a safety tag keeps the colours it has always had.
+- What the viewer chose is one value under `gf-theme`: `auto`, `light` or `dark` (Clay), `pink-auto`, `pink-light` or `pink-dark`, `noir-auto`, `noir-light` or `noir-dark` (one look, which remembers the mode to go back to). `site/theme.js` turns it into `data-theme` before the first paint.
+- To add a theme: a block in `styles.css` that sets every colour, its name in `THEMES` in `app.js` with a `.sw-` swatch, and the look's name in the theme loops in `ui_check.py` and in `tests/test_themes.py`.
+- `tests/test_themes.py` holds the blocks to each other and works out their contrast. The `themes` check in `ui_check.py` tries the picker.
 
 ### Content security policy and the map library
 
@@ -433,7 +441,7 @@ Detail that only one kind of task needs. `CLAUDE.md` holds the rules and points 
 - `tools/push.py`: the notifications after a publish with a new guide or an announced release (`--plan` in the build job, `--send` after the deploy), and a test notification by hand (`--test`, from `test-notification.yml`)
 - `site/whatsnew.json`: each announced release's notes, for What's new and the release notification
 - `tools/requirements.txt`, `requirements-dev.txt`, `requirements-notify.txt`, `requirements-buildtools.txt`: the Python packages, as people install them; `tools/*-lock.txt`: the same with every package's hash, as the jobs install them; `.github/dependabot.yml`: keeps the pinned actions current and flags a vulnerable package
-- `site/fonts/`: Poppins 500 and 600, Latin only, for the titles (SIL Open Font Licence, `OFL.txt` beside them). Copies, because the security policy blocks Google Fonts and the app works offline; the service worker keeps them
+- `site/fonts/`: Poppins 500 and 600, and Barlow Condensed 500 and 600 for Noir, Latin only, for the titles (SIL Open Font Licence, `OFL.txt` and `OFL-barlow-condensed.txt` beside them). Copies, because the security policy blocks Google Fonts and the app works offline; the service worker keeps them
 - `site/vendor/leaflet/`: the map library (Leaflet 1.9.4, BSD licence), a copy because the app's security policy allows scripts from its own files only; the map's tiles come from OpenStreetMap while the map is open and are never kept
 - `site/guides/` (generated): each restaurant's current guide, published so "Guide page 7" can open it
 - `tools/adapters/`: readers for each kind of allergen guide

@@ -17,7 +17,7 @@ cross-contact warning); each chain's logo; Berlin on a
 Sunday evening (open today, near me, saving); the staff card, German card and
 offline header; the tags under item names, even status buttons, the Filter sheet, the
 cross-contact-first warnings, the first-run welcome, the photo button, the folded Avoid
-list and amber used only for items needing a change (contrast in all five themes); accessibility (Larger Text, 44pt taps, contrast, VoiceOver
+list and amber used only for items needing a change (contrast in all six looks); accessibility (Larger Text, 44pt taps, contrast, VoiceOver
 labels); the first visit; a phone holding what older releases saved; search staying above the keyboard; and on one
 restaurant it taps through: opening an item, the Show staff card, the Filter
 sheet and saving a favourite.
@@ -1382,7 +1382,7 @@ def accessibility_audit(env):
 
     # 2.4.7 and 1.4.11: the search field shows the keyboard's focus; every field has an edge at 3:1, in every theme
     edges = {}
-    for theme in ("light", "dark", "pink-light", "pink-dark"):
+    for theme in ("light", "dark", "pink-light", "pink-dark", "noir"):
         ctx, page = themed(theme)
         search_box(page).focus()
         ring = page.evaluate("(() => { const c = getComputedStyle(document.querySelector('.search')); return c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2; })()")
@@ -3083,19 +3083,67 @@ def check_u12(env):
     return problems
 
 
+def check_themes(env):
+    """The theme picker: every theme and mode is kept under gf-theme and is back after a reload before anything is drawn,
+    Pink on Match phone follows the phone while the app is open, Noir offers no mode and gives back the one before it,
+    and a sheet on a wide window is a panel at the side."""
+    base, browser = env.base, env.browser
+    problems = []
+    ctx = browser.new_context(color_scheme="light", **IPHONE)
+    page = ctx.new_page()
+    page.goto(base + "#settings")
+    page.wait_for_selector("#themes button")
+    now = lambda: page.evaluate("[localStorage.getItem('gf-theme'), document.documentElement.getAttribute('data-theme')]")
+    steps = [("[data-skin=pink]", ["pink-auto", "pink-light"]), ("[data-mode=dark]", ["pink-dark", "pink-dark"]), ("[data-skin=noir]", ["noir-dark", "noir"]),
+             ("[data-skin=clay]", ["dark", "dark"]), ("[data-mode=light]", ["light", "light"]), ("[data-mode=auto]", ["auto", None])]
+    for sel, want in steps:
+        page.locator("#info " + sel).click()
+        if now() != want:
+            problems.append(f"themes: {sel} left {now()}, expected {want}")
+        if page.locator("#info " + sel).get_attribute("aria-pressed") != "true" or not page.evaluate("(s) => document.activeElement.matches(s)", sel):
+            problems.append(f"themes: {sel} isn't shown as chosen, or lost the focus")
+        if page.locator("#themeModes").is_visible() == (want[1] == "noir"):
+            problems.append(f"themes: light and dark are {'offered' if want[1] == 'noir' else 'missing'} with {want[0]}")
+        bar = page.evaluate("[document.querySelector('meta[name=theme-color]').content, getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()]")
+        if bar[0] != bar[1]:
+            problems.append(f"themes: the browser's bar is {bar[0]} on a {bar[1]} page with {want[0]}")
+        page.reload()
+        page.wait_for_selector("#themes button")
+        if now() != want:
+            problems.append(f"themes: after a reload {want} became {now()}")
+    page.locator("#info [data-skin=pink]").click()
+    page.emulate_media(color_scheme="dark")
+    page.wait_for_timeout(100)
+    if now() != ["pink-auto", "pink-dark"]:
+        problems.append(f"themes: the phone went dark and Pink on Match phone is {now()}")
+    ctx.close()
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+    page = ctx.new_page()
+    page.goto(base + "#settings")
+    page.wait_for_selector("#openWarnings2")
+    page.locator("#openWarnings2").click()
+    page.wait_for_selector("#warnings[open]")
+    box = page.locator("#warnings").bounding_box()
+    if abs(box["x"] + box["width"] - 1268) > 1 or box["y"] < 11 or box["y"] + box["height"] > 789 or box["width"] > 441:
+        problems.append(f"themes: on a wide window the warnings sheet sits at {box}")
+    ctx.close()
+    print("themes: three themes and their modes kept and followed; a side panel on a wide window")
+    return problems
+
+
 def check_u13(env):
     base, cid, browser, p = env.base, env.cid, env.browser, env.p
     problems = []
     # U13: amber only for items that need a change; banners and notes are neutral. Contrast of the tags, buttons and
-    # notes is checked in all five themes
+    # notes is checked in all six looks
     amber_js = """() => {
-        const probe = document.createElement('i'); probe.style.background = 'var(--swap-bg)'; document.body.appendChild(probe);
+        const probe = document.createElement('i'); probe.style.background = 'var(--warn-bg)'; document.body.appendChild(probe);
         const swap = getComputedStyle(probe).backgroundColor; probe.remove();
         return ['#stale', '#searchNote', '#openWarnings', '#openStrip'].filter((s) => getComputedStyle(document.querySelector(s)).backgroundColor === swap);
     }"""
     ctx = browser.new_context(color_scheme="light", **IPHONE)
     page = ctx.new_page()
-    for theme in ("auto", "light", "dark", "pink-light", "pink-dark"):
+    for theme in ("auto", "light", "dark", "pink-light", "pink-dark", "noir"):
         looks = [("#starbucks-uk", ".tag, .pill-warn, .fav-btn, .certnote p, .detail, .more summary, .group-h small, #tabs span, .top button, .guide, .ob-main b, .ob-main small", True),
                  ("#knoops-uk", ".stale, .stale a, .note-line, .note-line em, .filter-note span, .filter-note button, #filters p, #filters h3, #filters button, #filters li", False),
                  ("#blank-street-uk", ".tag", False)]
@@ -3127,12 +3175,12 @@ def check_u13(env):
                               ("map", MAP_OPEN, ".map-key span, .more summary, #mapStatus")):
         page.goto(base + f"#{where}")
         page.wait_for_selector(ready)
-        for theme in ("auto", "light", "dark", "pink-light", "pink-dark"):
+        for theme in ("auto", "light", "dark", "pink-light", "pink-dark", "noir"):
             page.evaluate("(t) => (t === 'auto' ? document.documentElement.removeAttribute('data-theme') : document.documentElement.setAttribute('data-theme', t))", theme)
             got = page.evaluate(CONTRAST_JS, sel)
             if got["worst"] < 4.5:
                 problems.append(f"{theme} theme, {where}: contrast {got['worst']:.2f}:1 on {got['who']}")
-    print("contrast and amber: tags, buttons and notes in all five themes")
+    print("contrast and amber: tags, buttons and notes in all six looks")
     ctx.close()
     return problems
 
@@ -6149,7 +6197,7 @@ def check_ux_review(env):
         return (hi + 0.05) / (lo + 0.05);
     }"""
     worst = 21
-    for theme in ("light", "dark", "pink-light", "pink-dark"):
+    for theme in ("light", "dark", "pink-light", "pink-dark", "noir"):
         page.evaluate("(t) => document.documentElement.setAttribute('data-theme', t)", theme)
         for sel in (SEARCH_BOX, ".field input"):
             r = page.evaluate(ratio_js, sel)
@@ -6619,6 +6667,7 @@ CHECKS = [
     ("u11", check_u11),
     ("u12", check_u12),
     ("u13", check_u13),
+    ("themes", check_themes),
     ("s1", check_s1),
     ("food_and_drinks", check_food_and_drinks),
     ("avoid_rows_without_a_list", check_avoid_rows_without_a_list),
