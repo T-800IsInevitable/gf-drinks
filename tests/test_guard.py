@@ -16,6 +16,61 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import guard  # noqa: E402
 
 
+def commit(committer, author=None, verified=True, email="o@example.com"):
+    """A commit as GitHub's list of a pull request's commits gives it."""
+    who = {"name": "o", "email": email}
+    return {"sha": "0123abcdef", "author": {"login": author or committer}, "committer": {"login": committer} if committer else None,
+            "commit": {"author": who, "committer": who,
+                       "verification": {"verified": verified, "reason": "valid" if verified else "unsigned"}}}
+
+
+class WhoMadeIt(unittest.TestCase):
+    """The names on a commit are written by whoever makes it, so outside the automated branches only the owner's own
+    verified signature (or Dependabot's own pull request) lifts the limits."""
+    CODE = ["tools/check.py", ".github/workflows/guard.yml"]
+
+    def judge(self, commits, paths=CODE, ref="fix/anything", opened_by="Owner"):
+        return guard.unproven(ref, paths, commits, opened_by, "Owner")
+
+    def test_the_owners_signature_lifts_the_limits(self):
+        self.assertEqual(self.judge([commit("Owner"), commit("owner")]), [])  # a login's case doesn't matter
+
+    def test_the_owners_name_without_a_signature_does_not(self):
+        said = self.judge([commit("Owner"), commit("Owner", verified=False)])
+        self.assertIn("0123abc (unsigned)", said[0])
+        self.assertTrue(self.judge([commit(None, verified=False)]))  # an address that isn't on any account
+        self.assertTrue(self.judge([{"sha": "1", "commit": {"verification": None}, "committer": {"login": "Owner"}}]))
+        self.assertTrue(self.judge([]))  # nothing to judge by is refused, not passed
+
+    def test_somebody_elses_signature_does_not(self):
+        self.assertTrue(self.judge([commit("claude")]))
+        # made through GitHub's website or API while signed in as the owner, which the routine is too
+        self.assertTrue(self.judge([commit("web-flow", author="Owner")]))
+
+    def test_dependabot_only_in_its_own_pull_request_and_files(self):
+        bot, pins = commit("web-flow", author="dependabot[bot]"), [".github/workflows/publish.yml", ".github/actions/build-check/action.yml"]
+        ref = "dependabot/github_actions/actions-1"
+        self.assertEqual(self.judge([bot], pins, ref, "dependabot[bot]"), [])
+        self.assertEqual(self.judge([bot], ["tools/requirements-lock.txt"], ref, "dependabot[bot]"), [])
+        self.assertTrue(self.judge([bot], pins, ref, "Owner"))  # the same author on a pull request somebody else opened
+        self.assertTrue(self.judge([bot], pins + ["tools/guard.py"], ref, "dependabot[bot]"))
+        self.assertTrue(self.judge([bot, commit("Owner", verified=False)], pins, ref, "dependabot[bot]"))
+        self.assertTrue(self.judge([commit("web-flow", author="dependabot[bot]", verified=False)], pins, ref, "dependabot[bot]"))
+
+    def test_a_guide_uploaded_on_github_needs_no_signature(self):
+        web = [commit("web-flow", author="Owner")]
+        self.assertEqual(self.judge(web, ["restaurants/pret-uk/guides/new.pdf"]), [])
+        self.assertTrue(self.judge(web, ["restaurants/pret-uk/guides/new.pdf", "restaurants/pret-uk/restaurant.json"]))
+        self.assertTrue(self.judge(web, ["restaurants/pret-uk/guides/a.pdf", "restaurants/pho-uk/guides/b.pdf"]))
+        self.assertTrue(self.judge(web, []))
+
+    def test_automated_branches_keep_to_their_own_limits_instead(self):
+        for ref in ("scan/x-2026-10-26", "city/x-2026-10-26", "recheck/x-2026-10-26", "guide-watch/x-abcdef0123"):
+            self.assertEqual(self.judge([commit("claude")], ref=ref), [], ref)
+            self.assertTrue(guard.scope(ref, self.CODE), ref)
+        self.assertTrue(self.judge([commit("claude")], ref="scanner"))
+
+
 class OtherRepository(unittest.TestCase):
     """A pull request from someone else's copy (a fork) isn't the owner's, whatever its commits say."""
 
@@ -348,7 +403,10 @@ class OneCity(unittest.TestCase):
                 guard.main()
             cities.reset_mock()
             with mock.patch.dict("os.environ", {"PR": "7", "HEAD_REF": "audit-pipeline"}):
-                guard.main()  # the owner's own branch, changing cities.json: no limit, and the cities aren't fetched
+                with mock.patch.object(guard, "commits", return_value=[commit("o")]):
+                    guard.main()  # the owner's own signed branch: no limit, and the cities aren't fetched
+                with mock.patch.object(guard, "commits", return_value=[commit("o", verified=False)]), self.assertRaises(SystemExit):
+                    guard.main()  # the same names on it, but no signature
             cities.assert_not_called()
             with mock.patch.dict("os.environ", {"PR": "7", "HEAD_REF": "recheck/york"}), self.assertRaises(SystemExit):
                 guard.main()  # a badly named branch is refused before anything is fetched
