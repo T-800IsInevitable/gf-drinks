@@ -548,7 +548,7 @@
     "flag": "🇳🇱",
     "language": "nl",
     "timeZone": "Europe/Amsterdam",
-    "checked": "2026-11-26",
+    "checked": "2026-12-27",
     "recheckDays": 90,
     "bounds": {
       "lat": [
@@ -641,7 +641,8 @@
               "09:00–15:00",
               "09:00–15:00",
               ""
-            ]
+            ],
+            "hoursNote": "Its website also lists Thursday 09:00–15:00 from 1 October to 31 December."
           }
         ],
         "url": "https://glutenvrijewinkelamsterdam.nl/",
