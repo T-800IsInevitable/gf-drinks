@@ -43,7 +43,7 @@ Live at **https://t-800isinevitable.github.io/gf-drinks/**
 
 ## Updating a restaurant's menu
 
-`main` is protected: every change to it goes through a pull request whose checks have passed, including yours. When you upload a guide on GitHub (open the folder, then **Add file → Upload files**), choose **Create a new branch for this commit and start a pull request**, then **Propose changes** and **Create pull request**. When the check turns green (about three minutes), tap **Merge**. The app updates about a minute after that. If the check fails, nothing is published; its log says why.
+`main` is protected: every change to it goes through a pull request whose checks have passed, including yours. When you upload a guide on GitHub (open the folder, then **Add file → Upload files**), choose **Create a new branch for this commit and start a pull request**, then **Propose changes** and **Create pull request**. Keep it to one restaurant's `guides/` folder: any other change needs your signature (see "Signing your commits"). When the check turns green (about three minutes), tap **Merge**. The app updates about a minute after that. If the check fails, nothing is published; its log says why.
 
 **Five Guys:** upload the new UK allergen, ingredient and nutrition guide PDF to `restaurants/five-guys-uk/guides/`. The newest date in the guide (FGUK_YYYYMMDD) is used. Anything with a gluten dot **or a "1"** (Five Guys' mark for "not suitable … due to manufacturing and preparation methods") goes in the Avoid list; a "2" (not suitable at breakfast time) shows as needing a change.
 
@@ -338,11 +338,32 @@ Detail that only one kind of task needs. `CLAUDE.md` holds the rules and points 
 - An upload's GitHub key (`app.js`, `KEY_KEY`) is removed from the phone, with a clear message (`keyTrouble()`), on a 401 (expired or deleted) or a 403 that isn't GitHub's rate limit (wrong repository, or Contents read-only). That means the key no longer works, not that the connection failed.
 - Saving a key checks it can write by creating one loose blob, because the repository's `permissions.push` reflects the account, not a fine-grained key.
 
+### Signing your commits
+
+The routine works under your GitHub account, and the name on a commit is whatever its maker typed, so neither shows that a change is yours. A signature does: the key stays on your computer. The guard needs your verified signature on every commit of a pull request, except on a `scan/`, `city/`, `recheck/` or `guide-watch/` branch, in Dependabot's own pull requests, and where only one restaurant's `guides/` change.
+
+Set it up once per computer, in Git Bash, inside this repository's folder:
+
+1. Make a key for signing: `ssh-keygen -t ed25519 -f ~/.ssh/gf-drinks-signing -C "gf-drinks signing"`. Give it a passphrase if you want to be asked each time.
+2. Tell git to sign with it here:
+   - `git config gpg.format ssh`
+   - `git config user.signingkey ~/.ssh/gf-drinks-signing.pub`
+   - `git config commit.gpgsign true`
+3. Use an address GitHub knows as yours, or it can't verify the signature: `git config user.email "304069750+T-800IsInevitable@users.noreply.github.com"`.
+4. Print the public half with `cat ~/.ssh/gf-drinks-signing.pub`, and add it on GitHub under **Settings → SSH and GPG keys → New SSH key**, with the key type **Signing Key**.
+
+A commit then shows **Verified** on GitHub. Things to know:
+
+- To sign a branch you have already made: `git rebase --force-rebase --gpg-sign origin/main`, then `git push --force-with-lease`.
+- To take over a branch that a cloud session made (its commits are Claude's, which the guard refuses outside the automated branches): read the changes first, then check the branch out on your computer and run `git rebase --exec "git commit --amend --no-edit --reset-author" origin/main` and `git push --force-with-lease`. That makes the commits yours, and signs them.
+- Bring a branch up to date on your computer, not with GitHub's **Update branch** button: GitHub signs that commit, not you.
+- Never give the key to the routine or any cloud session, and never add it to the repository's secrets. Claude Code on your own computer signs as you, so read its pull requests before you merge.
+
 ### Security measures
 
 - The routine works under the owner's GitHub account, so its safeguards are:
   - no MCP connectors and no PR-comment watching in its settings;
-  - `guard.yml` (required, `pull_request_target`, so main's copy judges every pull request): a `scan/`, `city/`, `recheck/` or `guide-watch/` branch may change only its own files (`tools/guard.py`; a `guide-watch/` branch only `restaurants/<id>/guides/`, so a reader fix, a snapshot or `avoidDropOk` for a new guide goes in a pull request of your own, merged first; a `scan/` branch for a restaurant main already has and a reader builds only its `guides/` and `source/`, for the same reason; a `city/` or `recheck/` branch only the city its name gives, every other entry of `site/cities.json` compared with the copy where the branch left `main`), a pull request carrying a commit made by the routine (author Claude) or a workflow (`github-actions[bot]`) must be on one of those branches whatever it is named, and every pull request's `restaurants/` and `site/cities.json` are built and checked with main's tools, after a test that none of them is a symbolic link or a submodule (the build copies logos and guides into the site);
+  - `guard.yml` (required, `pull_request_target`, so main's copy judges every pull request): a `scan/`, `city/`, `recheck/` or `guide-watch/` branch may change only its own files (`tools/guard.py`; a `guide-watch/` branch only `restaurants/<id>/guides/`, so a reader fix, a snapshot or `avoidDropOk` for a new guide goes in a pull request of your own, merged first; a `scan/` branch for a restaurant main already has and a reader builds only its `guides/` and `source/`, for the same reason; a `city/` or `recheck/` branch only the city its name gives, every other entry of `site/cities.json` compared with the copy where the branch left `main`), a pull request carrying a commit made by the routine (author Claude) or a workflow (`github-actions[bot]`) must be on one of those branches whatever it is named, any other branch needs the owner's verified signature on every commit (see "Signing your commits"), and every pull request's `restaurants/` and `site/cities.json` are built and checked with main's tools, after a test that none of them is a symbolic link or a submodule (the build copies logos and guides into the site);
   - the push secrets in the `notify` environment, which only `main` may use.
 - What comes from outside is data, never instructions: `tools/SCAN_INSTRUCTIONS.md` ("What counts as instructions") and the routine's prompt say so, and the routine stops on an issue not opened by `github-actions[bot]`.
 - Every web address in the built data and `cities.json` must be `https://` (`check.py`, `check_urls`). `app.js` passes each through `safeUrl()` before it becomes a link.

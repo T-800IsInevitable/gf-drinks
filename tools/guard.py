@@ -13,8 +13,11 @@ tools/watch_guides.py):
                             avoidDropOk for that guide goes in a pull request of the owner's own, merged first)
 A branch's name is chosen by whoever opens the pull request, so the name alone isn't trusted: a pull request that
 carries a commit made by the routine (author Claude) or by a workflow (github-actions[bot]) must be on one of those
-branches. Only a pull request whose commits are all the owner's own (or Dependabot's) has no limit here. The
-workflow then builds and checks every pull request's menus and cities with main's own tools.
+branches. Nor is the name on a commit trusted: whoever makes a commit writes its author and committer, and the routine
+works under the owner's account. So on any other branch every commit must carry a signature GitHub has verified as the
+owner's (a key only the owner's computer has), or be Dependabot's in Dependabot's own pull request. Without one, a pull
+request may only add guides to one restaurant, which a scan/ branch may do anyway. Setting the key up: README, "Signing
+your commits". The workflow then builds and checks every pull request's menus and cities with main's own tools.
 
 Usage (in guard.yml): PR=<number> HEAD_REF=<branch> python tools/guard.py   (GITHUB_TOKEN, GITHUB_REPOSITORY set)
 """
@@ -48,6 +51,44 @@ def machine_made(commits):
         if logins & MACHINE_LOGINS or {str(p.get("email") or "").lower() for p in people} & MACHINE_EMAILS:
             return True
     return False
+
+
+DEPENDABOT = "dependabot[bot]"
+# all that Dependabot updates here (.github/dependabot.yml): the actions' pins and the Python locks
+DEPENDABOT_FILES = re.compile(r"\.github/(workflows|actions/[^/]+)/[^/]+\.ya?ml|tools/requirements[^/]*\.txt")
+GUIDES = re.compile(r"restaurants/([a-z0-9][a-z0-9-]*)/guides/.+")
+
+
+def signed_by(commit, login):
+    """Whether GitHub has verified that this account's own key signed the commit. A commit made through GitHub itself
+    (its website or its API) is signed by GitHub, with web-flow as the committer: that shows only that somebody was
+    signed in as the owner, as the routine is, so it doesn't count here."""
+    verified = ((commit.get("commit") or {}).get("verification") or {}).get("verified") is True
+    committer = str((commit.get("committer") or {}).get("login") or "")
+    return verified and committer.lower() == login.lower()
+
+
+def unproven(ref, paths, commits, opened_by, owner):
+    """What's wrong with who made a pull request from a branch that has no limits of its own (scope() holds the
+    automated kinds to theirs): a list of problems, empty if fine. opened_by: the account that opened it."""
+    if any(re.match(rf"{k}/", ref, re.I) for k in AUTOMATED):
+        return []
+    if commits and all(signed_by(c, owner) for c in commits):
+        return []
+    # Dependabot's commits are signed by GitHub. Who opened a pull request can't be written by hand, unlike an author
+    if opened_by == DEPENDABOT and commits and all(DEPENDABOT_FILES.fullmatch(p) for p in paths) and all(
+            signed_by(c, owner) or (signed_by(c, "web-flow") and (c.get("author") or {}).get("login") == DEPENDABOT)
+            for c in commits):
+        return []
+    # a guide uploaded on github.com: one restaurant's guides/ only, no more than a scan/ branch may change
+    guides = [GUIDES.fullmatch(p) for p in paths]
+    if guides and all(guides) and len({m[1] for m in guides}) == 1:
+        return []
+    bad = [f"{str(c.get('sha') or '?')[:7]} ({((c.get('commit') or {}).get('verification') or {}).get('reason') or 'unsigned'})"
+           for c in commits if not signed_by(c, owner)]
+    return [f"branch {ref!r} has commits without {owner}'s own verified signature: {', '.join(bad) or 'none could be read'}. "
+            "The name on a commit proves nothing, so sign them on your own computer (README, \"Signing your commits\"). "
+            "A commit made on github.com is signed by GitHub, not by you, and may only add guides to one restaurant"]
 
 
 def reader_built(ref, root=None):
@@ -212,7 +253,9 @@ def main():
     if problems:
         sys.exit(1)
     paths, built = changed(os.environ["PR"]), reader_built(ref)
-    problems = scope(ref, paths, machine_made(commits(os.environ["PR"])), built)
+    made = commits(os.environ["PR"])
+    problems = scope(ref, paths, machine_made(made), built) or unproven(
+        ref, paths, made, (pull.get("user") or {}).get("login"), os.environ["GITHUB_REPOSITORY"].split("/")[0])
     scan = SCAN_REF.fullmatch(ref)
     rj = f"restaurants/{scan[1]}/restaurant.json" if scan else None
     if scan and not built and not problems and ((ROOT / rj).is_file() or rj in paths):

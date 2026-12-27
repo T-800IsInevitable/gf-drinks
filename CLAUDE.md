@@ -92,6 +92,7 @@ Detail that only one task needs is in the README's "Developer reference" section
 - Merge only when Owen says so.
 - `checks.yml` has no `paths-ignore`, because a required check that's skipped blocks merging.
 - `guard.yml` runs from `main`, so a change to it or to `tools/guard.py` takes effect only once merged. `tests/test_guard.py` is its test.
+- Outside the automated branches every commit needs Owen's verified signature: README "Signing your commits". A cloud session has no key and must not get round it with Owen's name: it opens the pull request as itself, and the signing is done on Owen's computer.
 - A reader fix, a snapshot, `restaurant.json` or `avoidDropOk` for a restaurant a reader builds goes in the owner's own pull request: the guard refuses them on a `scan/` or `guide-watch/` branch.
 
 ### Before publishing
