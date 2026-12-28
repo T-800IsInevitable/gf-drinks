@@ -10,7 +10,7 @@ The guide marks each cell with
 and writes the cereal under the mark ("wheat", "barley").
 
 Only the "Cereals containing gluten" column is read:
-  * nothing in it: no gluten ingredients (order as listed)
+  * nothing in it: no gluten listed (order as listed)
   * ● on pink: gluten that can be removed (order "modify", ask for it without)
   * ●, ▼, or a cereal named without a mark: avoid
 Anything in that column that can't be matched to a dish stops the build, so a

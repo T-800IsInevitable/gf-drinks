@@ -8,7 +8,7 @@ text in a Wingdings font: a tick means the product contains it, a bullet that it
 For each product:
   * a tick under any cereal: contains gluten (Avoid)
   * a bullet under any cereal: may contain gluten (Avoid, with the reason)
-  * no cereal marks: no gluten ingredients
+  * no cereal marks: no gluten listed
 A product Greggs marks as gluten free gets its claim quoted on the item; the app never makes the claim itself.
 A product marked both gluten free and with a cereal is treated as containing gluten, with a warning.
 

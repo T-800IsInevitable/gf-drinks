@@ -10,7 +10,7 @@ PizzaExpress is accredited by Coeliac UK; its own words are kept on the Warnings
   * a tick or asterisk under "Cereals Containing Gluten": Avoid. But when the note says it is "Suitable for coeliacs"
     with a change ("on a gluten-free base", "if served with gluten-free Dough Balls", "without the Wafer"), it's
     listed with that change, in the guide's own words.
-  * no gluten mark and ticked for Coeliacs: no gluten ingredients.
+  * no gluten mark and ticked for Coeliacs: no gluten listed.
   * no gluten mark but not ticked for Coeliacs: Avoid, because PizzaExpress doesn't say it suits coeliacs.
   * "we cannot guarantee any allergen or dietary requirements": Avoid, in the guide's words.
 Columns are found from each page's rotated headers, because the drinks pages order them differently.

@@ -185,7 +185,7 @@ class Plan(unittest.TestCase):
     def test_first_publish_has_nothing_to_compare(self):
         self.write(self.data, [restaurant("pret-uk", "Pret A Manger", "pret-sep.pdf", items=40)])
         m = push.plan(self.prev, self.data)  # no previous index at all: every restaurant counts as new to the app
-        self.assertEqual(m["body"], "Pret A Manger: Autumn 2026 guide: 40 items with no gluten ingredients.")
+        self.assertEqual(m["body"], "Pret A Manger: Autumn 2026 guide: 40 items with no gluten listed, kitchen not checked by this app.")
 
 
 class Send(unittest.TestCase):

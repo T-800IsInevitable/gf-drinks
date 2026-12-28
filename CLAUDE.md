@@ -1,6 +1,6 @@
 # Twoo's Treat Temple (repo: gf-drinks)
 
-An iPhone home-screen web app (PWA) listing food and drinks with **no gluten ingredients** at UK restaurants and coffee shops, built from each restaurant's published allergen guide. Used by someone with coeliac disease, so accuracy beats completeness. Live at https://t-800isinevitable.github.io/gf-drinks/
+An iPhone home-screen web app (PWA) listing food and drinks with **no gluten listed** at UK restaurants and coffee shops, built from each restaurant's published allergen guide. Used by someone with coeliac disease, so accuracy beats completeness. Live at https://t-800isinevitable.github.io/gf-drinks/
 
 Detail that only one task needs is in the README's "Developer reference" section. Each pointer below names the subsection.
 
@@ -18,7 +18,9 @@ Detail that only one task needs is in the README's "Developer reference" section
 - Readers for guides with a second source cross-check them and treat a disagreement as gluten (Caffè Nero, Nando's, PizzaExpress). See "Cross-checks between a guide's sources".
 
 ### Wording
-- Never call anything "gluten free" in the app's own voice. Say "no gluten ingredients".
+- Never call anything "gluten free" in the app's own voice. Say "no gluten listed": it's what the guide lists, not a promise about the food.
+- Never say "no gluten ingredients", "non-gluten ingredients" or the like. UK guidance tells food businesses to avoid such statements because they can mislead ([paragraph 89](https://www.gov.uk/government/publications/food-allergen-labelling-and-information-requirements-technical-guidance/food-allergen-labelling-and-information-requirements-technical-guidance)).
+- Every dish listed has "Kitchen not checked" beside its tag, whatever the tag, and wherever "no gluten listed" leaves the app (shared text, notifications, page descriptions) that goes with it. It means this app hasn't checked. Where a chain says it's accredited by Coeliac UK, whose checks the app can't speak for, it reads "Kitchen not checked by us" (or "by this app" in words that leave the app or cover several chains).
 - Pho is the exception that makes a claim (Coeliac UK accredited): quote its words, don't adopt them. The other guides make no gluten free claim.
 - `ui_check.py` holds the app to this. Any sentence of its own (pages, sheets, data such as tips and section names) that says "gluten free" must say whose claim it is ("says", "calls", "listed as"…).
 - Someone else's words go in a `blockquote` or an element with `data-quote`.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Twoo's Treat Temple</title>
-<meta name="description" content="Food and drinks with no gluten ingredients at restaurants and coffee shops, from their published allergen guides, and how to order them.">
+<meta name="description" content="Food and drinks with no gluten listed at restaurants and coffee shops, from their published allergen guides, and how to order them. Kitchens not checked by this app.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Treat Temple">
@@ -64,7 +64,7 @@
   </div>
   <!-- First visit only: what the app lists, that nothing in it is certified, and where the cities are -->
   <section id="pickWelcome" class="certnote hide-searching" aria-label="Welcome" hidden>
-    <p><b>Food and drinks with no gluten ingredients</b>, from each restaurant's own allergen guide. Nothing here is certified gluten free, so if you have coeliac disease, tell staff when you order.</p>
+    <p><b>Food and drinks with no gluten listed</b> in each restaurant's own allergen guide. Nothing here is certified gluten free and this app hasn't checked any kitchen, so if you have coeliac disease, tell staff when you order.</p>
     <p>For places that say everything they serve is gluten free, or that a coeliac listing calls all gluten free, use <b>UK cities</b> or <b>Abroad</b> under Places.</p>
     <p><a class="pill-btn" href="#places">Choose where to eat</a></p>
   </section>
@@ -122,7 +122,7 @@
   </button>
   <section id="tips" class="rules hide-searching" aria-label="How to order"></section>
   <div class="certnote hide-searching" id="certNote">
-    <p id="certText"><b>No gluten ingredients isn't the same as certified gluten free.</b> These restaurants don't call the items listed here gluten free, and don't guarantee against cross-contact.</p>
+    <p id="certText"><b>"No gluten listed" isn't the same as certified gluten free.</b> This app hasn't checked any kitchen. These restaurants don't call the items listed here gluten free, and don't guarantee against cross-contact.</p>
     <div class="cert-btns">
       <button type="button" id="openWarnings" class="pill-btn pill-warn">Read the warnings <span id="warnCount"></span></button>
       <button type="button" id="introDone" class="link-btn">Got it</button>
@@ -141,7 +141,7 @@
     <summary><span id="avoidTitle" class="avoid-title">Avoid: contains or may contain gluten, or not suitable for coeliacs</span></summary>
     <div id="avoid" class="list"></div>
   </details>
-  <!-- Where else to look, when nothing with no gluten ingredients matched: under the Avoid matches, which come first -->
+  <!-- Where else to look, when nothing outside the Avoid list matched: under the Avoid matches, which come first -->
   <div id="listExtras" class="empty-links" hidden></div>
   </div>
   <!-- What can I have?: a craving's dishes across the chains (renderCan) -->
@@ -370,10 +370,11 @@
     <p>Everything shows until you choose, and a search always looks through everything. The Avoid list under the menu opens when you search or choose Avoid.</p>
     <h3>Reading the tags</h3>
     <ul class="legend">
-      <li><span class="tag t-asis">No gluten ingredients</span> as served, no changes needed</li>
-      <li><span class="tag t-any">Any milk</span> no gluten ingredients with any of the options shown</li>
+      <li><span class="tag t-asis">No gluten listed</span> the guide lists no gluten in it as served, so there's no change to ask for</li>
+      <li><span class="tag t-any">Any milk</span> no gluten listed with any of the options shown</li>
       <li><span class="tag t-swap">Swap</span> normally comes with an option that has gluten, so ask for another</li>
-      <li><span class="tag t-swap t-ask">Ask</span> no gluten ingredients only with the change shown</li>
+      <li><span class="tag t-swap t-ask">Ask</span> no gluten listed, but only with the change shown</li>
+      <li><b>Kitchen not checked</b> this app hasn't checked how the food is prepared, so ask staff. It says "by us" where the restaurant says it's accredited by Coeliac UK</li>
       <li><span class="tag t-bad">Wheat</span> contains gluten whatever you order</li>
       <li><span class="tag t-bad">Not suitable</span> the restaurant says it isn't suitable for coeliacs because of how it's prepared</li>
       <li><span class="tag t-info">Ingredient</span> an ingredient the guide lists on its own, not something to order. Rows marked <b>Part of a dish</b> are the same for parts such as burger toppings. Neither has a staff card of its own; a part goes on an order instead (see Build an order)</li>

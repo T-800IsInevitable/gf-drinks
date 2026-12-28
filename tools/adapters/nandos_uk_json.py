@@ -9,7 +9,7 @@ For each dish:
   * gluten under May Contain: Avoid, as may contain gluten
   * no gluten marked, but the ingredients name wheat, rye, barley, oats, spelt, kamut or malt: Avoid, because the
     two disagree
-  * otherwise: no gluten ingredients
+  * otherwise: no gluten listed
 Nando's sets no end date; the app asks for a new snapshot after recheckDays.
 """
 import json

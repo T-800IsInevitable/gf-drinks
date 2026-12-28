@@ -85,7 +85,7 @@ def plan(previous=ROOT / ".previous", data=SITE / "data"):
             corrected += 1
         guide = (r.get("guide") or {}).get("title") or ""
         kind = "corrected" if again else guide + " guide" if guide and guide != "Allergen guide" else "new guide"
-        what = counts(c) if was else f"{(r.get('stats') or {}).get('items', 0)} items with no gluten ingredients"
+        what = counts(c) if was else f"{(r.get('stats') or {}).get('items', 0)} items with no gluten listed, kitchen not checked by this app"
         news.append(f"{r['name']}: {kind}" + (f": {what}" if what else ""))
         # the key a favourite was saved under is the live item's (its section and spelling then), found the way the
         # comparison found it; the phone matches it ignoring only capitals and spacing (site/sw.js)

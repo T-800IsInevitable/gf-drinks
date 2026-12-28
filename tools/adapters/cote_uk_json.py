@@ -8,7 +8,7 @@ For each dish:
   * no gluten marked, but the ingredients name a gluten cereal (oats included), or rusk that isn't said to be gluten
     free: Avoid, because the two disagree
   * no gluten marked and not marked Gluten Free either: Avoid, as not marked suitable
-  * otherwise: no gluten ingredients
+  * otherwise: no gluten listed
 Côte has a second copy of some menus, "- Gluten Free", with the dishes it changes. A dish that contains gluten on the
 usual menu and passes every rule above on that copy is listed as Ask, with "From the GF menu" as the change.
 """
