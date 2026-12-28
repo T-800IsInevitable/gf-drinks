@@ -1,7 +1,7 @@
 {
   "name": "Twoo's Treat Temple",
   "short_name": "Treat Temple",
-  "description": "Food and drinks with no gluten ingredients at restaurants and coffee shops, from their published allergen guides, and how to order them.",
+  "description": "Food and drinks with no gluten listed at restaurants and coffee shops, from their published allergen guides, and how to order them. Kitchens not checked by this app.",
   "lang": "en-GB",
   "start_url": "./",
   "scope": "./",

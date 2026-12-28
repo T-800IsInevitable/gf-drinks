@@ -2,7 +2,7 @@
   "use strict";
   // The release. tools/check.py holds it equal to the service worker's cache number (site/sw.js), and the pull request
   // check makes sure it goes up whenever the app's code changes, so phones notice the new code.
-  const APP_VERSION = 62;
+  const APP_VERSION = 63;
   document.documentElement.dataset.version = APP_VERSION;
   // Inside another site's page (there's no server, so no header can refuse that), the app shows nothing but a line
   // saying to open it directly: nothing here should be tapped through someone else's page.
@@ -137,7 +137,7 @@
   const searching = () => !!$("q").value.trim();
   const narrowing = () => page === "menu" && !searching();
   const visible = (k) => !narrowing() || !picking() || pick[k];
-  // "straight" = no gluten ingredients as served: asis/any/except (fine as served, or with any milk but the ones named); change = swap/modify;
+  // "straight" = no gluten listed as served: asis/any/except (fine as served, or with any milk but the ones named); change = swap/modify;
   // "info" = an ingredient listed on its own (not something to order), which none of the status buttons count
   // the ways of ordering this app knows; an item with any other (a newer menu on an older app) counts with the Avoid list
   const ORDERS = ["asis", "any", "except", "swap", "modify"];
@@ -236,7 +236,7 @@
     const label = r.optionLabel || "option";
     if (i.role === "ingredient") return ["t-info", "Ingredient"];
     switch (i.order) {
-      case "asis": return ["t-asis", "No gluten ingredients"];
+      case "asis": return ["t-asis", "No gluten listed"];
       case "any": return ["t-any", i.ok && i.ok.length <= 2 ? "Only " + listOr(i.ok) + " " + label : "Any " + label]; // as orderLine: the guide lists no others
       case "swap": return ["t-swap", "Swap " + label];
       case "modify": return ["t-swap t-ask", "Ask"];
@@ -244,6 +244,11 @@
       default: return ["t-bad", "Check in store"];
     }
   }
+  // What goes beside the tag of every dish listed: the guide speaks for the ingredients, and nobody has checked the kitchen
+  // for this app. A chain that says Coeliac UK accredits it may well have had its kitchens checked, so there it says who hasn't.
+  const kitchenNote = (r, who = "this app") => "Kitchen not checked" + (accreditation(r).length ? " by " + who : ""); // "us" where it has to fit beside a tag
+  const tagLine = (r, i) => { const [cls, label] = tagFor(r, i); return '<span class="tag-line"><span class="tag ' + cls + '">' + esc(label) + "</span>" +
+    (i.role === "ingredient" ? "" : '<span class="kitchen">' + kitchenNote(r, "us") + "</span>") + "</span>"; };
   // an Avoid row's tag and sentence; a row with a reason but no gluten list (check.py allows one) still reads
   const avoidTag = (a) => a.tag || (a.gluten || []).map(cap).join(" & ") || "Avoid";
   const avoidWhy = (a) => a.reason || ((a.gluten || []).length ? "Every version contains " + a.gluten.join(" and ").toLowerCase() + "." : "The guide lists gluten.");
@@ -316,8 +321,8 @@
     if (c.reread) return "<div class=\"chg-note bad\"><b>" + CHG_LABEL[c.kind] + ".</b> It was on the list until this app's reading of the guide was corrected.</div>";
     if (c.kind === "added") return "<div class=\"chg-note\"><b>New</b> since " + since + ".</div>";
     if (c.kind === "nowOk") return "<div class=\"chg-note\"><b>No longer to avoid.</b> It was on the Avoid list in " + since + ".</div>";
-    if (c.kind === "nowAvoid") return "<div class=\"chg-note bad\"><b>Now contains gluten.</b> It had no gluten ingredients in " + since + ".</div>";
-    if (c.kind === "nowCheck") return "<div class=\"chg-note bad\"><b>Now to check in store.</b> It had no gluten ingredients in " + since + ".</div>";
+    if (c.kind === "nowAvoid") return "<div class=\"chg-note bad\"><b>Now contains gluten.</b> It had no gluten listed in " + since + ".</div>";
+    if (c.kind === "nowCheck") return "<div class=\"chg-note bad\"><b>Now to check in store.</b> It had no gluten listed in " + since + ".</div>";
     return "<div class=\"chg-note\"><b>Ordered differently since " + since + ":</b> it was " + esc(howText(r, c.was)) + ".</div>";
   }
   const chev = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -386,7 +391,7 @@
     }
     if (i.info) out.push("<div>" + esc(i.info) + "</div>");
     if (i.decided) out.push(decidedNote(i));
-    if (i.order === "asis") out.push(i.role ? "<div>No gluten ingredients as listed.</div>" : "<div>No gluten ingredients as listed. No changes needed.</div>");
+    if (i.order === "asis") out.push("<div>The guide lists no gluten for this" + (i.role ? "." : " as it comes, so there's no change to ask for.") + "</div>");
     if (i.order === "modify") out.push("<div><b>Ask for:</b> " + esc(i.note) + "</div>");
     if (i.order === "swap") {
       const std = i.standard || "";
@@ -414,7 +419,6 @@
   }
 
   function rowHtml(r, i, showRestaurant) {
-    const [cls, label] = tagFor(r, i);
     const star = favs.has(favKey(r, i)) ? '<span class="star"><span aria-hidden="true">★</span><span class="vh">Favourite, </span></span>' : "";
     const subs = [];
     const c = changeOf(r, i);
@@ -423,9 +427,8 @@
     if (i.original) subs.push('<span lang="' + esc(r.language || "") + '">' + esc(i.original) + "</span>");
     if (showRestaurant) subs.push(esc(r.name));
     const sub = subs.length ? "<small>" + subs.join(" · ") + "</small>" : "";
-    const tag = '<span class="tag ' + cls + '">' + esc(label) + "</span>";
     // the tag sits under the name, so even "Any milk except oat, almond, coconut" has the full width
-    return '<details class="row" data-slug="' + esc(itemSlug(r, i)) + '"><summary><span class="nm">' + star + noteMark(favKey(r, i)) + esc(i.name) + sub + (i.role === "part" ? '<span class="tag-line">' + tag + "<small>Part of a dish</small></span>" : tag) + "</span>" + chev + '</summary><div class="detail">' + detailFor(r, i) + "</div></details>";
+    return '<details class="row" data-slug="' + esc(itemSlug(r, i)) + '"><summary><span class="nm">' + star + noteMark(favKey(r, i)) + esc(i.name) + (i.role === "part" ? ' <small class="part">Part of a dish</small>' : "") + sub + tagLine(r, i) + "</span>" + chev + '</summary><div class="detail">' + detailFor(r, i) + "</div></details>";
   }
 
   // Search: every word must match (in English or the original language). Words like "gluten free" / "gf" are
@@ -536,7 +539,7 @@
     const notYet = loadFailed ? "Couldn't load menus" : "Loading…";
     $("guideLine").textContent = page === "home" ? new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + offlineTag()
       : page === "places" ? (data ? [plural(data.restaurants.length, "chain"), Object.keys(cities).length ? plural(Object.keys(cities).length, "city", "cities") : ""].filter(Boolean).join(" · ") + offlineTag() : notYet)
-      : page === "can" ? (data ? "Dishes with no gluten ingredients, across the chains" + offlineTag() : notYet)
+      : page === "can" ? (data ? "Dishes with no gluten listed, across the chains" + offlineTag() : notYet)
       : page === "compare" ? (data ? "What each chain's own guide says" + offlineTag() : notYet)
       : page === "saved" ? (usuals.length ? plural(usuals.length, "usual order") + " · " : "") + plural(favs.size, "favourite") + " · " + plural(Object.keys(notes).length, "note") + offlineTag()
       : r ? (guideLine(r) || r.covers) + offlineTag()
@@ -603,7 +606,7 @@
     $("filterNote").hidden = page !== "menu" || !on.length;
     $("filterNote").innerHTML = "<span>Showing only <b>" + on.map(esc).join("</b>, <b>") + '</b></span><button type="button" class="link-btn" data-showall>Show everything</button>';
   }
-  const PICKS = { straight: "No gluten ingredients", change: "Needs a change", gluten: "Avoid" };
+  const PICKS = { straight: "No gluten listed", change: "Needs a change", gluten: "Avoid" };
   function showEverything() {
     pick = { straight: false, change: false, gluten: false };
     store.set(PICK_KEY, JSON.stringify(pick));
@@ -793,7 +796,7 @@
     const fresh = scope().filter(isNew);
     $("news").hidden = page === "saved" || (!news.length && !fresh.length);
     $("news").innerHTML = fresh.map((r) => '<div class="news-row"><p><b>' + esc(r.name) + " is new here" + (askedFor(r) ? ", and you asked for it" : "") + ".</b> " +
-      esc(r.stats.items) + ' items with no gluten ingredients.</p><p class="news-btns">' +
+      esc(r.stats.items) + ' items with no gluten listed.</p><p class="news-btns">' +
       (selected === ALL ? '<button type="button" class="pill-btn" data-gotorest="' + esc(r.id) + '">Open</button>' : "") +
       '<button type="button" class="link-btn" data-seen-new="' + esc(r.id) + '">Dismiss</button></p></div>').join("") +
       news.map(([r, c]) => '<div class="news-row' + (c.nowAvoid.length || (c.nowCheck || []).length ? " bad" : "") + '"><p><b>' + esc(r.name) +
@@ -850,7 +853,7 @@
     const rs = scope();
     const claim = rs.filter((r) => accreditation(r).length);
     const names = (arr) => listOr(arr.map((r) => r.name)).replace(/ or /, " and ");
-    $("certText").innerHTML = "<b>No gluten ingredients isn't the same as certified gluten free.</b> " + (claim.length
+    $("certText").innerHTML = "<b>\"No gluten listed\" isn't the same as certified gluten free.</b> This app hasn't checked any kitchen. " + (claim.length
       ? esc(names(claim)) + (claim.length === 1 ? " says it's" : " say they're") + " accredited by Coeliac UK: see " +
         (claim.length === 1 ? "its" : "their") + " own words in the warnings." + (claim.length < rs.length ? " The others' guides don't say that." : "") +
         (rs.length === 1 ? " It doesn't guarantee against cross-contact." : " No restaurant here guarantees against cross-contact.")
@@ -885,7 +888,7 @@
     if (!ts.length) ts = asked.filter((t) => !terms(label).includes(t)); // the milk alone: whatever is named after it
     const note = out.map((o) => "<b>" + esc(cap(o.t) + " " + label) + " isn't an option at " + esc(listOr(o.rs.map((r) => r.name))) + ".</b> " +
       (o.t === "oat" ? "Oats count as gluten here, because " + (o.rs.length === 1 ? "its guide lists" : "their guides list") + " them as a gluten cereal." : (o.rs.length === 1 ? "Its guide doesn't" : "Their guides don't") + " show it free from gluten.")).join(" ") +
-      (swaps ? " These have no gluten ingredients with another " + esc(label) + ":" : "");
+      (swaps ? " These have no gluten listed with another " + esc(label) + ":" : "");
     return { ts, note };
   }
 
@@ -1054,11 +1057,11 @@
     const glutenHits = rs.reduce((n, r) => n + avoidFound.get(r).length, 0);
     // what to say when no row shows. Above the Avoid list on its own (the Filter sheet's Avoid) there's nothing to say
     const mean = searching() && !shown && !glutenHits ? didYouMean(rs, q) : "";
-    const empty = searching() ? (glutenHits ? 'No items with no gluten ingredients match "' + esc($("q").value.trim()) + '". ' + plural(glutenHits, "match is", "matches are") + " on the Avoid list below."
+    const empty = searching() ? (glutenHits ? 'Nothing outside the Avoid list matches "' + esc($("q").value.trim()) + '". ' + plural(glutenHits, "match is", "matches are") + " on it, below."
         : 'Nothing matches "' + esc($("q").value.trim()) + '", on the list or the Avoid list.' +
           (mean ? '</p><p class="empty-links"><button type="button" class="link-btn" data-mean="' + esc(mean) + '">Did you mean ' + esc(mean) + "?</button>" : ""))
       : filter.kind === "fav" ? (page === "menu" && favs.size ? "No saved favourites here yet" : [...favs].some((k) => !k.startsWith("city:")) ? "None of your favourites is on a menu now." : "No dishes or drinks saved yet. Open an item and tap ☆ Save.")
-      : pick.gluten && !pick.straight && !pick.change ? "" : "Nothing here with no gluten ingredients" + (courseNote() ? courseNote() + ": tap All for everything." : ".");
+      : pick.gluten && !pick.straight && !pick.change ? "" : "Nothing here outside the Avoid list" + (courseNote() ? courseNote() + ": tap All for everything." : ".");
     $("list").innerHTML = (mineOnly ? groupH("Your favourites") : "") + (filter.kind === "fav" && !searching() ? favShareBar() : "") + (html ? mine + html : empty ? '<p class="empty">' + (page === "saved" && !searching() && !favs.size ? treat("saved") : "") + empty + "</p>" : "");
     addJump(!multi && !searching() && page === "menu");
     $("listExtras").innerHTML = html || !searching() ? "" : (page === "home" ? "" : elsewhere($("q").value)) + addMenuLink;
@@ -1178,12 +1181,12 @@
       (all.length > 1 ? esc(((r.guides || []).find((g) => g.source === src) || {}).title || "guide " + (n + 1)) + " guide" : "guide") + "</a>").join("");
     const official = (r) => (safeUrl(r.officialUrl) ? ' <a href="' + esc(safeUrl(r.officialUrl)) + '" target="_blank" rel="noopener">Official site</a>' : "");
     const lineShort = (r) => "<p><b>" + esc(r.name) + ":</b> " + esc(r.covers ? r.covers + ". " : "") + "From " + esc(plainGuideName(r)) + ". " +
-      esc(r.stats.items) + " with no gluten ingredients, " + esc(r.stats.avoid) + " to avoid." + official(r) + guideLinks(r) + "</p>";
+      esc(r.stats.items) + " with no gluten listed, " + esc(r.stats.avoid) + " to avoid." + official(r) + guideLinks(r) + "</p>";
     // "Menus in this app" (Settings) keeps the raw file name, for the record
     const lineFull = (r) => {
       const g = r.guide || {};
       return "<p><b>" + esc(r.name) + ":</b> " + esc(r.covers ? r.covers + ". " : "") + "From " + esc(r.source) +
-        (g.version ? " (version " + esc(fmtDate(g.version)) + ")" : "") + ". " + esc(r.stats.items) + " with no gluten ingredients, " + esc(r.stats.avoid) +
+        (g.version ? " (version " + esc(fmtDate(g.version)) + ")" : "") + ". " + esc(r.stats.items) + " with no gluten listed, " + esc(r.stats.avoid) +
         " to avoid." + official(r) + guideLinks(r) + whatChanged(r) + "</p>";
     };
     $("sources").innerHTML = scope().map(lineShort).join("");
@@ -1280,7 +1283,7 @@
   }
   // What can I have?: the dishes for a craving across every chain, nearest first when the phone knows where it is, each chain
   // folded to a row of its own with the first (nearest) open. A dish opens in its own menu, where the cross-contact warning
-  // and Show staff are, so this page is only a way in: it lists dishes with no gluten ingredients (or that need a change,
+  // and Show staff are, so this page is only a way in: it lists dishes with no gluten listed (or that need a change,
   // tagged so), and says that the Avoid list isn't part of it.
   // The treats, each drawn in an arch like a niche in a temple. None is a thing made with gluten: an egg, not toast
   const TREATS = {
@@ -1305,8 +1308,8 @@
     const where = (b) => (b ? [metres(b.km), openText(b.hours) || "hours not known", b.where] : []);
     const label = (CRAVINGS.concat([OTHER]).find((c) => c[0] === crave) || [])[1];
     const old = canUnmapped(rs);
-    const dish = (r, i) => { const [cls, text] = tagFor(r, i); return '<a class="row can-dish" href="#' + esc(itemRef(r, i)) + '"><span class="nm">' + esc(i.name) +
-      "<small>" + esc(shortSection(i.section)) + (i.order === "modify" && i.note ? " · " + esc(i.note) : "") + '</small><span class="tag ' + cls + '">' + esc(text) + "</span></span>" + chev + "</a>"; };
+    const dish = (r, i) => '<a class="row can-dish" href="#' + esc(itemRef(r, i)) + '"><span class="nm">' + esc(i.name) +
+      "<small>" + esc(shortSection(i.section)) + (i.order === "modify" && i.note ? " · " + esc(i.note) : "") + '</small>' + tagLine(r, i) + "</span>" + chev + "</a>";
     const open = canFor === crave ? [...$("canList").querySelectorAll("details[open]")].map((d) => d.dataset.id) : null;
     canFor = crave;
     $("canList").innerHTML = !crave ? '<p class="empty">Choose what you fancy to see which chains have it.</p>'
@@ -1314,7 +1317,7 @@
           "</b><span>" + esc([...where(at.get(g.r.id)), plural(g.items.length, "dish", "dishes")].filter(Boolean).join(" · ")) + "</span></span>" +
           (isStale(g.r) ? '<span class="tag t-swap">Out of date</span>' : "") + chev + '</summary><div class="card">' + g.items.map((i) => dish(g.r, i)).join("") + "</div></details>").join("")
       : '<p class="empty">Nothing for "' + esc(label) + '" in the menus on this phone.</p>';
-    $("canNote").textContent = !crave ? "" : "Only dishes with no gluten ingredients, or that need a change (tagged), are listed. Anything on a restaurant's Avoid list is left out. Open a dish for its restaurant's warnings, and tell staff when you order." +
+    $("canNote").textContent = !crave ? "" : "This page has only dishes with no gluten listed, or that need a change (tagged). Anything on a restaurant's Avoid list is left out. Open a dish for its restaurant's warnings, and tell staff when you order." +
       (near ? " Open places come first, then those with hours not known, then closed, from where you were " + fmtWhen(near.when) + ". Branches and hours are from OpenStreetMap, which may be out of date." : "") + (old.length ? " " + old.map((r) => r.name).join(", ") + (old.length === 1 ? " is" : " are") + " from before this page, so " + (old.length === 1 ? "it shows" : "they show") + " once the phone checks for new menus." : "");
     $("canNote").hidden = !crave;
     $("canNear").hidden = !crave || !osmChains().length;
@@ -1360,7 +1363,7 @@
         ["Shared kitchen", cc ? quote(cc) : none],
         ["Fryer", shared ? "Its guide marks dishes that may be fried in oil also used for something containing gluten. " + plural(shared, "dish is", "dishes are") + " on the Avoid list for that." : none],
         ["Guide's age", esc((r.guide.version ? "Dated " + fmtDate(r.guide.version) + ". " : "") + (r.guide.validUntil ? (isStale(r) ? "It " + endText(r) + ", so it may be out of date." : "Next check due by " + fmtDate(r.guide.validUntil) + ".") : ""))],
-        ["No gluten ingredients", esc(r.stats.food == null ? r.stats.items + " items" : "Food " + r.stats.food + " · Drinks " + (r.stats.drinks || 0))]];
+        ["No gluten listed", esc(r.stats.food == null ? r.stats.items + " items" : "Food " + r.stats.food + " · Drinks " + (r.stats.drinks || 0))]];
       return '<section class="card cmp" data-id="' + esc(r.id) + '"><h2>' + esc(r.name) + "</h2><dl>" + rows.map(([t, d]) => "<div><dt>" + t + "</dt><dd>" + d + "</dd></div>").join("") +
         '</dl><a class="link-btn" href="#' + esc(r.id) + '">Open its menu &rsaquo;</a></section>';
     };
@@ -2330,14 +2333,14 @@
     $("warnTitle").textContent = r ? r.name + (r.tips && r.tips.length ? ": tips and warnings" : ": warnings") : "Warnings";
     const claim = scope().filter((x) => accreditation(x).length).map((x) => x.name);
     $("warnBody").innerHTML =
-      '<div class="w-intro"><p><b>"No gluten ingredients" means the restaurant\'s guide lists no gluten cereal for that item.</b> ' +
+      '<div class="w-intro"><p><b>"No gluten listed" means the restaurant\'s guide lists no gluten cereal for that item.</b> ' +
       (claim.length
         ? "It isn't the app's gluten free claim. " + esc(listOr(claim)) + " says it's accredited by Coeliac UK, in its own words below; " +
           "the app still lists items by their ingredients. "
         : r && ownClaim(r) ? "It isn't the app's gluten free claim. " + esc(r.name) + " calls some items gluten free, in its own words below; its guide doesn't say it's accredited. "
         : "It isn't a gluten free claim: these guides don't call the items listed here \"gluten free\", and none claim to test for gluten or promise " +
           "there's been no contact with it. ") +
-      "If you have coeliac disease, ask staff about shared equipment such as toasters, fryers and tongs.</p></div>" +
+      "\"Kitchen not checked\" means this app hasn't checked how the food is prepared. If you have coeliac disease, ask staff about shared equipment such as toasters, fryers and tongs.</p></div>" +
       scope().map(warningsFor).join('<hr class="w-sep">');
     openDialog($("warnings"));
   }
@@ -2547,7 +2550,7 @@
   });
 
   // ---------- build an order: several items, parts of dishes included, on one staff card ----------
-  // What's in an order is only ever a key into the restaurant's own list of items with no gluten ingredients (r.items),
+  // What's in an order is only ever a key into the restaurant's own list of items with no gluten listed (r.items),
   // never into the Avoid list. One that no longer resolves (the item is now on the Avoid list, gone from the guide, or an
   // ingredient listed on its own), or has lost its chosen milk, stays in the order: the bar and the builder name it, and
   // there's no card until it's taken out, or another milk chosen. Nothing leaves an order by itself.
@@ -2564,10 +2567,10 @@
     for (const k of Object.keys(orderOpts)) if (k.startsWith(r.id + "|") && !keys.includes(k)) delete orderOpts[k];
     return saveOrders();
   }
-  // true: added; false: taken out; null: refused, because it isn't on the list of items with no gluten ingredients
+  // true: added; false: taken out; null: refused, because it isn't on the list of items with no gluten listed
   let orderKept = true; // whether the phone had room for the last change: if not, that has been said, and the order lasts this visit
   function toggleOrder(r, k) {
-    if (!orderable(r, k)) { toast("That can't go in an order: it isn't on " + possessive(r.name) + " list of items with no gluten ingredients"); return null; }
+    if (!orderable(r, k)) { toast("That can't go in an order: it isn't on this app's list for " + r.name); return null; }
     const keys = Array.isArray(orders[r.id]) ? orders[r.id] : [], on = !keys.includes(k);
     orderKept = setOrder(r, on ? keys.concat(k) : keys.filter((x) => x !== k));
     syncOrderButtons(r);
@@ -2603,9 +2606,9 @@
     const cfg = r.order || {};
     const first = (cfg.first || []).filter((s) => r.sections.includes(s));
     const secs = first.concat(r.sections.filter((s) => !first.includes(s)));
-    // one short paragraph: only items with no gluten ingredients have a box to tick, and each section's Avoid items
+    // one short paragraph: only items with no gluten listed have a box to tick, and each section's Avoid items
     // fold under it saying they can't be added
-    let html = "<p>" + esc(cfg.intro || ORDER_INTRO) + (crossContact(r) ? " The card ends with " + esc(possessive(r.name)) + " own cross-contact warning." : "") + "</p>";
+    let html = "<p>" + esc(cfg.intro || ORDER_INTRO) + (crossContact(r) ? " The card ends with " + esc(possessive(r.name)) + " own cross-contact warning." : "") + " " + kitchenNote(r) + ".</p>";
     for (const s of secs) {
       const ok = r.items.filter((i) => i.section === s && canOrder(i));
       const av = r.avoid.filter((a) => a.section === s);
@@ -2615,7 +2618,7 @@
       for (const i of ok) {
         if ((i.sub || "") !== sub) { sub = i.sub || ""; if (sub) html += '<div class="sub-h">' + esc(cap(sub)) + "</div>"; }
         const k = favKey(r, i);
-        // only a tag that adds something ("Any milk except oat", "Ask"): every tickable item has no gluten ingredients
+        // only a tag that adds something ("Any milk except oat", "Ask"): every tickable item has no gluten listed
         const [cls, label] = tagFor(r, i);
         html += '<label class="o-row"><input type="checkbox" data-key="' + esc(k) + '"' + (keys.has(k) ? " checked" : "") + '><span class="nm">' + esc(i.name) +
           (i.order === "modify" ? "<small>" + esc(i.note) + "</small>" : i.original ? '<small lang="' + esc(r.language || "") + '">' + esc(i.original) + "</small>" : "") +
@@ -3215,7 +3218,7 @@
     } catch (e) { return null; }
   }
   // does a favourite key still name something in the app (for a note that isn't on a favourite): an item with no
-  // gluten ingredients or a listed place, never an Avoid row, so a link can't plant a note under something to avoid
+  // gluten listed or a listed place, never an Avoid row, so a link can't plant a note under something to avoid
   function keyExists(k) {
     const [head, ...rest] = k.split("|");
     if (head.startsWith("city:")) { const c = cities[head.slice(5)]; return !!c && c.places.some((p) => p.name === rest.join("|")); }
@@ -3794,12 +3797,12 @@
   ["filters", "gfcard", "warnings", "staff", "changes", "report", "favImport", "order", "usual", "near", "whatsNew", "jumpTo"].forEach((id) => $(id).addEventListener("click", (e) => { if (e.target === $(id)) $(id).close(); }));
   ["staff", "gfcard"].forEach((id) => $(id).addEventListener("close", () => { if (!$("staff").open && !$("gfcard").open) letGo(); }));
   $("refreshBtn").addEventListener("click", () => load(true));
-  const APP_LINE = "Food and drinks with no gluten ingredients at restaurants and coffee shops";
+  const APP_LINE = "Food and drinks with no gluten listed at restaurants and coffee shops. Kitchens not checked by this app.";
   $("shareBtn").addEventListener("click", () => shareLink("Twoo's Treat Temple", APP_LINE, appUrl()));
   function sharePage() {
     const r = byId(selected), c = city();
     const text = c ? (!c.places.length ? "Eating out in " + c.name + " for coeliacs" : "Places in " + c.name + " for coeliacs, " + (isUKCity(c) ? "found through coeliac guides and listings" : "from the coeliac society's list"))
-      : r ? "Food and drinks with no gluten ingredients at " + r.name : APP_LINE;
+      : r ? "Food and drinks with no gluten listed at " + r.name + ". " + kitchenNote(r) + "." : APP_LINE;
     shareLink("Twoo's Treat Temple", text, appUrl() + "#" + (c ? region : selected));
   }
   const hashText = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return ""; } };

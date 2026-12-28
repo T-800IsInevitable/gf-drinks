@@ -118,7 +118,7 @@ def check_restaurant(r, err):
         return
     d = json.loads(path.read_text(encoding="utf-8"))
     if not d["items"]:
-        err(f"{rid}: no items without gluten ingredients")
+        err(f"{rid}: no items with no gluten listed")
     # every guide so far has rows to avoid, so an empty Avoid list is a reader that has stopped seeing the gluten marks
     if not d["avoid"]:
         err(f"{rid}: nothing on the Avoid list")
@@ -146,7 +146,7 @@ def check_restaurant(r, err):
             err(f"{where}: 'modify' without a note")
         # a row a reader marked as gluten and then filed in the wrong list: what only an Avoid row carries
         if i.get("gluten") or i.get("tag") or str(i.get("reason") or "").startswith("Contains"):
-            err(f"{where}: listed with no gluten ingredients, but carries an Avoid row's gluten, tag or reason")
+            err(f"{where}: on the list of dishes to order, but carries an Avoid row's gluten, tag or reason")
         both = sorted(set(i.get("ok") or []) & set(i.get("not") or []))
         if both:
             err(f"{where}: {both} are among both its fine options and the ones to avoid")
@@ -164,7 +164,7 @@ def check_restaurant(r, err):
         bad += sorted({cereal_code(m) for x in (i.get("ok") or []) for m in CEREAL.findall(str(x))} - set(bad))
         if bad:
             err(f"{where}: names a gluten cereal ({', '.join(bad)}) in its name or its fine options, but is listed with "
-                "no gluten ingredients; put it on the Avoid list")
+                "no gluten listed; put it on the Avoid list")
     for a in d["avoid"]:
         if not a.get("gluten") and not a.get("reason"):
             err(f"{rid}: avoid item {a.get('name')!r} has no reason")
@@ -247,7 +247,7 @@ def check_restaurant(r, err):
         err(f"{rid}: the menu file carries a build time, which would make every release re-download it")
     check_urls(r, rid, err)
     check_urls(d, rid, err)
-    print(f"{rid}: {len(d['items'])} with no gluten ingredients, {len(d['avoid'])} to avoid, guide valid until {d['guide'].get('validUntil')}")
+    print(f"{rid}: {len(d['items'])} with no gluten listed, {len(d['avoid'])} to avoid, guide valid until {d['guide'].get('validUntil')}")
 
 
 def check_branches(d, ids, err):

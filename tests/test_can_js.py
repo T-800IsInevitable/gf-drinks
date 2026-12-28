@@ -1,6 +1,6 @@
 """
 What can I have? (site/can.js): which dishes the page lists for a craving. It must list only dishes to order that have no
-gluten ingredients (or that need a change, tagged as such): never the Avoid list, never a part of a dish, an add-on or an
+gluten listed (or that need a change, tagged as such): never the Avoid list, never a part of a dish, an add-on or an
 ingredient, and never a dish the app can't classify. Runs can.js in Node. Needs Node.js (it's on GitHub's runners).
 """
 import json

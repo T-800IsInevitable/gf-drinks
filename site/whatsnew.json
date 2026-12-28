@@ -1,5 +1,15 @@
 [
   {
+    "version": 63,
+    "date": "2026-12-28",
+    "title": "Plainer words about gluten",
+    "items": [
+      "The green tag now says No gluten listed. It means the restaurant's guide lists no gluten for that item, which isn't a promise about the food.",
+      "Every dish on the list now says Kitchen not checked, because this app hasn't checked how the food is prepared. Tell staff when you order.",
+      "Which dishes are listed and which are on the Avoid list hasn't changed."
+    ]
+  },
+  {
     "version": 62,
     "date": "2026-12-26",
     "title": "Noir, and a tidier look",
@@ -81,7 +91,7 @@
     "title": "What can I have?",
     "items": [
       "Home has a new part, What can I have?, with a hot drink, a cold drink, breakfast, something sweet, a proper meal and a snack.",
-      "Each one lists the dishes with no gluten ingredients (or that need a change, tagged) across every chain, with the nearest chain first once Near me has found you.",
+      "Each one lists the dishes with no gluten listed (or that need a change, tagged) across every chain, with the nearest chain first once Near me has found you.",
       "A dish opens in its own menu, with that restaurant's warnings and the Show staff button. Anything on an Avoid list is never listed."
     ]
   },
@@ -106,7 +116,7 @@
       "Menus start higher up the screen. Sections, favourites and which items to show are under Filter, next to All, Food and Drinks.",
       "Saved has your favourites, your saved places in cities and all your notes together. Everything you'd saved is still there.",
       "Settings is the gear on Home, with the theme, notifications and the rest of what was under Help.",
-      "No gluten ingredients, Needs a change and Avoid each have a shape of their own as well as a colour."
+      "No gluten listed, Needs a change and Avoid each have a shape of their own as well as a colour."
     ]
   },
   {

@@ -313,11 +313,13 @@ body.ordering { padding-bottom: calc(var(--tabs-h, 65px) + var(--order-h, 66px) 
 .row > summary::-webkit-details-marker { display: none; }
 .row .nm { flex: 1; min-width: 0; font-weight: 500; }
 .row .nm small { display: block; font-weight: 400; font-size: 0.8125rem; color: var(--mute); }
+.row .nm .kitchen { font-weight: 400; font-size: 0.75rem; line-height: 1.25; color: var(--mute); margin-top: 5px; }
+.row .nm small.part { display: inline-block; margin-left: 4px; } /* "Part of a dish", after the name: the tag's line is full */
 .row .nm small .today { color: var(--ok); font-weight: 600; }
 .row .nm small .today.shut { color: var(--mute); font-weight: 400; }
 /* the tag sits under the name, so it runs the full width instead of wrapping in a narrow pill */
 .row .nm .tag { display: block; flex: 0 1 auto; width: fit-content; max-width: 100%; margin-top: 5px; white-space: normal; line-height: 1.25; padding: 3px 10px; }
-.tag-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+.tag-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
 .row .chev { width: 14px; height: 14px; color: var(--mute); flex: none; transition: transform 0.15s; }
 .row[open] .chev { transform: rotate(90deg); }
 .star { color: var(--acct); margin-right: 5px; }

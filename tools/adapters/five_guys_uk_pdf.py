@@ -12,7 +12,7 @@ For gluten ("Cereals containing gluten", the 8th column):
   * a dot or a "1" means the item is listed as containing gluten / unsafe,
     so it goes in the avoid list with the reason shown;
   * a "2" means it needs avoiding at breakfast time (shown as needing a change);
-  * blank means no gluten ingredients and no preparation warning.
+  * blank means no gluten listed and no preparation warning.
 
 The ingredient listing further down is checked too: any item whose ingredients
 name WHEAT, RYE, BARLEY, OATS, SPELT, KAMUT or GLUTEN in bold capitals must

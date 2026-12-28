@@ -8,7 +8,7 @@ For each dish:
     with gluten free oats, buns with barley), because its mark is about the amount of gluten, not the ingredients
   * its name or description names a gluten cereal: Avoid
   * not marked as suitable for coeliacs: Avoid
-  * otherwise: no gluten ingredients
+  * otherwise: no gluten listed
 Bill's has gluten free copies of its breakfast, main and kids menus. A dish that has gluten on the usual menu and passes
 every rule above on that copy is listed as Ask, with "From the GF menu" as the change.
 """

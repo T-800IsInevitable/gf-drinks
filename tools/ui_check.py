@@ -115,7 +115,8 @@ FIRST_SCREEN_JS = """(sel) => {
              rows: [...list.querySelectorAll('.row')].filter((r) => r.getBoundingClientRect().top < innerHeight).length,
              stale: stale ? Math.round(stale.getBoundingClientRect().height) + 18 : 0 };
 }"""
-# sentences in the app's own words that call something gluten free without saying whose claim it is. Skipped:
+# sentences in the app's own words that call something gluten free without saying whose claim it is, or that say it has
+# "no gluten ingredients". Skipped:
 # quotes, translations, other languages, the coeliac card, and item and place names (the restaurants' own words)
 WORDING_JS = r"""() => {
     const skip = 'blockquote, cite, [data-quote], .star, .staff-name, .chg-list b, #favAlert b, #cardBody, [lang]:not([lang^="en"]), script, style';
@@ -134,10 +135,23 @@ WORDING_JS = r"""() => {
         for (const s of t.replace(/\s+/g, ' ').trim().split(/(?<=[.!;])\s+/)) {
             const rest = s.replace(/gluten[ -]free (oats|wheat starch)/gi, '');  // kinds of ingredient, not claims
             if (/gluten[ -]free/i.test(rest) && !/\?$/.test(s) && !whose.test(rest)) out.push(s);
+            // UK guidance says statements about "non-gluten ingredients" can mislead (CLAUDE.md), so they're never the app's
+            if (/\b(no|non|without)[ -]gluten([ -]containing)? ingredients?\b/i.test(s)) out.push(s);
         }
     }
     return out;
 }"""
+
+
+# the rows listed (never an ingredient's or an Avoid row) that don't say the kitchen isn't checked, whole and inside the row.
+# A chain that says it's accredited may have had its kitchens checked by others, so there the row says who hasn't
+KITCHEN_JS = """([sel, accredited]) => [...document.querySelectorAll(sel)].filter((r) => r.offsetParent && !r.closest('#avoid')).map((r) => {
+    const rid = (r.getAttribute('href') || r.querySelector('[data-share-item]').dataset.shareItem).replace('#', '').split('/')[0];
+    const k = r.querySelector('.nm > .tag-line > .kitchen'), nm = r.querySelector('.nm').getBoundingClientRect();
+    const want = r.querySelector('.t-info') ? null : 'Kitchen not checked' + (accredited.includes(rid) ? ' by us' : '');
+    const box = k && k.getBoundingClientRect();
+    return (k ? k.textContent : null) === want && (!k || (box.width && box.right <= nm.right + 1 && box.bottom <= nm.bottom + 1)) ? '' : rid + ': ' + r.querySelector('.nm').textContent;
+}).filter(Boolean)"""
 
 
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")  # 1x1 photo
@@ -846,7 +860,7 @@ def check_pages_and_back(env):
 
     # 8. the first screen of a menu on a later visit (390 x 844): the first dish no lower than 260 px, where it was 444,
     # and for most menus seven whole dishes clear of the tabs, under two rows of controls. A guide past its end date has
-    # its warning first, whatever it costs
+    # its warning first, whatever it costs: its height (and the gap after it) is added back when counting whole dishes
     size = dict(IPHONE, viewport={"width": 390, "height": 844})
     whole = []
     for r in ids:
@@ -858,8 +872,9 @@ def check_pages_and_back(env):
         page.evaluate("document.fonts.ready")
         page.wait_for_timeout(200)
         m = page.evaluate("""() => { const box = (e) => e.getBoundingClientRect(), tabs = box(document.querySelector('#tabs')).top;
-            const rows = [...document.querySelectorAll('#list .row')].map(box);
-            return { first: Math.round(rows[0].top), whole: rows.filter((b) => b.bottom <= tabs).length, stale: !document.querySelector('#stale').hidden,
+            const rows = [...document.querySelectorAll('#list .row')].map(box), stale = document.querySelector('#stale');
+            const spare = stale.hidden ? 0 : box(stale).height + 14;
+            return { first: Math.round(rows[0].top), whole: rows.filter((b) => b.bottom <= tabs + spare).length, stale: !stale.hidden,
                      controls: [...document.querySelectorAll('.top .search, .top .tools, .top .chips')].filter((e) => e.offsetParent).length }; }""")
         whole.append(m["whole"])
         if (m["first"] > 260 and not m["stale"]) or m["controls"] > 2 or m["whole"] < 5:
@@ -1131,7 +1146,7 @@ def check_final_review(env):
         page.wait_for_selector("#list .row")
         search_for(page, a["name"])
         if page.locator("#list .row").count():
-            problems.append(f"{rid}: {a['name']!r} is still listed with no gluten ingredients despite the app's caution")
+            problems.append(f"{rid}: {a['name']!r} is still listed despite the app's caution")
         if "Check in store" not in page.locator("#avoid").inner_text():
             problems.append(f"{rid}: {a['name']!r} isn't on the Avoid list marked 'Check in store'")
         search_for(page, "")
@@ -1662,7 +1677,7 @@ def check_food_safety(env):
         avoid = {" ".join(a["name"].lower().split()) for a in built["avoid"]}
         for row in rows:
             if row["green"] and " ".join(row["name"].lower().split()) in avoid:
-                problems.append(f"{rid}: {row['name']!r} shows with no gluten ingredients, but an item of the same name is on the Avoid list")
+                problems.append(f"{rid}: {row['name']!r} shows on the list, but an item of the same name is on the Avoid list")
         # counted by name, because one name can be a dish in one section and a part in another (Bill's halloumi)
         for (name, role), n in Counter((i["name"], i["role"]) for i in built["items"] if i.get("role")).items():
             same = [r for r in rows if r["name"] == name]
@@ -1720,7 +1735,7 @@ def check_f13_build_an_order(env):
             problems.append(f"{rid}: the builder's Show staff button runs {cut}px off the bottom of the screen")
         keys = page.evaluate("[...document.querySelectorAll('#orderBody input[data-key]')].map((b) => b.dataset.key)")
         if sorted(keys) != sorted(key(i) for i in tickable):
-            problems.append(f"{rid}: the builder offers {len(keys)} items, expected the {len(tickable)} with no gluten ingredients (parts in, ingredients out)")
+            problems.append(f"{rid}: the builder offers {len(keys)} items, expected the {len(tickable)} on the list (parts in, ingredients out)")
         if key(built["avoid"][0]) in keys or page.locator("#orderBody input:checked").count() != 1:
             problems.append(f"{rid}: an Avoid item can be ticked, or a dropped item is still ticked")
         note = page.locator("#orderMine .chg-note").inner_text() if page.locator("#orderMine .chg-note").count() else ""
@@ -2125,6 +2140,11 @@ def check_what_can_i_have(env):
         problems.append("what can I have: the page isn't named or addressed as expected")
     if page.locator("#searchBox").is_visible() or page.locator("#filterBtn").is_visible():
         problems.append("what can I have: the page shows a search box or Filter, which do nothing here")
+    page.evaluate("document.querySelectorAll('.can-chain').forEach((d) => { d.open = true; })")
+    accredited = [r for r in ids if any("accredit" in n["text"].lower() for n in menu_of(r)["notices"] if n["kind"] == "accreditation")]
+    wrong = page.evaluate(KITCHEN_JS, ["#canList .can-dish", accredited])
+    if wrong:
+        problems.append(f"what can I have: {len(wrong)} dishes are wrong about the kitchen, such as {wrong[0]}")
     note = norm_ws(page.locator("#canNote").inner_text())
     if "Avoid list" not in note or "gluten free" in note.lower() or "certified" in note.lower():
         problems.append(f"what can I have: the note should say the Avoid list is left out, and make no claim of its own: {note!r}")
@@ -2741,7 +2761,7 @@ def check_u1_content_first(env):
         page.wait_for_selector("#warnings[open]")
         sheet = norm_ws(page.locator("#warnBody").inner_text())
         missing = [t for t in (built or {}).get("tips", []) if norm_ws(t) not in sheet]
-        if missing or "No gluten ingredients" not in sheet:
+        if missing or "No gluten listed" not in sheet or "Kitchen not checked" not in sheet:
             problems.append(f"{where}: the Tips and warnings sheet is missing {missing or 'the certified-or-not wording'}")
         page.keyboard.press("Escape")
     problems += [f"calls something gluten free in the app's own voice (folded pages): {s!r}" for s in sorted(found)]
@@ -2817,6 +2837,7 @@ def check_u2_and_u3(env):
     ctx.add_init_script("localStorage.setItem('gf-selected', 'all')")
     page = ctx.new_page()
     checked_tags = 0
+    accredited = [r for r in ids if any("accredit" in n["text"].lower() for n in menu_of(r)["notices"] if n["kind"] == "accreditation")]
     for url in ["#all"] + [f"#{rid}" for rid in ids]:
         where = url[1:]
         page.goto(base + url)
@@ -2830,6 +2851,9 @@ def check_u2_and_u3(env):
             bad = [t for t in found if t["lines"] > 1 or not t["under"] or t["wide"]]
             if bad:
                 problems.append(f"{where}{label}: {len(bad)} tags wrap or aren't under the name, such as {bad[0]['text']!r}")
+            missing = page.evaluate(KITCHEN_JS, ["#list .row", accredited])
+            if missing:
+                problems.append(f"{where}{label}: {len(missing)} rows are wrong about the kitchen, such as {missing[0]}")
             page.evaluate("document.getElementById('filters').showModal()")  # the status buttons are in the Filter sheet
             buttons = page.evaluate(status_js)
             page.evaluate("document.getElementById('filters').close()")
@@ -4017,7 +4041,7 @@ def check_f12(env):
     page.keyboard.press("Escape")
     ctx.close()
 
-    # 2. a drink that had no gluten ingredients when you last looked is now on the Avoid list, and one is ordered differently
+    # 2. a drink that had no gluten listed when you last looked is now on the Avoid list, and one is ordered differently
     gone_bad = sb_now["avoid"][0]
     moved = next(i for i in sb_now["items"] if i.get("order") in ("any", "except") and not i.get("role"))
     base_menu = trim(sb_now)
