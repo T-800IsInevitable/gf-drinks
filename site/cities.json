@@ -1285,7 +1285,7 @@
     "group": "uk",
     "language": "en",
     "timeZone": "Europe/London",
-    "checked": "2026-11-29",
+    "checked": "2026-12-30",
     "recheckDays": 90,
     "bounds": {
       "lat": [
@@ -1337,7 +1337,7 @@
           "Welcome to Sheffield, the city's guide, calls it \"a gluten free Café & Deli\"."
         ],
         "status": "unconfirmed",
-        "statusNote": "It has only a Facebook page, so its own words and hours weren't checked."
+        "statusNote": "It has only a Facebook page, so its own words and hours weren't checked (its Facebook page showed only a login page when re-checked on 2026-12-30)."
       }
     ]
   },
